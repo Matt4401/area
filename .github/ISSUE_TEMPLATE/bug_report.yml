@@ -52,13 +52,6 @@ body:
     validations:
       required: true
 
-  - type: textarea
-    id: logs
-    attributes:
-      label: Logs and screenshots
-      description: Sanitised logs, traces or screenshots. Logs are rendered as code automatically.
-      render: shell
-
   - type: dropdown
     id: severity
     attributes:
@@ -70,13 +63,3 @@ body:
         - "Cosmetic"
     validations:
       required: true
-
-  - type: checkboxes
-    id: checks
-    attributes:
-      label: Checks
-      options:
-        - label: I searched the existing issues and this bug is not already reported.
-          required: true
-        - label: This report contains no credentials, tokens or personal data.
-          required: true
