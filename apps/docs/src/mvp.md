@@ -16,7 +16,7 @@ What the AREA MVP (week 4) delivers, how it is built, and how each claim can be 
 | Mobile          | Android (Jetpack Compose), minimal                                                      |
 | Languages       | French and English, web and mobile                                                      |
 | Run             | **Docker Compose** only. Kubernetes comes after the MVP.                                |
-| Features shown  | ENG-EXT, ENG-ASYNC, ENG-RETRY, SYS-HEALTH                                               |
+| Features shown  | ENG-EXT, ENG-ASYNC, ENG-RETRY, SYS-HEALTH, ENG-ADR                                      |
 
 ## Architecture
 
@@ -159,6 +159,7 @@ French and English on the whole flow, on both clients. Every visible string goes
 | ENG-ASYNC  | Runs execute in connector workers via RabbitMQ; stopping a connector loses no job                 | Timeouts and capacity set by config     |
 | ENG-RETRY  | Bounded retries with backoff, dead-letter queue                                                   | DLQ inspection and replay, policy in config |
 | SYS-HEALTH | Health endpoint per dependency: PostgreSQL, RabbitMQ, Google OIDC, scheduler                      | Response time and no-secret checks      |
+| ENG-ADR    | Dated ADRs with status, context, alternatives, decision and consequences in [`adr/`](adr/), including the workflow engine ADR | Superseding links kept up to date as decisions change; every member can defend a rejected option |
 
 ## Build and run
 
