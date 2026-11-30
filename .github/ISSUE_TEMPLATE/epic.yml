@@ -36,3 +36,14 @@ body:
       label: Catalogue feature and difficulty (if its link to one)
       description: Only for a catalogue feature.
       placeholder: e.g. ENG-ASYNC (3)
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Observable checks for the whole epic. For a catalogue feature, copy every criterion from the catalogue.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
