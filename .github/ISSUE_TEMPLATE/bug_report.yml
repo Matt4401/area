@@ -1,0 +1,65 @@
+name: Bug report
+description: Something in the product does not behave as expected.
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Keep it reproducible: someone else must be able to see the bug from what you write here.
+        **Never paste real credentials, OAuth tokens or personal data.** Redact logs before pasting them.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is wrong, in one or two sentences.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Where the bug shows up.
+      multiple: true
+      options:
+        - Server (core)
+        - Connector service
+        - Web client
+        - Mobile client (Android)
+        - Workflow engine / hooks
+        - Authentication (local, OIDC, OAuth2)
+        - Deployment (Docker Compose, Kubernetes)
+        - CI/CD
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happens instead. Include the error message or HTTP status if there is one.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - "Blocking: the main flow or a demo is broken"
+        - "Major: a feature is broken, no workaround"
+        - "Minor: a workaround exists"
+        - "Cosmetic"
+    validations:
+      required: true

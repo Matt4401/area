@@ -1,0 +1,49 @@
+name: Epic
+description: A block of value split into sub-issues, such as a catalogue feature, a connector or a common base area.
+title: "epic: "
+labels: ["epic"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An epic groups the issues that deliver one block of value. It is done only when **every** acceptance criterion below is observable.
+        The assignee is the epic's owner. After creating it, add the work with **Create sub-issue**. Each sub-issue carries its own milestone.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: 
+        What is the block of value? Why is it important? How does it relate to other work?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Additional feature from the catalogue
+        - Common base (auth, workflows, clients, API, build)
+        - Service / connector
+        - Tooling / infrastructure
+    validations:
+      required: true
+
+  - type: input
+    id: catalogue
+    attributes:
+      label: Catalogue feature and difficulty (if its link to one)
+      description: Only for a catalogue feature.
+      placeholder: e.g. ENG-ASYNC (3)
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Observable checks for the whole epic. For a catalogue feature, copy every criterion from the catalogue.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true

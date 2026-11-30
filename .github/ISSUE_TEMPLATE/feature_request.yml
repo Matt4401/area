@@ -1,0 +1,92 @@
+name: Feature
+description: A new capability, connector, Action, REAction, workflow node or additional feature.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the need first, then the solution. A feature is done only when every acceptance criterion below can be observed.
+
+  - type: textarea
+    id: need
+    attributes:
+      label: Need
+      description: Who needs this and why. What real time or effort does it save the user?
+      placeholder: As a user who ..., I want ... so that ...
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Common base (auth, workflows, clients, API, build)
+        - New service / connector
+        - New Action or REAction
+        - New workflow node
+        - Additional feature from the catalogue
+        - Tooling / infrastructure
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: catalogue
+    attributes:
+      label: Catalogue feature
+      description: Identifier from the additional features catalogue, if this issue is part of one.
+      placeholder: e.g. ENG-ASYNC, SEC-CRYPTO
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Components affected
+      multiple: true
+      options:
+        - Server (core)
+        - Connector service
+        - Web client
+        - Mobile client (Android)
+        - Workflow engine / hooks
+        - Authentication (local, OIDC, OAuth2)
+        - Deployment (Docker Compose, Kubernetes)
+        - CI/CD
+        - Documentation
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How it could work. Link the ADR if a decision is involved, or say that one is needed.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Observable checks that prove the feature is done. For a catalogue feature, copy its criteria.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Issues that must be done first. Also set them as "blocked by" relations on the issue.
+      placeholder: "Blocked by #..."
+
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification
+      description: Tests, OpenAPI, documentation and accessibility updates this feature requires.
+      placeholder: |
+        - [ ] Tests added
+        - [ ] OpenAPI / about.json updated
+        - [ ] Docs updated (README, HOWTOCONTRIBUTE, ADR)
+        - [ ] Translations (both languages)
+        - [ ] Accessibility (WCAG AA) checked
