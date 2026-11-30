@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Context for AI agents working on this repository. It summarises the Epitech **AREA** subject (project, additional features catalogue, security evidence template). It records requirements, not decisions: technical choices live in ADRs (to be added).
+Context for AI agents working on this repository. It summarises the Epitech **AREA** subject (project, additional features catalogue, security evidence template). It records requirements, not decisions: technical choices live in ADRs under [apps/docs/src/adr/](apps/docs/src/adr/) (VitePress docs site in `apps/docs`; new ADRs from `apps/docs/templates/adr.md` via `apps/docs/scripts/new-adr.mjs`). The MVP scope is in [apps/docs/src/mvp.md](apps/docs/src/mvp.md).
 
 ## The project in one paragraph
 
@@ -8,10 +8,19 @@ AREA is an automation platform inspired by IFTTT and Zapier. Users subscribe to 
 
 > Interconnecting two APIs is not the hard part. Assembling many parts into one product that runs on its own, survives its own failures, and can be handed to someone else is.
 
-## Architecture constraint already decided
+## Architecture decisions recorded so far
 
-- The product is built as **microservices** deployed on **Kubernetes** (one service per connector; see [ADR-0001](apps/docs/src/adr/0001-service-granularity.md), status: proposed).
-- Everything else (languages, frameworks, database, broker, etc.) is open and will be recorded as ADRs. Do not assume a stack that is not in the code or an ADR.
+All ADRs below have status **proposed**; the ADR file is the source of truth, this list is only an index.
+
+- **Service granularity**: microservices on **Kubernetes**, one service per connector ([ADR-0001](apps/docs/src/adr/0001-service-granularity.md)).
+- **Back end**: TypeScript + NestJS ([ADR-0002](apps/docs/src/adr/0002-backend-framework.md)).
+- **Web front end**: Vue 3 + Vite ([ADR-0003](apps/docs/src/adr/0003-frontend-framework.md)).
+- **Persistence**: PostgreSQL, one database and role per module/connector ([ADR-0004](apps/docs/src/adr/0004-persistence.md)).
+- **ORM**: Drizzle on `node-postgres` ([ADR-0005](apps/docs/src/adr/0005-orm.md)).
+- **MVP service split**: one `core` service (NestJS modules) + one service per connector ([ADR-0006](apps/docs/src/adr/0006-mvp-service-split.md)).
+- **Android client**: Jetpack Compose ([ADR-0007](apps/docs/src/adr/0007-android-client.md)).
+- The repo is a **pnpm workspace** (Node version in `.nvmrc`).
+- Anything not covered by an ADR (e.g. the broker, where RabbitMQ is planned in `mvp.md` but has no ADR yet, or the workflow engine) is still open. Do not assume a stack that is not in the code or an ADR.
 
 ## Common base (every group delivers it)
 
