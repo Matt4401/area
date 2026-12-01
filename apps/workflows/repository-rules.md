@@ -46,7 +46,7 @@ Every change reaches `main` through a pull request.
 | Require approval of the last push          | off                         | Same reason: keeps small follow-up commits cheap. |
 | Code owner review                          | off                         | There is no `CODEOWNERS` file yet. Ownership is shared while the stack is being chosen. |
 | Conversation resolution required           | off                         | Comments can stay open as notes without blocking the merge. |
-| Allowed merge methods                      | merge, squash, rebase       | Each PR picks the method that fits its history. So far, PRs have been merged with merge commits. |
+| Allowed merge methods                      | **rebase only** (target)    | Linear history: every commit on `main` is a commit someone wrote and reviewed. No merge commits, no squash. |
 
 **Why:** the subject expects every member to be able to explain the whole product, and it grades architecture choices that the team defends together. Review is how knowledge spreads and how decisions (ADRs, code) are checked before they become the reference.
 
@@ -62,7 +62,7 @@ The `required_status_checks` rule is active, but **no check is listed yet**. In 
 | :------------------------------ | :------ | :---------------------------------------------------------------------- |
 | Delete branch on merge          | **on**  | Merged branches disappear on their own, so the branch list stays short. |
 | Auto-merge                      | off     | A PR is merged by a person who checks it is ready.                      |
-| Merge commit / squash / rebase  | all on  | Matches the methods allowed by the ruleset.                             |
+| Merge commit / squash / rebase  | rebase only (target) | Matches the methods allowed by the ruleset.                |
 
 ## Workflow for a contributor
 
@@ -75,7 +75,7 @@ gh pr create --base main
 ```
 
 1. Ask a teammate for a review.
-2. Once you have 1 approval, merge from GitHub (or with `gh pr merge`).
+2. Rebase your branch on `main`, then once you have 1 approval, merge with **Rebase and merge** (or `gh pr merge --rebase`).
 3. The branch is deleted automatically.
 
 Pushing directly to `main` is rejected by GitHub. Use a branch and a PR.
@@ -86,6 +86,7 @@ Pushing directly to `main` is rejected by GitHub. Use a branch and a PR.
 | :---------------------------------------- | :---------------------------------------- | :--------------------------------------------------------------------------------------------------- |
 | No required status checks                 | A PR that breaks lint, tests or build can still be merged | When CI exists (MVP milestone: lint, tests, build on every contribution), add its jobs to the ruleset. |
 | Stale approvals are not dismissed         | Code pushed after an approval is merged without a second look | Turn on `dismiss_stale_reviews_on_push` if this causes problems.                               |
+| Merge methods not yet restricted          | The ruleset and repository settings still allow merge commit and squash, so the linear history is only a convention | Restrict `allowed_merge_methods` to `rebase` in the ruleset and turn off merge commit and squash in the repository settings. Remove "(target)" above when done. |
 | No `CODEOWNERS`                           | Any member can approve any area           | Add one when ownership per service or client is clear.                                               |
 | Branch not required to be up to date      | Two PRs that each pass can break `main` once combined | Turn on `strict_required_status_checks_policy` once CI checks are required.             |
 
