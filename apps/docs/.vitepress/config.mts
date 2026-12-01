@@ -21,10 +21,21 @@ export default withMermaid(
       search: { provider: 'local' },
       nav: [
         { text: 'MVP scope', link: '/mvp' },
+        { text: 'Project management', link: '/project-management/' },
         { text: 'ADRs', link: '/adr/' },
       ],
       sidebar: [
         { text: 'MVP scope', link: '/mvp' },
+        {
+          text: 'Project management',
+          link: '/project-management/',
+          items: [
+            { text: 'Issues and board', link: '/project-management/issues' },
+            { text: 'Milestones', link: '/project-management/milestones' },
+            { text: 'Pull requests', link: '/project-management/pull-requests' },
+            { text: 'Rituals', link: '/project-management/rituals' },
+          ],
+        },
         {
           text: 'Architecture decisions',
           link: '/adr/',
