@@ -36,6 +36,8 @@ The AREA server detects events in third-party services (hooks), runs workflows, 
 | 3. Extensibility           | 🟡 Partial | 🟡 Partial    | 🟢 Yes       | 🟢 **Yes**        |
 | 4. Async and retries       | 🟡 Partial | 🟢 Yes        | 🟢 Yes       | 🟢 **Yes**        |
 | Operating cost             | 🟢 Low     | 🟢 Low        | 🟡 Medium    | 🔴 **High**       |
+| Blast radius of a compromise | 🔴 Every token | 🔴 Every token | 🟡 Shared worker | 🟢 **One connector** |
+| Network attack surface     | 🟢 Small   | 🟢 Small      | 🟡 Medium    | 🔴 **Large**      |
 
 - **Monolith**: everything scales and fails together.
 - **Macroservices** (`api` + `runtime`): all connectors share one process, so a slow API slows everything.
@@ -100,6 +102,18 @@ Rejected alternative: one shared instance with a schema per service. It is cheap
 
 > **Amended by [ADR-0004](0004-persistence.md):** each service keeps its own database and role, but for the MVP they share **one PostgreSQL instance**. A failure inside one database (bad migration, locks) stays contained; a failure of the instance does not. Splitting a service onto its own instance is a configuration change.
 
+## Security
+
+Microservices trade a **larger attack surface** for a **smaller blast radius**. More services means more network endpoints and more traffic between services. In exchange, a compromised or buggy connector reaches only its own data and the tokens it is handed, not every user's credentials.
+
+| Aspect          | Content |
+| --------------- | ------- |
+| Attack surface  | ~12–15 services talking over the network (HTTP and broker). Only `gateway` is exposed to the internet; every other service is internal. |
+| What we get     | **Isolation**: one process, one database role and one set of secrets per service. A connector never holds refresh tokens: it asks `credentials` for a short-lived access token for one user and one service (Rules › Tokens). |
+| What we must do | **Least privilege on Kubernetes**: one ServiceAccount per service with no RBAC rights unless needed; `automountServiceAccountToken: false` by default. **NetworkPolicies**: deny all by default, then allow only the arrows of the diagram (e.g. a connector may reach the broker and `credentials`, never `identity`'s database). **Containers**: non-root user, read-only root filesystem, no privilege escalation, resource limits. **Secrets**: each service mounts only its own secrets. **Images**: built in CI from pinned base images and scanned before deploy. |
+| Residual risks  | Kubernetes Secrets are only base64-encoded in etcd unless encryption at rest is enabled on the cluster; we document it but do not control the defense cluster. Traffic between services is not encrypted (no mTLS / service mesh): we rely on NetworkPolicies and on the cluster network. Docker Compose has no NetworkPolicies: isolation there is weaker and accepted for local runs. |
+| Related features | SEC-CRYPTO (token storage in `credentials`), SYS-K8S, SYS-SECRETS. |
+
 ## Consequences
 
 **Good**
@@ -126,6 +140,8 @@ The decision holds only if all of these pass. Otherwise, fall back to miniservic
 - [ ] **Pod deletion**: delete pods during a run. No run is lost or duplicated.
 - [ ] **Extensibility**: add a connector via `HOWTOCONTRIBUTE.md` without touching other services.
 - [ ] **Footprint**: the full stack runs on the demo cluster and with Docker Compose.
+- [ ] **Network isolation**: from a connector pod, a connection to `identity`'s database or to another connector is refused by a NetworkPolicy.
+- [ ] **Blast radius**: with a connector's credentials (DB role, broker user, secrets), no other connector's data or user tokens can be read.
 
 ## Related
 

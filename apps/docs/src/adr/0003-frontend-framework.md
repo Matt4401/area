@@ -54,6 +54,7 @@ The team listed four candidates and voted in Notion (AREA › Architecture › R
 | 3. Accessibility / i18n | 🟢 Yes        | 🟢 **Yes**      | 🟡 Partial    | 🟢 Yes         |
 | 4. Team fit             | 🟡 —          | 🟢 **Voted**    | 🟡 —          | 🔴 Heavy       |
 | 5. Pure client (SPA)    | 🟢 Yes        | 🟢 **Yes**      | 🟢 Yes        | 🟢 Yes         |
+| XSS: escaped by default | 🟢 Yes (`dangerouslySetInnerHTML` escape hatch) | 🟢 **Yes (`v-html` escape hatch)** | 🟢 Yes (`{@html}` escape hatch) | 🟢 Yes (sanitises `[innerHTML]`) |
 
 - **React**: the largest ecosystem and strong accessibility tooling (e.g. React Aria). React Flow and Vue Flow now come from the same xyflow team, so the Builder no longer separates React from Vue. A real alternative, rejected on team preference rather than capability.
 - **Vue 3**: Single File Components and the Composition API keep templates close to HTML, which helps accessibility reviews. `@xyflow/vue` (Vue Flow v2, MIT) covers the Builder, `vue-i18n` covers languages, Pinia and Vue Router are official. Vite is its native build tool.
@@ -109,6 +110,33 @@ The Builder is a canvas built on **`@xyflow/vue`**, the Vue Flow v2 package now 
 
 **Rejected alternative: list builder.** A Zapier-style vertical list with plain Vue components needs no library, is accessible by default, and cannot express an invalid shape. It is rejected for the canvas's clearer view of branches in the demo. It stays the **fallback** if the canvas cannot meet WCAG AA.
 
+## Security
+
+The web client's main risk is **cross-site scripting (XSS)**. AREA displays a lot of content written by third parties: email subjects, file names, messages, run outputs, node results in the data-mapping preview. If any of it is rendered as HTML, an attacker who sends the user an email can run script in the user's session, read their workflows and act on their behalf.
+
+### How Vue protects us, and where it stops
+
+| Sink | Behaviour | Our rule |
+| ---- | --------- | -------- |
+| `{{ value }}` interpolation | Inserted as **text**, HTML-escaped | ✅ Default way to display any data |
+| `:attr="value"` binding | Set as an attribute value, escaped | ✅ Allowed, except URLs (below) |
+| **`v-html="value"`** | Inserted as **raw HTML, no escaping** | ❌ **Forbidden.** ESLint `vue/no-v-html` set to `error` in CI |
+| `:href` / `:src` with data | Vue does **not** check the scheme: `javascript:alert(1)` runs on click | ⚠️ URLs from data go through one helper that only allows `http:` and `https:` |
+| `innerHTML` in a custom directive or a library | Bypasses Vue entirely | ❌ Forbidden; Builder node components render through Vue templates only |
+| Runtime template compilation | A string compiled as a template can run expressions | ❌ We ship Vite's **runtime-only** build: templates are compiled at build time, never at runtime |
+
+**`v-html` in detail.** It is the one Vue feature that turns data into markup. Every value we display can come from a third party, so no value is ever safe for `v-html`. If rich text is ever required (e.g. an HTML email preview), it goes through **one** dedicated component that sanitises with DOMPurify, and that component is reviewed as a security change. Everywhere else, the lint rule makes `v-html` a build failure, so it cannot slip in during a review.
+
+**Key paths look like Vue templates.** `{{ trigger.subject }}` uses the same braces as Vue. This is safe only because Vue interprets braces in **compiled templates**, never in **data**: a workflow parameter containing `{{ … }}` is displayed as text. This holds as long as the runtime compiler is not shipped (rule above), and substitution itself happens on the server, never in the browser.
+
+| Aspect          | Content |
+| --------------- | ------- |
+| Attack surface  | Every screen that displays third-party data: run history, data-mapping preview, node outputs, connector descriptions from `about.json`. |
+| What we get     | Automatic escaping of interpolation and bindings. Precompiled templates, which make a strict CSP possible. |
+| What we must do | The rules in the table above. A **Content Security Policy** served by the web container: `script-src 'self'`, no `unsafe-inline`, no `unsafe-eval`, `object-src 'none'`, `frame-ancestors 'none'`. **Session token not readable by JavaScript** (httpOnly, `SameSite` cookie), so even a successful XSS cannot steal it; this implies CSRF protection on state-changing requests. Final choice in the authentication ADR. |
+| Residual risks  | XSS in a third-party component we do not control (e.g. inside `@xyflow/vue`); covered by the CSP and dependency scanning. An XSS can still act in the user's open session, even if it cannot steal the token. |
+| Related features | SEC-AUTH, SEC-DEPS. |
+
 ## Consequences
 
 **Good**
@@ -136,6 +164,10 @@ The decision holds only if all of these pass in a PoC. Otherwise, revisit (React
 - [ ] **Contracts**: change a type in `contracts`; the client build fails.
 - [ ] **i18n**: switch language on registration → AREA creation; no untranslated string.
 - [ ] **Accessibility**: automated audit reports no WCAG AA violation on the main flow pages.
+- [ ] **XSS**: a trigger whose subject is `<img src=x onerror=alert(1)>` is shown as plain text in the run history and in the data-mapping preview; no script runs.
+- [ ] **`v-html` ban**: a component using `v-html` makes CI fail.
+- [ ] **URL scheme**: a run output containing `javascript:alert(1)` as a link is not rendered as a clickable link.
+- [ ] **CSP**: an inline `<script>` injected through the dev tools is blocked and reported in the console.
 
 ## Related
 
