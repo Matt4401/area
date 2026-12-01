@@ -12,10 +12,12 @@ The product has three parts:
 
 ## Team
 
-- Charles
-- Ethan
-- Matthieu
-- Noé
+| Member | Email |
+|---|---|
+| Charles Mahoudeau | charles.mahoudeau@epitech.eu |
+| Ethan Charpentier | ethan.charpentier@epitech.eu |
+| Matthieu Coraleau | matthieu.coraleau@epitech.eu |
+| Noé Caillaud | noe.caillaud@epitech.eu |
 
 ## Stack
 
