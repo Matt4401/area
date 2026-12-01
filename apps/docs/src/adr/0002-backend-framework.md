@@ -56,6 +56,8 @@ What the spikes show: all four reach a running endpoint quickly, so **time to "h
 | 5. Ecosystem           | 🟢 **Yes**      | 🟡 Partial     | 🟡 Partial     | 🟡 Partial     |
 | 6. Footprint           | 🟡 **Medium**   | 🟢 Low         | 🟢 Very low    | 🟢 Very low    |
 | Learning curve (spikes) | 🟡 Medium      | 🟢 Low         | 🟢 Low         | 🔴 High        |
+| Security building blocks (validation, guards, rate limiting) | 🟢 **First-party** | 🟡 Middleware to assemble | 🟡 Middleware to assemble | 🟡 Middleware to assemble |
+| Supply-chain exposure   | 🔴 **Large npm tree** | 🟡 Smaller npm tree | 🟢 Go modules, small | 🟢 Cargo, small |
 
 - **NestJS**: modules and dependency injection give every service the same shape. `@nestjs/microservices` offers one API over Redis, RabbitMQ, NATS and Kafka. `@nestjs/swagger` generates OpenAPI from controllers and DTOs. `@nestjs/terminus` covers health checks. The cost is more concepts to learn and more memory per service.
 - **Hono**: the strongest alternative. Same language, lightweight, fast. But every service would invent its own structure, and broker, OpenAPI and DI wiring would be glue code we write and maintain ourselves.
@@ -93,6 +95,18 @@ What the spikes show: all four reach a running endpoint quickly, so **time to "h
 
 NestJS modules make the split between services a deployment choice, not a rewrite. The same modules can run as separate apps (ADR-0001 target) or be mounted together in one process if the footprint check below fails. This matches the "hybrid architecture" idea in the team's notes. It is the fallback, not the plan.
 
+## Security
+
+NestJS does not make the services secure by itself. It gives one place to put each protection (pipes, guards, interceptors), so every service applies the same ones. The main cost is the size of the npm dependency tree.
+
+| Aspect          | Content |
+| --------------- | ------- |
+| Attack surface  | Every HTTP route of `gateway`, every broker handler, and every npm package in the tree. |
+| What we get     | **Input validation at the edge**: a global validation pipe with a whitelist; unknown fields are rejected, not silently kept. **Deny by default**: a global auth guard protects every route; public routes (`/health`, login, `about.json`) are marked explicitly with `@Public()`, so a forgotten decorator fails closed. **Rate limiting** with `@nestjs/throttler`, answering `429` with a `Retry-After` header (SEC-AUTH). **Type safety** (`strict`): fewer type-confusion bugs on payloads. Maintained OIDC / OAuth 2.0 libraries (e.g. `openid-client`) instead of hand-written flows. |
+| What we must do | Security headers on `gateway` (`@fastify/helmet`) and a **CORS allow list** limited to the web client origin. Validate **broker messages** against `contracts` in the same way as HTTP bodies: a message is untrusted input. Error responses never include stack traces or internal details. Logs never contain passwords, tokens or `Authorization` headers (a redaction list in the logger). **Supply chain**: committed `pnpm-lock.yaml`, install scripts only for allow-listed packages (`allowBuilds` in `pnpm-workspace.yaml`), pnpm's minimum release age before a new version is installed, and a dependency scan in CI. |
+| Residual risks  | A malicious or compromised npm package runs with the service's rights; the lockfile and release-age gate reduce but do not remove this. The `{{ }}` substitution must never evaluate code: that rule belongs to the workflow engine ADR, not to the framework. Rate limiting per replica is approximate without a shared store. |
+| Related features | SEC-AUTH, SEC-DEPS, SYS-SECRETS. |
+
 ## Consequences
 
 **Good**
@@ -119,6 +133,9 @@ The decision holds only if all of these pass in a PoC. Otherwise, revisit (Hono 
 - [ ] **New connector**: a connector built from `connector-sdk` appears in `about.json` without touching other services.
 - [ ] **Config**: a service started with a missing required variable refuses to start with a clear message.
 - [ ] **Footprint**: measure idle memory per service; the full stack fits on the demo cluster and with Docker Compose.
+- [ ] **Deny by default**: a new route added without `@Public()` answers `401` to an anonymous request.
+- [ ] **Validation**: a body with an unknown field or a wrong type is rejected with `400`, and the handler is never called.
+- [ ] **Rate limit**: repeated login attempts get `429` with a `Retry-After` header.
 
 ## Related
 

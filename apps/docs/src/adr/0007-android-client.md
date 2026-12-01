@@ -52,6 +52,7 @@ Requirements from the subject that weigh on the choice:
 | 4. Team effort               | 🟡 **New language (Kotlin)** | 🟡 Kotlin, more boilerplate | 🔴 New language (Dart) | 🟢 TypeScript | 🟢 Reuses Vue              |
 | 5. Fit with the scope        | 🟢 **Yes**           | 🟡 Legacy style    | 🟡 Overkill   | 🟡 Overkill   | 🔴 Weak for "Android app"   |
 | iOS bonus later              | 🔴 No                | 🔴 No              | 🟢 Yes        | 🟢 Yes        | 🟢 Yes                      |
+| Secure token storage (Keystore) | 🟢 **Direct API**  | 🟢 Direct API      | 🟡 Plugin     | 🟡 Plugin     | 🟡 Plugin                   |
 
 - **Kotlin + Jetpack Compose**: Google's current UI toolkit. Accessibility semantics, `stringResource` i18n (`res/values-fr`), Material 3, ViewModel and Navigation are all official. OpenAPI client generation exists for Kotlin. The only cost is Kotlin, which is new to part of the team.
 - **Kotlin + XML Views**: same platform, older and more verbose. No reason to pick it for a new app.
@@ -72,7 +73,7 @@ Requirements from the subject that weigh on the choice:
 | API client     | Generated from the OpenAPI description          | No hand-written request types, drift caught at build   |
 | HTTP           | OkHttp (through the generated client)           | Standard, supports configurable base URL              |
 | Auth (OIDC)    | AppAuth for Android (system browser, PKCE)      | No credentials in a WebView, code interception mitigated |
-| Token storage  | Encrypted storage (Android Keystore backed)     | Session token never in plain preferences               |
+| Token storage  | AES-GCM key in the **Android Keystore**, encrypted token in DataStore | Session token never in plain preferences; the key cannot leave the device (see [Security](#security)) |
 | i18n           | Android string resources (`en`, `fr`)           | Official; lint rejects hard-coded strings              |
 | Build          | Gradle, run in the `apk-builder` container      | One command, reproducible APK                          |
 | Min SDK        | To be fixed in the PoC                          | Balance device coverage and library support            |
@@ -87,6 +88,39 @@ Requirements from the subject that weigh on the choice:
 | Text           | Every visible string is an Android resource, in `en` and `fr`. Android lint fails on hard-coded text.      |
 | Accessibility  | Content descriptions, 48 dp touch targets, contrast checked, Accessibility Scanner and TalkBack on the main flow. |
 | No Builder     | Mobile has no editing screen for workflows, nodes or mappings.                                             |
+
+## Security
+
+The phone holds a **session token that lets anyone call the AREA API as the user**: list workflows, turn them on or off, read run history. The risks are: another app or a person with the phone reading that token, a malicious app intercepting the login redirect, and the app talking to a server over plain HTTP because the address is user-configurable.
+
+### Token storage: Android Keystore
+
+The **Android Keystore** stores cryptographic keys in a system service, backed by the device's secure hardware (TEE, or StrongBox when available). Keys created there are **non-exportable**: the app can ask the Keystore to encrypt or decrypt, but never gets the key bytes, and neither does anyone who copies the app's files.
+
+How the app uses it:
+
+1. On first login, the app creates an **AES-256-GCM key** in the Keystore (`KeyGenParameterSpec`, purpose encrypt/decrypt, StrongBox requested and falling back to TEE if absent).
+2. The session token is encrypted with that key. Only the **ciphertext and IV** are written to DataStore in the app's private storage.
+3. To call the API, the app reads the ciphertext and asks the Keystore to decrypt it. GCM detects any change to the stored bytes.
+4. On logout, the ciphertext is deleted and the server session is revoked.
+
+| Threat | Without Keystore | With Keystore |
+| ------ | ---------------- | ------------- |
+| Rooted phone or forensic copy of `/data/data/<app>` | Token readable in plain preferences | Only ciphertext; the key stays in secure hardware |
+| Device backup restored on another phone | Token travels with the backup | Ciphertext is useless without the key, which is never backed up. The token file is also excluded from backups (`dataExtractionRules`) |
+| Another app on the phone | Blocked by the sandbox already | Same, plus encryption |
+
+**Why not `EncryptedSharedPreferences`.** The `androidx.security:security-crypto` library that provided it is deprecated by Google. We use the Keystore directly (a small wrapper of ~50 lines), or Tink with a Keystore master key if the wrapper proves fragile in the PoC.
+
+**Known limit.** On some devices the Keystore key is lost after a screen-lock change or an OS update, or behaves differently across vendors. In that case decryption fails, and the app clears storage and asks the user to log in again. It never falls back to plain storage.
+
+| Aspect          | Content |
+| --------------- | ------- |
+| Attack surface  | Stored session token, OIDC redirect, network link to a user-chosen server. |
+| What we get     | **Keystore**: non-exportable keys in secure hardware (above). **App sandbox**: other apps cannot read our files. **AppAuth**: login in the system browser (Custom Tabs), so the app never sees the Google password, and **PKCE** so an intercepted authorization code cannot be exchanged. |
+| What we must do | **Redirect URI**: an **App Link** (`https://` URL verified with `assetlinks.json`) rather than a custom scheme, which another app can register to intercept the redirect; exact redirect URI registered on the server (SEC-AUTH). `state` checked on return, so an unsolicited or replayed callback is refused. **Network**: `network_security_config.xml` disables cleartext traffic in release builds; HTTP is allowed only for a user-set local address in debug builds (Rules › Server address). **Logs**: no token or `Authorization` header in Logcat; OkHttp logging off in release. **Release build**: R8 enabled, `android:debuggable=false`. |
+| Residual risks  | A fully compromised (rooted + hooked) phone can call the Keystore through our app while it runs: the Keystore protects the key, not a running process. No certificate pinning, because the server address is user-configurable. The user can point the app at a malicious server; the app only sends that server its own session token. |
+| Related features | SEC-AUTH (same hardening as web), SEC-DEPS (Gradle dependency scan). |
 
 ## Consequences
 
@@ -115,6 +149,10 @@ The decision holds only if all of these pass in a PoC. Otherwise, revisit (Flutt
 - [ ] **Contracts**: change a field in the OpenAPI description; the Android build fails.
 - [ ] **i18n**: switch the device language between French and English; no untranslated string.
 - [ ] **Accessibility**: Accessibility Scanner reports no blocking issue and the main flow is usable with TalkBack.
+- [ ] **Keystore**: after login, `adb shell run-as <app>` shows only ciphertext in the app's storage; the key is listed in the Keystore as non-exportable (`isInsideSecureHardware` true on a real device).
+- [ ] **Tampering**: changing one byte of the stored ciphertext makes the app log the user out cleanly instead of crashing or using a corrupted token.
+- [ ] **Cleartext**: a release build refuses an `http://` server address that is not local.
+- [ ] **Redirect interception**: a second app declaring the same redirect cannot receive the login callback (App Link verified).
 
 ## Related
 

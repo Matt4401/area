@@ -65,6 +65,7 @@ The team notes (Notion, AREA › Architecture) already point to **PostgreSQL** a
 | Containers to run            | 1                             | **1**                            | ~7                              |
 | Backup / monitoring          | 1 target                      | **1 target**                     | ~7 targets                      |
 | Move to the next column      | Code change                   | **Config + dump/restore**        | —                               |
+| Access isolation (least privilege) | 🟡 Schema grants, easy to get wrong | 🟢 **Role can only connect to its own DB** | 🟢 Separate servers and credentials |
 
 **One instance, one database per service** is chosen for the MVP and Docker Compose. It keeps the boundaries of ADR-0001 strict (a service cannot even connect to another service's database) and costs one container. The instance is a single point of failure: this is the accepted trade-off.
 
@@ -104,6 +105,18 @@ Procedure: start a new instance, dump and restore that service's database, chang
 
 The ORM / query layer is a separate decision (next ADR).
 
+## Security
+
+The most sensitive data in AREA lives here: password hashes in `identity` and **OAuth tokens that let us act in users' third-party accounts** in `credentials`. The topology is chosen so that one leaked database credential exposes one service's data, and so that a full database dump does not expose usable tokens.
+
+| Aspect          | Content |
+| --------------- | ------- |
+| Attack surface  | One PostgreSQL instance, reachable only from inside the cluster / Compose network. Never published on a host port outside development. |
+| What we get     | **Least privilege by design**: one role per service, `CONNECT` revoked from `PUBLIC`, so a role can only open its own database (Rules › Ownership). A leaked `workflow` password does not reach `credentials`. |
+| What we must do | **Tokens encrypted in the application** with an authenticated cipher (AES-256-GCM): tampering is detected on decrypt. The key comes from the environment / a Kubernetes Secret, never from the repository or the database, and each row stores a key id so the key can be rotated (SEC-CRYPTO). **Passwords** hashed with a slow algorithm (Argon2id or bcrypt), never encrypted. **Runtime roles** have no DDL rights; migrations run with a separate owner role (see [ADR-0005](0005-orm.md)). **TLS** between services and PostgreSQL when they are on different hosts. **Backups** contain encrypted tokens only, and the encryption key is never stored with them. **Retention**: run records are deleted after the configured period, and deleting an account deletes its rows and revokes its tokens (SEC-GDPR). |
+| Residual risks  | The shared instance has one superuser: whoever holds it reads every database (but still not the token key). Data inside a JSONB payload (e.g. a run output with an email body) is not encrypted; it is protected by roles and retention only. On Compose, traffic to PostgreSQL is not encrypted. |
+| Related features | SEC-CRYPTO, SEC-GDPR, SYS-BACKUP. |
+
 ## Consequences
 
 **Good**
@@ -128,6 +141,8 @@ The ORM / query layer is a separate decision (next ADR).
 - [ ] **Outbox**: kill a service between the commit and the publish; the message is published exactly once after restart.
 - [ ] **Instance failure**: stop PostgreSQL during a run; services report unhealthy, then recover after restart with no lost or duplicated run.
 - [ ] **Connections**: the full stack at its maximum replica count stays below `max_connections`.
+- [ ] **Token at rest**: a `SELECT` on `credentials`' token table returns ciphertext only; changing one byte of it makes decryption fail with an integrity error.
+- [ ] **No DDL at runtime**: with a service's runtime role, `DROP TABLE` or `ALTER TABLE` is refused.
 
 ## Related
 
