@@ -19,8 +19,9 @@ All ADRs below have status **proposed**; the ADR file is the source of truth, th
 - **ORM**: Drizzle on `node-postgres` ([ADR-0005](apps/docs/src/adr/0005-orm.md)).
 - **MVP service split**: one `core` service (NestJS modules) + one service per connector ([ADR-0006](apps/docs/src/adr/0006-mvp-service-split.md)).
 - **Android client**: Jetpack Compose ([ADR-0007](apps/docs/src/adr/0007-android-client.md)).
+- **Message broker**: RabbitMQ via the official `@nestjs/microservices` RMQ transport ([ADR-0008](apps/docs/src/adr/0008-message-broker.md)).
 - The repo is a **pnpm workspace** (Node version in `.nvmrc`).
-- Anything not covered by an ADR (e.g. the broker, where RabbitMQ is planned in `mvp.md` but has no ADR yet, or the workflow engine) is still open. Do not assume a stack that is not in the code or an ADR.
+- Anything not covered by an ADR (e.g. the workflow engine) is still open. Do not assume a stack that is not in the code or an ADR.
 
 ## Common base (every group delivers it)
 
