@@ -1,8 +1,8 @@
-import { defineConfig } from 'vitepress'
-import { withMermaid } from 'vitepress-plugin-mermaid'
-import { readAdrs } from './adr'
+import { defineConfig } from 'vitepress';
+import { withMermaid } from 'vitepress-plugin-mermaid';
+import { readAdrs } from './adr';
 
-const base = '/area/'
+const base = '/area/';
 
 export default withMermaid(
   defineConfig({
@@ -50,13 +50,13 @@ export default withMermaid(
     markdown: {
       // Docs talk about `{{ key }}` templating: never let Vue interpolate inline code.
       config(md) {
-        const fallback = md.renderer.rules.code_inline!
+        const fallback = md.renderer.rules.code_inline!;
         md.renderer.rules.code_inline = (tokens, idx, opts, env, self) =>
-          fallback(tokens, idx, opts, env, self).replace(/^<code/, '<code v-pre')
+          fallback(tokens, idx, opts, env, self).replace(/^<code/, '<code v-pre');
       },
     },
     // pnpm + mermaid: dev-mode pre-bundling needs elkjs (CJS) listed explicitly.
     vite: { optimizeDeps: { include: ['elkjs/lib/elk.bundled.js'] } },
     mermaid: {},
   }),
-)
+);
