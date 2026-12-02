@@ -20,7 +20,7 @@
     "debug": "^4.4.3",
     "elkjs": "^0.12.2",
     "mermaid": "^12.4.0",
-    "vitepress": "^1.6.4",
+    "vitepress": "^2.0.0-alpha.21",
     "vitepress-plugin-mermaid": "^2.0.17",
     "vue": "^3.5.46"
   }

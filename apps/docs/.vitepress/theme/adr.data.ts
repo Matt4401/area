@@ -1,4 +1,4 @@
-import { readAdrs, type Adr } from '../adr';
+import { readAdrs, type Adr } from '../adr.ts';
 
 export default {
   watch: ['../../src/adr/*.md'],
