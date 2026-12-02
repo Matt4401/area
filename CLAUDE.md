@@ -17,9 +17,11 @@ All ADRs below have status **proposed**; the ADR file is the source of truth, th
 - **Web front end**: Vue 3 + Vite ([ADR-0003](apps/docs/src/adr/0003-frontend-framework.md)).
 - **Persistence**: PostgreSQL, one database and role per module/connector ([ADR-0004](apps/docs/src/adr/0004-persistence.md)).
 - **ORM**: Drizzle on `node-postgres` ([ADR-0005](apps/docs/src/adr/0005-orm.md)).
-- **MVP service split**: one `core` service (NestJS modules) + one service per connector ([ADR-0006](apps/docs/src/adr/0006-mvp-service-split.md)).
+- **MVP service split**: one `core` service (NestJS modules) + one service per connector; MVP connectors are GitHub and Discord ([ADR-0006](apps/docs/src/adr/0006-mvp-service-split.md)).
 - **Android client**: Jetpack Compose ([ADR-0007](apps/docs/src/adr/0007-android-client.md)).
 - **Message broker**: RabbitMQ via the official `@nestjs/microservices` RMQ transport ([ADR-0008](apps/docs/src/adr/0008-message-broker.md)).
+- **Target customer**: SMEs, both dev teams and business teams (HR, management, operations) ([ADR-0009](apps/docs/src/adr/0009-target-customer.md)).
+- **Project management**: Kanban with milestone deadlines (no sprints), GitHub Projects, Git ([ADR-0010](apps/docs/src/adr/0010-project-management.md)).
 - The repo is a **pnpm workspace** (Node version in `.nvmrc`).
 - Anything not covered by an ADR (e.g. the workflow engine) is still open. Do not assume a stack that is not in the code or an ADR.
 

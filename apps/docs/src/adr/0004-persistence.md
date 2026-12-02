@@ -69,6 +69,31 @@ The team notes (Notion, AREA › Architecture) already point to **PostgreSQL** a
 
 **One instance, one database per service** is chosen for the MVP and Docker Compose. It keeps the boundaries of ADR-0001 strict (a service cannot even connect to another service's database) and costs one container. The instance is a single point of failure: this is the accepted trade-off.
 
+## Weighted decision matrix (engine)
+
+Scores go from 1 (poor) to 5 (best) and follow the table above. Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+
+| Criterion                       | Weight | **PostgreSQL** | MySQL / MariaDB | MongoDB | SQLite |
+| :------------------------------ | :----: | :------------: | :-------------: | :-----: | :----: |
+| 1. Integrity                    | 3      | **5**          | 5               | 2       | 4      |
+| 2. Flexible payloads            | 2      | **5**          | 3               | 5       | 3      |
+| 3. Dedup + outbox               | 3      | **5**          | 4               | 2       | 3      |
+| 4. Operability                  | 2      | **5**          | 5               | 4       | 1      |
+| 5. Multiple replicas            | 2      | **5**          | 5               | 5       | 1      |
+| Footprint                       | 1      | **4**          | 4               | 3       | 5      |
+| Access isolation (role per DB)  | 1      | **5**          | 5               | 4       | 1      |
+| **Weighted total** (max 70)     |        | **69**         | 62              | 47      | 37     |
+| Equal weights (max 35)          |        | **34**         | 31              | 25      | 18     |
+
+Score notes:
+
+- **Flexible payloads**: PostgreSQL `JSONB` is stored binary and indexable with GIN. MySQL `JSON` can only be indexed through generated columns, one per path. MongoDB is document-native. SQLite's JSON functions have no index of their own.
+- **Dedup + outbox**: MySQL 8 has `SKIP LOCKED` and `INSERT IGNORE`, but `INSERT IGNORE` also silences other errors (truncation, bad values), so dedup is less precise than `ON CONFLICT DO NOTHING` on a named constraint. MongoDB needs a replica set for multi-document transactions. SQLite allows one writer at a time.
+- **Integrity**: SQLite enforces foreign keys only when `PRAGMA foreign_keys = ON` is set on each connection (4). MongoDB has no foreign keys (2).
+- **Access isolation**: SQLite has no users or roles, only file permissions.
+
+MySQL is the only close competitor (−7). PostgreSQL wins on the payload and dedup criteria, which are the core of the workflow engine and hooks.
+
 ## Decision
 
 ### Rules
