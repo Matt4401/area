@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitepress';
 import { withMermaid } from 'vitepress-plugin-mermaid';
-import { readAdrs } from './adr';
+import { readAdrs } from './adr.ts';
 
 const base = '/area/';
 
