@@ -55,6 +55,35 @@ The MVP ships two connectors, one per side of our SME target ([ADR-0009](0009-ta
 - **GitHub** (dev side, OAuth 2.0): we come from an IT school and target SMEs; a company with a dev team will need GitHub sooner or later.
 - **Discord** (communication): an SME needs a communication tool to receive what its workflows produce. Discord is the first choice because Microsoft Teams is too heavy for a simple MVP (Microsoft 365 tenant, app registration, admin consent). Teams or Slack can follow as a new connector without changing `core`.
 
+Actions are detected by polling (no webhooks at the MVP, see [MVP scope](../mvp.md)).
+
+| Service | Kind     | Identifier                | What it does                                                   |
+| ------- | -------- | ------------------------- | -------------------------------------------------------------- |
+| GitHub  | Action   | `github.issue_opened`     | An issue is opened on a chosen repository                      |
+| GitHub  | Action   | `github.pull_request_opened` | A pull request is opened on a chosen repository             |
+| GitHub  | REAction | `github.create_issue`     | Create an issue (title, body, labels)                          |
+| GitHub  | REAction | `github.comment`          | Comment on an issue or a pull request                          |
+| GitHub  | REAction | `github.add_label`        | Add a label to an issue or a pull request                      |
+| GitHub  | REAction | `github.assign`           | Assign an issue or a pull request to a member                  |
+| Discord | Action   | `discord.message_posted`  | A message is posted in a channel, optionally filtered by a prefix (e.g. `!bug`); the bot's own messages are ignored |
+| Discord | REAction | `discord.send_message`    | The AREA bot posts in a channel                                |
+| Discord | REAction | `discord.send_dm`         | The AREA bot sends a direct message to a member                |
+
+Identifiers are indicative; the connector manifests are the source of truth.
+
+#### Demo workflow: issue triage
+
+| Step      | Node                                                                                   |
+| --------- | -------------------------------------------------------------------------------------- |
+| Trigger   | `github.issue_opened` on the team repository                                           |
+| Condition | `{{ trigger.title }}` contains `bug` **OR** `{{ trigger.labels }}` contains `bug`      |
+| Bug branch | `github.add_label` `bug` → `github.assign` to the lead → `github.comment` acknowledging the report → `discord.send_message` in `#bugs` with `{{ trigger.title }}` and `{{ trigger.url }}` → `discord.send_dm` to the lead |
+| Other branch | `discord.send_message` in `#general` with `{{ trigger.title }}` and `{{ trigger.url }}` |
+
+It has a trigger, a condition and **5 reactions** on the bug branch, so it covers both the MVP requirement (≥ 2 reactions and a condition) and the final one (≥ 4 reaction nodes).
+
+**Time saved for an SME.** Without AREA, someone has to watch the repository, read each new issue, label it, assign it, answer the reporter, then tell the team on the chat: five manual steps across two tools, repeated for every issue, and often done late. With the workflow they happen within one polling interval, with nobody watching. The dev lead only acts on what reaches them, and the rest of the company sees new issues where it already talks, without a GitHub account.
+
 ## Consequences
 
 **Good**

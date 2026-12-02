@@ -172,7 +172,7 @@ docker compose up --build
 | ------------------- | ----------------------------------------------- |
 | `core`              | API, OpenAPI UI, `about.json`                   |
 | `connector-github`  | GitHub Actions and REActions                    |
-| `connector-discord` | Discord REActions                               |
+| `connector-discord` | Discord Actions and REActions                   |
 | `web`               | Vue 3 static build                              |
 | `postgres`          | One database and role per module and connector  |
 | `*-migrate`         | One-shot: applies Drizzle migrations, then exits |
@@ -199,7 +199,7 @@ Every contribution runs, with failures visible on the pull request:
 - [ ] CI fails on a schema change without a migration.
 - [ ] A new user registers, receives the confirmation email, confirms, and logs in. The same works with Google, on web and mobile.
 - [ ] The user connects GitHub; no token appears in logs, messages or the dead-letter queue.
-- [ ] The team's demo workflow (GitHub trigger, ≥ 2 reactions, one condition) is built in the Builder and saved.
+- [ ] The team's demo workflow ([issue triage](adr/0006-mvp-service-split.md#demo-workflow-issue-triage): GitHub trigger, one condition, 5 reactions) is built in the Builder and saved.
 - [ ] Saving a workflow that references an undeclared key, merges branches or nests a condition is refused.
 - [ ] The workflow fires with every client closed, and a given GitHub event triggers exactly one run.
 - [ ] Making Discord fail produces 3 retries, a `failed` run and a dead-letter entry.
@@ -222,4 +222,4 @@ Every contribution runs, with failures visible on the pull request:
 
 | Topic            | Owner / next step |
 | ---------------- | ----------------- |
-| Demo workflow    | Team choice       |
+| Demo workflow    | Decided: issue triage ([ADR-0006](adr/0006-mvp-service-split.md#demo-workflow-issue-triage)) |
