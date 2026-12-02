@@ -33,6 +33,7 @@ export default withMermaid(
             { text: 'Issues and board', link: '/project-management/issues' },
             { text: 'Milestones', link: '/project-management/milestones' },
             { text: 'Pull requests', link: '/project-management/pull-requests' },
+            { text: 'Repository rules', link: '/project-management/repository-rules' },
             { text: 'Rituals', link: '/project-management/rituals' },
           ],
         },

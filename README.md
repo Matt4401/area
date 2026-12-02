@@ -55,5 +55,4 @@ pnpm docs:new-adr   # create a new ADR from the template
 | Path | Content |
 |---|---|
 | [apps/docs/](apps/docs/) | Documentation site (VitePress): ADRs, MVP scope |
-| [apps/workflows/](apps/workflows/) | Team working rules |
 | [packages/](packages/) | Shared libraries (`@area/*`); `placeholder` only proves the pipeline for now |
