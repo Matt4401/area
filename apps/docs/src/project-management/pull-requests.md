@@ -1,6 +1,6 @@
 # Pull requests
 
-Nobody pushes to `main`. Every change, code or docs, reaches it through a pull request that another member approved. The rules GitHub enforces are described in [repository rules](https://github.com/Matt4401/area/blob/main/apps/workflows/repository-rules.md). This page covers what we do on top of them.
+Nobody pushes to `main`. Every change, code or docs, reaches it through a pull request that another member approved. The rules GitHub enforces are described in [repository rules](./repository-rules). This page covers what we do on top of them.
 
 ## Lifecycle
 
@@ -98,7 +98,7 @@ We keep a **linear history** on `main`: **rebase and merge** is the only method 
 - The author merges once the approval is in and the checklist is true. Auto-merge is off.
 - After the merge, check that the issue closed and moved to **Done**.
 
-See [repository rules](https://github.com/Matt4401/area/blob/main/apps/workflows/repository-rules.md) for what GitHub enforces.
+See [repository rules](./repository-rules) for what GitHub enforces.
 
 ## Stacked and dependent PRs
 
@@ -106,7 +106,7 @@ If your work depends on a PR that is not merged yet, open the new PR against the
 
 ## Docs-only PRs
 
-They follow the same rules. The docs workflow builds the site and fails on dead internal links, so run `pnpm --filter @area/docs build` before opening the PR. If a change alters a repository rule, update the [repository rules](https://github.com/Matt4401/area/blob/main/apps/workflows/repository-rules.md) page in the same PR.
+They follow the same rules. The docs workflow builds the site and fails on dead internal links, so run `pnpm --filter @area/docs build` before opening the PR. If a change alters a repository rule, update the [repository rules](./repository-rules) page in the same PR.
 
 ## Known gap
 

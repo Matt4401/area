@@ -7,6 +7,7 @@ How the four of us plan, track and ship the AREA project: the method, the tools,
 | [Issues and board](issues) | Issue types, epics and sub-issues, labels, the GitHub Project, the definition of done |
 | [Milestones](milestones) | The checkpoints and what each one delivers |
 | [Pull requests](pull-requests) | Branches, commits, PR template, review, merge |
+| [Repository rules](repository-rules) | What the GitHub ruleset enforces on `main`, and why |
 | [Rituals](rituals) | Discord chat, meetings, how decisions are recorded |
 
 ## Method
