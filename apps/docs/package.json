@@ -6,9 +6,13 @@
     "dev": "vitepress dev",
     "build": "vitepress build",
     "preview": "vitepress preview",
-    "new-adr": "node scripts/new-adr.mjs"
+    "new-adr": "node scripts/new-adr.mjs",
+    "lint": "eslint .",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "echo \"no tests yet\""
   },
   "devDependencies": {
+    "@area/placeholder": "workspace:*",
     "@braintree/sanitize-url": "^7.1.2",
     "cytoscape": "^3.35.0",
     "cytoscape-cose-bilkent": "^4.1.0",

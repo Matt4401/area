@@ -33,15 +33,27 @@ The MVP scope is described in [apps/docs/src/mvp.md](apps/docs/src/mvp.md).
 
 ## Repository
 
-This is a pnpm workspace. You need Node.js 24 or later (see [.nvmrc](.nvmrc)) and pnpm.
+This is a pnpm workspace. Required versions:
+
+- **Node.js 26 or later**, pinned in [.nvmrc](.nvmrc) and `engines` in [package.json](package.json). `pnpm install` fails on an older Node (`engineStrict` in [pnpm-workspace.yaml](pnpm-workspace.yaml)).
+- **pnpm 12.23.0**, pinned with `packageManager` in [package.json](package.json). Enable it with `corepack enable`.
 
 ```sh
 pnpm install
+pnpm build          # build every package, dependencies first
+pnpm lint           # ESLint on every package
+pnpm typecheck      # tsc / vue-tsc on every package
+pnpm test           # tests of every package
+pnpm format         # Prettier, write
+pnpm format:check   # Prettier, check only (CI)
 pnpm docs:dev       # run the documentation site locally
 pnpm docs:new-adr   # create a new ADR from the template
 ```
+
+`build`, `lint`, `typecheck` and `test` run with `pnpm -r`, which orders packages by their workspace dependencies. `format` runs once from the root. Shared configs live at the root: `eslint.config.js`, `prettier.config.js`, `tsconfig.base.json`. Each package extends them and defines its own `build`, `lint`, `test` and `typecheck` scripts.
 
 | Path | Content |
 |---|---|
 | [apps/docs/](apps/docs/) | Documentation site (VitePress): ADRs, MVP scope |
 | [apps/workflows/](apps/workflows/) | Team working rules |
+| [packages/](packages/) | Shared libraries (`@area/*`); `placeholder` only proves the pipeline for now |
