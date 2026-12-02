@@ -7,7 +7,7 @@ What the AREA MVP (week 4) delivers, how it is built, and how each claim can be 
 | Area            | MVP                                                                                     |
 | --------------- | --------------------------------------------------------------------------------------- |
 | Services        | `core` + one microservice per connector ([ADR-0006](adr/0006-mvp-service-split.md))    |
-| Connectors      | **GitHub** (OAuth2) and **Discord**                                                     |
+| Connectors      | **GitHub** (OAuth2) and **Discord**, for an SME target ([ADR-0009](adr/0009-target-customer.md), [why these two](adr/0006-mvp-service-split.md#mvp-connectors)) |
 | Messaging       | **RabbitMQ** between `core` and connectors                                              |
 | Data            | **PostgreSQL**, one database and role per module and per connector, one instance ([ADR-0004](adr/0004-persistence.md)) |
 | ORM             | **Drizzle** (v1 RC, pinned) on `node-postgres`, via a shared `DbModule` ([ADR-0005](adr/0005-orm.md)) |

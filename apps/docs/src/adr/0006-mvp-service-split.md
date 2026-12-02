@@ -48,6 +48,13 @@ Extract a module into its own service when one of these is observed:
 
 Extraction steps: move the module into a new app, replace in-process calls with the existing message patterns, point it at its own `DATABASE_URL`. Connectors do not change.
 
+### MVP connectors
+
+The MVP ships two connectors, one per side of our SME target ([ADR-0009](0009-target-customer.md)):
+
+- **GitHub** (dev side, OAuth 2.0): we come from an IT school and target SMEs; a company with a dev team will need GitHub sooner or later.
+- **Discord** (communication): an SME needs a communication tool to receive what its workflows produce. Discord is the first choice because Microsoft Teams is too heavy for a simple MVP (Microsoft 365 tenant, app registration, admin consent). Teams or Slack can follow as a new connector without changing `core`.
+
 ## Consequences
 
 **Good**
