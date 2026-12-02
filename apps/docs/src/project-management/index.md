@@ -11,7 +11,7 @@ How the four of us plan, track and ship the AREA project: the method, the tools,
 
 ## Method
 
-We use **Kanban with milestone deadlines**, and no sprints.
+We use **Kanban with milestone deadlines**, and no sprints. Why this method, Git and GitHub Projects: [ADR-0010](../adr/0010-project-management.md).
 
 - Work flows through one board, one column at a time, with a limit on how much can be in progress (see [WIP limit](issues#wip-limit)).
 - Time is bounded by GitHub **milestones** that end on fixed dates, not by fixed-length iterations. The subject's own deadlines (Plan, MVP, Final) already cut the project into slices of different lengths, so a sprint cadence would add ceremony without adding information.
