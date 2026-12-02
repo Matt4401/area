@@ -64,6 +64,33 @@ What the spikes show: all four reach a running endpoint quickly, so **time to "h
 - **Fiber**: smallest runtime and simplest deployment. But it shares no code with any client, imposes no structure, and the spike found the docs harder to navigate.
 - **Actix**: best raw performance, but verbose and the hardest to learn for the team. Performance is not a driver: the bottleneck is third-party APIs, not our CPU.
 
+## Weighted decision matrix
+
+Scores go from 1 (poor) to 5 (best) and follow the table above. Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+
+| Criterion                       | Weight | **NestJS** | Hono | Fiber | Actix |
+| :------------------------------ | :----: | :--------: | :--: | :---: | :---: |
+| 1. Uniform structure            | 3      | **5**      | 2    | 2     | 2     |
+| 2. Shared contracts (TypeScript with the web client) | 3 | **5** | 5 | 1 | 1 |
+| 3. OpenAPI from code            | 2      | **5**      | 3    | 2     | 3     |
+| 4. Broker independence          | 2      | **5**      | 2    | 2     | 2     |
+| 5. Ecosystem                    | 2      | **5**      | 3    | 3     | 3     |
+| 6. Footprint                    | 1      | **2**      | 4    | 5     | 5     |
+| Learning curve (spikes)         | 2      | **3**      | 5    | 4     | 1     |
+| Security building blocks        | 2      | **5**      | 3    | 3     | 3     |
+| Supply-chain exposure           | 1      | **2**      | 3    | 5     | 4     |
+| **Weighted total** (max 90)     |        | **80**     | 60   | 47    | 42    |
+| Equal weights (max 45)          |        | **37**     | 30   | 27    | 24    |
+
+Score notes:
+
+- **OpenAPI**: Hono gets 3 with `@hono/zod-openapi` (schemas written as Zod, routes rewritten through it). Fiber gets 2: `swaggo/swag` builds the description from **code comments**, which drift from the code. Actix gets 3 with `utoipa` macros on each handler.
+- **Broker independence**: none of Hono, Fiber or Actix has a transport abstraction; each broker client (`amqplib`, `amqp091-go`, `lapin`) is called directly, so changing broker means rewriting every consumer.
+- **Footprint**: a NestJS service idles around 60–100 MB of RAM, a Go or Rust binary around 10–20 MB. Weight 1, because ~15 services still fit on the demo cluster.
+- **Supply chain**: a fresh NestJS project pulls several hundred npm packages; Go and Cargo trees are an order of magnitude smaller.
+
+NestJS loses on footprint, learning curve and supply chain, but those are the low-weight criteria. It leads by 20 points over Hono, and still leads with equal weights.
+
 ## Decision
 
 ### Stack per service

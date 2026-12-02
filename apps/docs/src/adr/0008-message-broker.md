@@ -43,6 +43,28 @@ Failed jobs are retried 3 times with backoff, then land in a dead-letter queue (
 - **NATS**: light and fast, but the official transport only speaks NATS core, which drops messages when no consumer is up. This fails driver 1.
 - **Kafka**: durable, but oversized for our volume, heavy to operate, and per-message retry and DLQ must be built on top.
 
+## Weighted decision matrix
+
+Scores go from 1 (poor) to 5 (best) and follow the table above. Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+
+| Criterion                       | Weight | **RabbitMQ** | Redis + BullMQ | NATS | Kafka |
+| :------------------------------ | :----: | :----------: | :------------: | :--: | :---: |
+| 1. No lost work                 | 3      | **5**        | 3              | 1    | 5     |
+| 2. Retries and DLQ              | 3      | **4**        | 5              | 1    | 2     |
+| 3. Command, event, RPC          | 2      | **5**        | 2              | 3    | 3     |
+| 4. Run cost                     | 2      | **4**        | 5              | 5    | 1     |
+| Access control                  | 1      | **5**        | 3              | 5    | 5     |
+| **Weighted total** (max 55)     |        | **50**       | 41             | 27   | 34    |
+| Equal weights (max 25)          |        | **23**       | 18             | 15   | 16    |
+
+Score notes:
+
+- **No lost work**: BullMQ keeps jobs in Redis memory; with the default snapshot persistence a crash can lose the last seconds of jobs, and AOF with `fsync always` costs throughput (3). NATS core delivers at most once and drops messages with no subscriber (1).
+- **Retries and DLQ**: BullMQ has backoff and a replayable failed set built in (5). RabbitMQ has a native dead-letter exchange, but exponential backoff needs TTL retry queues that we declare (4). Kafka has neither: retry topics and DLQ are code we write (2).
+- **Run cost**: Kafka needs a broker plus KRaft controller tuning, partitions and retention settings, far beyond our volume (1).
+
+BullMQ is the closest competitor (−9) and wins on retries and run cost, but it cannot carry the token RPC or event fan-out, which would force a second messaging mechanism.
+
 ## Decision
 
 RabbitMQ, with the official RMQ transport of `@nestjs/microservices`.
