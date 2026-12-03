@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "AREA"
+    "name": "AREA",
+    "skipToContent": "Skip to main content"
   },
   "language": {
     "label": "Language"
