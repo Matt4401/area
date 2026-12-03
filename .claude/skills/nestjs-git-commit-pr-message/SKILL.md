@@ -1,6 +1,6 @@
 ---
 name: nestjs-git-commit-pr-message
-description: 'Prepares and publishes intentional Git changes for NestJS projects. Use when the user asks to commit, push, create or update a pull request, prepare changelog or release text, or verify a GitHub Pages deployment after publication. It inspects the complete diff, preserves unrelated work, scans staged content for secrets, matches repository commit conventions, runs relevant checks, and performs only the explicitly requested remote actions. When other skills also apply, reconcile ownership before mutation.'
+description: 'Prepares and publishes intentional Git changes for NestJS projects. Use when the user asks to prepare changelog or release text, or to verify CI or a GitHub Pages deployment after publication. In this repo, plain commits belong to the `commit` skill and pull requests to the `open-pr` skill; do not use this skill for them. It inspects the complete diff, preserves unrelated work, scans staged content for secrets, matches repository commit conventions, runs relevant checks, and performs only the explicitly requested remote actions. When other skills also apply, reconcile ownership before mutation.'
 license: Apache-2.0
 compatibility: 'Requires Git. GitHub operations require an authenticated GitHub connector or gh CLI; Jira linking requires a user-provided ticket key.'
 metadata:
