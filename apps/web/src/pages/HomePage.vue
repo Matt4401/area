@@ -5,6 +5,6 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <h1>{{ t('app.name') }}</h1>
-  <p>{{ t('home.comingSoon') }}</p>
+  <h1 class="text-5xl font-extrabold tracking-tight">{{ t('app.name') }}</h1>
+  <p class="mt-4 text-lg text-ink-muted">{{ t('home.comingSoon') }}</p>
 </template>

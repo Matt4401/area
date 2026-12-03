@@ -8,9 +8,13 @@ const id = useId();
 </script>
 
 <template>
-  <div>
-    <label :for="id">{{ t('language.label') }}</label>
-    <select :id="id" v-model="locale">
+  <div class="flex items-center gap-2 text-sm">
+    <label :for="id" class="text-ink-muted">{{ t('language.label') }}</label>
+    <select
+      :id="id"
+      v-model="locale"
+      class="rounded border border-ink-muted bg-surface px-2 py-1 text-ink"
+    >
       <option v-for="code in SUPPORTED_LOCALES" :key="code" :value="code" :lang="code">
         {{ LOCALE_NAMES[code] }}
       </option>
