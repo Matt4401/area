@@ -17,7 +17,7 @@ flowchart LR
 
 1. Pick an issue from **Ready**, assign yourself, move it to **In progress**.
 2. Create a branch from an up-to-date `main`.
-3. Commit in small steps and open a **draft** PR early.
+3. Commit in small, [atomic](./commits) steps and open a **draft** PR early.
 4. Mark it ready when the checklist below is true, and request reviewers.
 5. Fix the review comments, then merge once you have **one approval**.
 
@@ -37,15 +37,8 @@ Real examples from the history: `docs/adr/android`, `chore/github/issue-template
 
 ## Commits
 
-[Conventional Commits](https://www.conventionalcommits.org/), as in the repository history:
+[Conventional Commits](https://www.conventionalcommits.org/), one logical change per commit, ordered by dependency, small fixes folded into the commit they fix. Git hooks and CI check every message. Full convention: [commits](./commits).
 
-```text
-feat(web): add workflow builder canvas
-docs(adr): add ADR-0007 Android client technology
-chore(ai-tooling): add open-pr skill and pull request template
-```
-
-- One logical change per commit. The subject is imperative and under 72 characters.
 - Do not commit secrets, `.env` files or personal agent settings (`.claude/settings.local.json`).
 
 ## Opening the PR
@@ -76,6 +69,7 @@ The `open-pr` agent skill in `.claude/skills/open-pr` applies these conventions 
 - [ ] Acceptance criteria of the linked issue are met, or the PR says which part it covers (`Refs #N`).
 - [ ] Tests, OpenAPI, `about.json` and docs are updated where they apply.
 - [ ] Lint, tests and build pass locally. Once CI exists, they pass there.
+- [ ] No `fixup!` commits left: `git rebase -i --autosquash origin/main`.
 - [ ] No unrelated files, no secrets, no leftover debug code.
 
 ## Review
