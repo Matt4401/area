@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "AREA"
+  },
+  "language": {
+    "label": "Langue"
+  },
+  "home": {
+    "comingSoon": "Bientôt disponible."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "message": "La page que vous cherchez n’existe pas.",
+    "backHome": "Retour à l’accueil"
+  }
+}

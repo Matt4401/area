@@ -1,5 +1,7 @@
 import { screen } from '@testing-library/vue';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { LOCALE_STORAGE_KEY } from '../i18n';
 import { renderApp } from './render-app';
 
 describe('App', () => {
@@ -9,9 +11,21 @@ describe('App', () => {
     expect(screen.getByText('Coming soon.')).toBeVisible();
   });
 
-  it('shows a not found page for unknown routes', async () => {
-    await renderApp({ path: '/does/not/exist' });
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/');
+  it('switches every visible string and the document language', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), 'fr');
+
+    expect(await screen.findByText('Bientôt disponible.')).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Langue' })).toHaveValue('fr');
+    expect(document.documentElement.lang).toBe('fr');
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('fr');
+  });
+
+  it('shows a translated not found page for unknown routes', async () => {
+    await renderApp({ path: '/does/not/exist', locale: 'fr' });
+    expect(await screen.findByRole('heading', { name: 'Page introuvable' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Retour à l’accueil' })).toHaveAttribute('href', '/');
   });
 });
