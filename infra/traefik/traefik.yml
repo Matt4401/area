@@ -1,0 +1,66 @@
+# Traefik static configuration (ADR-0012).
+# Public entry points: web (:80) and websecure (:443). Everything else
+# (ping, dashboard, metrics) stays on the internal "traefik" entry point.
+
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+  # Drop headers such as X_Forwarded_For that nginx/CGI backends would read as
+  # X-Forwarded-For, so a client cannot spoof the headers Traefik manages.
+  aliasHeadersStrategy: delete
+
+entryPoints:
+  web:
+    address: ':80'
+    # Plain HTTP is allowed for local runs. The defense deployment adds a
+    # redirection to websecure here.
+    transport:
+      respondingTimeouts: &responding-timeouts
+        # Cut off clients that send headers or bodies very slowly. Body size
+        # limits live in each service, not here (ADR-0012).
+        readTimeout: 30s
+        writeTimeout: 30s
+        idleTimeout: 60s
+  websecure:
+    address: ':443'
+    http:
+      tls: {}
+    transport:
+      respondingTimeouts: *responding-timeouts
+  traefik:
+    address: ':8080'
+
+providers:
+  docker:
+    # Never the raw socket: a read-only socket proxy (see compose.yaml).
+    endpoint: 'tcp://socket-proxy:2375'
+    exposedByDefault: false
+    network: area_edge
+  file:
+    directory: /etc/traefik/dynamic
+    watch: false
+
+api:
+  dashboard: true
+  insecure: false
+
+ping:
+  entryPoint: traefik
+
+metrics:
+  prometheus:
+    entryPoint: traefik
+
+log:
+  level: INFO
+  format: json
+
+accessLog:
+  format: json
+  fields:
+    names:
+      # Contains the query string, where an OAuth `code` lives. Traefik cannot
+      # strip only the query, so the whole path is dropped (ADR-0012).
+      RequestPath: drop
+    headers:
+      defaultMode: drop

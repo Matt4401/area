@@ -19,7 +19,8 @@
     "docs:dev": "pnpm --filter @area/docs dev",
     "docs:build": "pnpm --filter @area/docs build",
     "docs:preview": "pnpm --filter @area/docs preview",
-    "docs:new-adr": "pnpm --filter @area/docs new-adr"
+    "docs:new-adr": "pnpm --filter @area/docs new-adr",
+    "compose:smoke": "bash scripts/compose-smoke.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

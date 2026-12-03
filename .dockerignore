@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.vitepress/cache
+**/.vitepress/dist
+.git
+.github
+.idea
+.claude
+**/.env
+**/.env.*
+!**/.env.example
