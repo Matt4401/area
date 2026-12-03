@@ -46,6 +46,7 @@ pnpm typecheck      # tsc / vue-tsc on every package
 pnpm test           # tests of every package
 pnpm format         # Prettier, write
 pnpm format:check   # Prettier, check only (CI)
+pnpm web:dev        # run the web client locally (http://localhost:5173)
 pnpm docs:dev       # run the documentation site locally
 pnpm docs:new-adr   # create a new ADR from the template
 ```
@@ -54,5 +55,17 @@ pnpm docs:new-adr   # create a new ADR from the template
 
 | Path | Content |
 |---|---|
+| [apps/web/](apps/web/) | Web client (Vue 3 + Vite, Tailwind CSS, vue-i18n in French and English) |
 | [apps/docs/](apps/docs/) | Documentation site (VitePress): ADRs, MVP scope |
 | [packages/](packages/) | Shared libraries (`@area/*`); `placeholder` only proves the pipeline for now |
+
+## Web client
+
+```sh
+cp apps/web/.env.example apps/web/.env   # optional: API base URL, not used yet
+pnpm web:dev                             # dev server with hot reload on http://localhost:5173
+pnpm web:build                           # static bundle in apps/web/dist/
+pnpm web:preview                         # serve the built bundle locally to check it
+```
+
+The language follows the browser on the first visit (French if the browser is in French, English otherwise), and the switcher's choice is remembered in `localStorage`. Light and dark themes follow the system setting. Component tests use Vitest, jsdom and Testing Library, and `eslint-plugin-vuejs-accessibility` runs as part of `pnpm lint`.
