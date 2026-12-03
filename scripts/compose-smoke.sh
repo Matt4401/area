@@ -85,10 +85,14 @@ echo "Access log"
 curl -s -o /dev/null "$http/callback?code=SMOKE-SECRET-CODE" || true
 sleep 1
 traefik_logs=$(docker compose logs --no-log-prefix traefik)
-# Guard against a vacuous pass: access logs must be on for the next check to mean anything.
-check "access log is written" grep -q '"DownstreamStatus"' <<<"$traefik_logs"
-check "query string (OAuth code) is not logged" \
+web_logs=$(docker compose logs --no-log-prefix web)
+# Guard against a vacuous pass: access logs must be on for the next checks to mean anything.
+check "Traefik access log is written" grep -q '"DownstreamStatus"' <<<"$traefik_logs"
+check "web access log is written" grep -q '"GET /callback HTTP' <<<"$web_logs"
+check "query string (OAuth code) is not logged by Traefik" \
   bash -c '! grep -q SMOKE-SECRET-CODE <<<"$1"' _ "$traefik_logs"
+check "query string (OAuth code) is not logged by the web server" \
+  bash -c '! grep -q SMOKE-SECRET-CODE <<<"$1"' _ "$web_logs"
 
 echo
 if ((failures > 0)); then
