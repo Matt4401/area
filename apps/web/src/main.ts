@@ -1,4 +1,5 @@
 import { createApp } from 'vue';
 import App from './App.vue';
+import { setupRouter } from './router';
 
-createApp(App).mount('#app');
+createApp(App).use(setupRouter()).mount('#app');

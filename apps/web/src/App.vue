@@ -1,6 +1,8 @@
 <template>
-  <main>
-    <h1>AREA</h1>
-    <p>Coming soon.</p>
+  <header>
+    <RouterLink to="/">AREA</RouterLink>
+  </header>
+  <main id="main">
+    <RouterView />
   </main>
 </template>
