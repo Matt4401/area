@@ -96,11 +96,12 @@ Traefik v3 (pinned minor version), as the only service with published ports.
 | Routes | The table in [Context](#context). `/api` is **not** stripped: `core` serves under the same prefix, so OpenAPI paths match public URLs. |
 | Web client | Built into its own image, a small unprivileged static file server with an SPA fallback to `index.html`. It is only reachable through Traefik. The server image is chosen with the web Dockerfile. |
 | TLS | Compose: Traefik's ACME resolver (Let's Encrypt) when a public domain is set, default certificate otherwise. Kubernetes: **cert-manager** issues certificates for the `Gateway`, because Traefik's open-source ACME does not share certificates between replicas. |
-| Headers | One `security-headers` middleware on every router: HSTS, `X-Content-Type-Options`, `Referrer-Policy`, frame denial. The CSP of the web client is set by the web image, where it can be tested with the app. |
+| Headers | One `security-headers` middleware on every router: HSTS, `X-Content-Type-Options`, `Referrer-Policy`, frame denial. HSTS `max-age` comes from `HSTS_SECONDS`: `0` for local runs, `31536000` on the defense deployment. HSTS on `localhost` would force HTTPS on every local port, including the Vite dev server on 5173. The CSP of the web client is set by the web image, where it can be tested with the app. |
 | Client IP | Traefik overwrites `X-Forwarded-*` from the internet (no trusted IPs on the entry point). `core` trusts forwarded headers **only** from the proxy network (Fastify `trustProxy`). |
 | Rate limits | A coarse per-IP `rateLimit` middleware at the edge as a flood guard. The SEC-AUTH limits (per account, `429` with a retry signal, logged attempts) stay in `gateway`, which knows who is logging in. |
+| Body size | Enforced by **each service, not by Traefik**. `core` and connectors rely on Fastify's `bodyLimit` (1 MiB default), raised per route where needed (e.g. AI-MULTIMODAL uploads); no app-wide large `bodyLimit`. Traefik has no entry point body limit, and its `buffering` middleware would hold every body in memory or on disk before forwarding: no streaming, memory or disk used on the proxy, a tmpfs on a read-only container, and a second limit to keep in sync with the services. Same split as rate limits: a coarse guard at the edge (timeouts), precise rules in the service. |
 | Health | Traefik's `ping` endpoint on an internal entry point, used by Compose and Kubernetes probes. Routers send traffic only to containers whose health check passes. |
-| Observability | Prometheus metrics on an internal entry point, JSON access logs without query strings or `Authorization` headers (SYS-OBS). |
+| Observability | Prometheus metrics on an internal entry point, JSON access logs without `RequestPath` or headers (SYS-OBS). |
 | Dashboard | Off on public entry points (`api.insecure: false`, no public router). Reachable with `kubectl port-forward` or on a local-only port in Compose. |
 
 ## Security
@@ -110,9 +111,9 @@ The proxy is the only component reachable from the internet. It concentrates two
 | Aspect           | Content |
 | ---------------- | ------- |
 | Attack surface   | Ports 80 and 443. Removes direct exposure of `core`, the web server and connectors. Adds the proxy itself and, on Compose, its access to the Docker API. |
-| What we get      | TLS termination with automatic certificates, HTTP → HTTPS redirect, opt-in exposure (`exposedByDefault: false`), headers and rate-limit middlewares, request size and timeout settings on entry points. One origin removes CORS between the web client and the API. |
-| What we must do  | **Docker socket**: never mounted into Traefik. Traefik talks to a **socket proxy** container that allows only read calls on containers and networks; the socket proxy is on an internal network with no published port. **Dashboard and metrics** on internal entry points only. **Forwarded headers**: Traefik drops client-supplied `X-Forwarded-For`; `core` trusts it only from Traefik, so rate limits and audit logs see the real client IP. **Access logs** drop query strings and `Authorization` / `Cookie` headers (an OAuth `code` lives in the query string). **Timeouts and body size** limits on `websecure`. **Non-root** container with a read-only root filesystem; Traefik binds 80/443 with `NET_BIND_SERVICE` only. **Pinned image** and dependency scan with the rest of the stack (SEC-DEPS). |
-| Residual risks   | A Traefik vulnerability exposes every route at once. The socket proxy still reveals container names and labels to Traefik. On Compose, traffic behind the proxy is plain HTTP on the Docker network. The edge rate limit is per IP: clients behind one NAT share a budget, and a distributed attacker is not stopped by it. |
+| What we get      | TLS termination with automatic certificates, HTTP → HTTPS redirect, opt-in exposure (`exposedByDefault: false`), headers and rate-limit middlewares, timeout settings on entry points. One origin removes CORS between the web client and the API. |
+| What we must do  | **Docker socket**: never mounted into Traefik. Traefik talks to a **socket proxy** container that allows only read calls on containers and networks; the socket proxy is on an internal network with no published port. It is `wollomatic/socket-proxy` with a regex allow list of the `GET` calls Traefik needs (`_ping`, `version`, `events`, container and network inspection); any other method or path is refused (`405` / `403`). It runs as uid 0 with no capabilities, so it can open the root-owned socket on any host without knowing the host's `docker` group id. **Dashboard and metrics** on internal entry points only. **Forwarded headers**: Traefik drops client-supplied `X-Forwarded-For`; `core` trusts it only from Traefik, so rate limits and audit logs see the real client IP. **Access logs** drop the `RequestPath` field (it contains the query string, and an OAuth `code` lives there) and all request headers; router name, service, host, method, status and timings are kept, which is enough to tell which route was hit. **Timeouts** on `web` and `websecure` (responding timeouts: read, write, idle). **Non-root** container: Traefik runs as uid 65532 with `cap_drop: [ALL]`, `read_only` and `no-new-privileges`, and still binds 80/443 because Docker (20.10+) sets `net.ipv4.ip_unprivileged_port_start=0` in containers. Rootless Docker or a cluster may differ; on Kubernetes the Service maps 80/443 to unprivileged container ports. **Pinned image** and dependency scan with the rest of the stack (SEC-DEPS). |
+| Residual risks   | A Traefik vulnerability exposes every route at once. The socket proxy still reveals container names and labels to Traefik. On Compose, traffic behind the proxy is plain HTTP on the Docker network. The edge rate limit is per IP: clients behind one NAT share a budget, and a distributed attacker is not stopped by it. An oversized request body crosses the internal network before the service refuses it. |
 | Related features | SEC-AUTH (stable redirect URIs, client IP for rate limits), SEC-SSRF (unrelated: outbound calls do not go through this proxy), SYS-K8S, SYS-HEALTH, SYS-OBS, SYS-SECRETS, SEC-DEPS. |
 
 ## Consequences
@@ -130,6 +131,7 @@ The proxy is the only component reachable from the internet. It concentrates two
 - Routes live in two formats (Compose labels, `HTTPRoute` manifests) that must be kept in sync until Compose is only a local tool.
 - One more component on the request path, and a socket proxy container on Compose.
 - Traefik is less familiar to the team than Nginx; label syntax errors fail silently (the route simply does not appear) and must be checked on the dashboard.
+- Access logs no longer show the exact path; per-path debugging uses `core`'s own logs.
 
 ## Confirmation
 
@@ -137,7 +139,7 @@ The proxy is the only component reachable from the internet. It concentrates two
 - [ ] **Routing**: `/` serves the SPA, a deep link (`/workflows/42`) returns `index.html`, `/api/...` and `/about.json` reach `core`, an unknown path returns 404 from the proxy.
 - [ ] **Opt-in exposure**: a new container without `traefik.enable=true` gets no route.
 - [ ] **New connector**: adding a route for a connector touches only that connector's Compose service (or its `HTTPRoute`).
-- [ ] **Headers**: responses carry HSTS, `X-Content-Type-Options` and `Referrer-Policy`; HTTP redirects to HTTPS on the defense deployment.
+- [ ] **Headers**: responses carry `X-Content-Type-Options` and `Referrer-Policy`; on the defense deployment (not locally) they also carry HSTS and HTTP redirects to HTTPS.
 - [ ] **Client IP**: a request with a forged `X-Forwarded-For` is logged by `core` with the real client IP.
 - [ ] **Logs**: after an OAuth callback, Traefik's access log contains no `code` or token.
 - [ ] **Socket**: the Traefik container has no `/var/run/docker.sock`; the socket proxy refuses `POST` calls.
@@ -148,6 +150,7 @@ The proxy is the only component reachable from the internet. It concentrates two
 
 - Kubernetes (SYS-K8S) is dropped from the selected features: Caddy becomes the better fit for Compose only.
 - The defense cluster imposes its own Gateway API implementation: keep the `HTTPRoute`s, drop Traefik on the cluster.
+- A route needs a hard edge limit on body size: add a `buffering` middleware on that router only.
 - Edge needs grow beyond routing (per-client quotas, API keys): consider moving those into `gateway` first, an API gateway product second.
 
 ## Related
