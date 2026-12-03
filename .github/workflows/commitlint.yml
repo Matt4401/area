@@ -1,0 +1,40 @@
+name: Commit messages
+
+# Local hooks can be skipped or not installed, so every PR commit is checked again here.
+# Convention: apps/docs/src/project-management/commits.md
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  commitlint:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint commit messages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --verbose --from "$BASE" --to "$HEAD"
+      # main is rebase-merged (no squash), so fixup!/squash! commits would land as is.
+      - name: Reject unsquashed fixup commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git log --format='%h %s' "$BASE..$HEAD" | grep -E '^[0-9a-f]+ (fixup|squash|amend)! '; then
+            echo "::error::Autosquash before merging: git rebase -i --autosquash origin/main"
+            exit 1
+          fi
