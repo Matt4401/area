@@ -6,3 +6,5 @@ cache
 .claude
 *.md
 .github
+# Go template (Traefik file provider): YAML formatting breaks {{ }}
+infra/traefik/dynamic/middlewares.yml

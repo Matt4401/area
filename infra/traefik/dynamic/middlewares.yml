@@ -1,0 +1,28 @@
+# Shared middlewares and internal routers (ADR-0012).
+# This file is a Go template: values come from the Traefik container environment.
+http:
+  middlewares:
+    security-headers:
+      headers:
+        # 0 locally: HSTS on localhost would pin every local port to HTTPS.
+        # atoi: a non-numeric value becomes 0 instead of invalidating this file
+        # (which would drop every middleware and 404 every route).
+        stsSeconds: {{ env "HSTS_SECONDS" | default "0" | atoi }}
+        stsIncludeSubdomains: true
+        contentTypeNosniff: true
+        referrerPolicy: strict-origin-when-cross-origin
+        frameDeny: true
+
+    # Coarse per-IP flood guard. SEC-AUTH limits stay in the gateway module.
+    edge-rate-limit:
+      rateLimit:
+        average: 100
+        period: 1s
+        burst: 200
+
+  routers:
+    # Dashboard and its API, only on the internal entry point.
+    dashboard:
+      entryPoints: [traefik]
+      rule: 'PathPrefix(`/api`) || PathPrefix(`/dashboard`)'
+      service: api@internal
