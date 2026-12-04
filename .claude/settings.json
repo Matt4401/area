@@ -17,5 +17,31 @@
     "vue-skills-bundle@vue-skills": true,
     "playwright@claude-plugins-official": true,
     "security-guidance@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "devils-advocate": {
+      "source": {
+        "source": "github",
+        "repo": "brandonsimpson/devils-advocate"
+      }
+    },
+    "humanizer": {
+      "source": {
+        "source": "github",
+        "repo": "blader/humanizer"
+      }
+    },
+    "vue-skills": {
+      "source": {
+        "source": "github",
+        "repo": "vuejs-ai/skills"
+      }
+    }
   }
 }
