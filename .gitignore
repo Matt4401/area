@@ -3,3 +3,4 @@ node_modules/
 apps/docs/.vitepress/cache/
 apps/docs/.vitepress/dist/
 dist/
+graphify-out/
