@@ -33,25 +33,16 @@ The MVP scope is described in [apps/docs/src/mvp.md](apps/docs/src/mvp.md).
 
 ## Repository
 
-This is a pnpm workspace. Required versions:
-
-- **Node.js 26 or later**, pinned in [.nvmrc](.nvmrc) and `engines` in [package.json](package.json). `pnpm install` fails on an older Node (`engineStrict` in [pnpm-workspace.yaml](pnpm-workspace.yaml)).
-- **pnpm 12.23.0**, pinned with `packageManager` in [package.json](package.json). Enable it with `corepack enable`.
+This is a pnpm workspace (Node.js 26+, pnpm 12.23.0 via `corepack enable`).
 
 ```sh
-pnpm install
-pnpm build          # build every package, dependencies first
-pnpm lint           # ESLint on every package
-pnpm typecheck      # tsc / vue-tsc on every package
-pnpm test           # tests of every package
-pnpm format         # Prettier, write
-pnpm format:check   # Prettier, check only (CI)
-pnpm web:dev        # run the web client locally (http://localhost:5173)
-pnpm docs:dev       # run the documentation site locally
-pnpm docs:new-adr   # create a new ADR from the template
+pnpm install   # also installs the Git hooks
+pnpm build
+pnpm web:dev   # web client (http://localhost:5173)
+pnpm docs:dev  # documentation site
 ```
 
-`build`, `lint`, `typecheck` and `test` run with `pnpm -r`, which orders packages by their workspace dependencies. `format` runs once from the root. Shared configs live at the root: `eslint.config.js`, `prettier.config.js`, `tsconfig.base.json`. Each package extends them and defines its own `build`, `lint`, `test` and `typecheck` scripts.
+Full development setup (prerequisites, Git hooks, Claude Code plugins, commands, workflow) is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Path | Content |
 |---|---|

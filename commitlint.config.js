@@ -23,6 +23,7 @@ export const scopes = [
   'project-management',
   'readme',
   'claude-md',
+  'contributing', // CONTRIBUTING.md
   // Tooling and delivery
   'ai-tooling', // .claude/, agent skills, AGENTS.md
   'workspace', // root package.json, pnpm workspace, shared configs
