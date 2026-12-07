@@ -139,6 +139,52 @@ Before creating an ADR, inspect the repository for existing ADRs or config (e.g.
 - Wrap `{{ }}` in inline code or a fence: bare, Vue evaluates it. Mermaid fences are supported.
 - Verify with `pnpm docs:build`.
 
+### Weighted decision matrix (required in every AREA ADR)
+
+Every ADR that picks between options contains a `### Weighted decision matrix` as the last subsection of `## Options compared`. No matrix means the ADR is not ready. It has these parts, in this order, in this exact style:
+
+1. **Rules line.** One paragraph, always the same: scores go from 1 (poor) to 5 (best); weights come from the decision drivers (**3** must-have, **2** important, **1** nice to have); **Total = Σ (weight × score)**; the last row recomputes with every weight at 1 to check the result does not depend on the weights.
+2. **Scoring rubric.** A table `Criterion | Weight | 1 means | 3 means | 5 means`, one row per criterion, each cell a concrete observable fact, never "bad / ok / good". Two agents given the rubric must produce the same scores.
+3. **Matrix.** Columns `Criterion | Weight | <options>`. Options: at least 3, including "do nothing / keep the current approach" when it is a real choice. The chosen option's header and every one of its cells are **bold**. Rows: 5 to 8 criteria, each traced to a decision driver, sorted by weight descending, numbered. Scores are integers. Last two rows: `**Weighted total** (max N)` and `Equal weights (max M)`, where N = 5 × sum of weights and M = 5 × number of criteria.
+4. **Score notes.** A bullet list with one bullet per criterion whose scores differ by 2 or more across options, giving the evidence behind the extremes. A claim not tested in this repo says "not tested here"; a claim from memory is verified (package contents, docs, a spike) before it is written.
+5. **Limit of this result.** Always present, four sentences at most: the winner's margin over the runner-up; the criteria that margin rests on; the **flip test** (a concrete weight change, with the recomputed totals, that makes the runner-up win, or "none within 3 → 1 on any single criterion"); and whether the equal-weights row agrees. If the winner is not first in the weighted total, or is not first under equal weights, say so and why the decision still stands. A flip that is plausible becomes an item in the ADR's `## Confirmation`.
+
+Compute every total with a script, never by hand, and put the recomputed numbers in the flip test.
+
+Example (fictional options; copy the shape, not the content):
+
+```markdown
+### Weighted decision matrix
+
+Scores go from 1 (poor) to 5 (best). Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+
+| Criterion | Weight | 1 means | 3 means | 5 means |
+| :-- | :-: | :-- | :-- | :-- |
+| 1. Meets the requirement | 3 | Fails a must-have | Meets it with a workaround | Meets it natively |
+| 2. Operability | 3 | Manual restarts and upgrades | Documented procedure, some manual steps | One command, no manual step |
+| 3. Team knowledge | 2 | Nobody has used it | One member has | Most of the team has |
+| 4. Security posture | 2 | Open advisories, no fix | Maintained, no hardening guide | Maintained, documented hardening |
+| 5. Footprint | 1 | More than 1 GB or 3 containers | Around 300 MB, 2 containers | Under 100 MB, 1 container |
+
+| Criterion                    | Weight | **Option A** | Option B | Option C |
+| :--------------------------- | :----: | :----------: | :------: | :------: |
+| 1. Meets the requirement     | 3      | **5**        | 4        | 2        |
+| 2. Operability               | 3      | **5**        | 3        | 5        |
+| 3. Team knowledge            | 2      | **3**        | 5        | 2        |
+| 4. Security posture          | 2      | **4**        | 4        | 3        |
+| 5. Footprint                 | 1      | **2**        | 4        | 5        |
+| **Weighted total** (max 55)  |        | **46**       | 43       | 36       |
+| Equal weights (max 25)       |        | **19**       | 20       | 17       |
+
+Score notes:
+
+- **Meets the requirement**: Option C lacks feature X (checked in its 4.2 docs), so 2.
+- **Operability**: Options A and C upgrade with one command; Option B needs a manual schema step (not tested here).
+- **Footprint**: Option A needs two containers; Option C is a library, so 5.
+
+**Limit of this result**: Option A leads Option B by 3 points, resting on operability and the requirement. Lowering the operability weight from 3 to 1 makes Option B win, 37 to 36. Equal weights also favour Option B (20 to 19), so the decision depends on operability being a must-have; this goes in `## Confirmation` as a check of the one-command upgrade.
+```
+
 ### Default ADR Template (`docs/decisions/ADR-001-title.md`)
 
 ```markdown
