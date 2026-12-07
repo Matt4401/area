@@ -1,6 +1,6 @@
 # MVP scope
 
-What the AREA MVP (week 4) delivers, how it is built, and how each claim can be checked. Decisions are recorded in [ADRs](adr/); this page links to them instead of repeating them.
+What the AREA MVP (week 4) delivers, how it is built, and how each claim can be checked. The full common base is in [Requirements](requirements). Decisions are recorded in [ADRs](adr/); this page links to them instead of repeating them.
 
 ## At a glance
 

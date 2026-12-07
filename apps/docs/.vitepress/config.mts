@@ -20,11 +20,13 @@ export default withMermaid(
       logo: '/favicon.svg',
       search: { provider: 'local' },
       nav: [
+        { text: 'Requirements', link: '/requirements' },
         { text: 'MVP scope', link: '/mvp' },
         { text: 'Project management', link: '/project-management/' },
         { text: 'ADRs', link: '/adr/' },
       ],
       sidebar: [
+        { text: 'Requirements', link: '/requirements' },
         { text: 'MVP scope', link: '/mvp' },
         {
           text: 'Project management',
