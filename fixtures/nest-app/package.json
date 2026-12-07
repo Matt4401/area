@@ -13,6 +13,7 @@
     "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {
+    "@area/contracts": "workspace:*",
     "@area/eslint-config": "workspace:*",
     "@area/tsconfig": "workspace:*",
     "@area/vitest-config": "workspace:*",
