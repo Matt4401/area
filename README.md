@@ -125,12 +125,13 @@ docker compose down            # stop and remove the containers
 pnpm compose:smoke             # build, start, check routing/headers/isolation, stop (--keep to leave it up)
 ```
 
-The web client and PostgreSQL run in Compose for now; `core`, the connectors and RabbitMQ will be added with their services (#24).
+The web client, `core` and PostgreSQL run in Compose for now; the connectors and RabbitMQ will be added with their services (#24).
 
 | URL | What |
 |---|---|
 | <http://localhost> | Web client, through Traefik |
 | <https://localhost> | Same, with Traefik's self-signed default certificate |
+| <http://localhost/api/ping> | Core API (everything under `/api`), through Traefik |
 | <http://127.0.0.1:8080/dashboard/> | Traefik dashboard (loopback only) |
 | `http://127.0.0.1:8080/ping`, `/metrics` | Traefik health and Prometheus metrics (loopback only) |
 
@@ -142,3 +143,4 @@ How it fits together ([ADR-0012](apps/docs/src/adr/0012-reverse-proxy.md)):
 - No Docker socket and no host folder mount, because the hosting provider allows neither: Traefik's config and the db-bootstrap scripts are baked into images ([infra/traefik/Dockerfile](infra/traefik/Dockerfile), [infra/postgres/Dockerfile](infra/postgres/Dockerfile)). After editing them, run `docker compose up --build`. Deployment on Mikoshi: see [the deployment doc](apps/docs/src/deployment.md).
 - **PostgreSQL** ([ADR-0004](apps/docs/src/adr/0004-persistence.md)) is never published and sits on the internal `data` network. The one-shot **db-bootstrap** service ([infra/postgres/bootstrap.sh](infra/postgres/bootstrap.sh)) creates one database and two roles per service (`<db>_owner` for migrations, `<db>_runtime` for the app) on every `up`, then exits 0. To reach PostgreSQL from the host (psql, Drizzle Studio), add [compose.dev.yaml](compose.dev.yaml): `docker compose -f compose.yaml -f compose.dev.yaml up -d` binds it to `127.0.0.1:${POSTGRES_PORT}`. Services use it through [`@area/db`](packages/db/), see [its README](packages/db/README.md#add-a-table-and-a-migration).
 - The **web** image ([apps/web/Dockerfile](apps/web/Dockerfile), built from the repository root) builds the Vite bundle, then serves it with unprivileged nginx on port 8080. Unknown paths return `index.html` (SPA fallback), hashed `/assets/` are cached for a year, and the CSP is set there ([apps/web/docker/](apps/web/docker/)).
+- The **core** image ([apps/core/Dockerfile](apps/core/Dockerfile), built from the repository root) builds `@area/contracts` and `@area/config` before core, then ships only the production dependencies, as the unprivileged `node` user on a read-only filesystem. Traefik routes `/api` to it without rewriting the path.
