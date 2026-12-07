@@ -61,21 +61,33 @@ The team listed four candidates and voted in Notion (AREA › Architecture › R
 - **Svelte**: lightest runtime, but a smaller ecosystem for a11y components and i18n, and the official tooling pushes toward SvelteKit (full stack), which the subject discourages.
 - **Angular**: complete and opinionated (router, i18n, CDK a11y built in), but the heaviest to learn and to set up for a 4-person team on a short schedule.
 
-## Weighted decision matrix
+### Weighted decision matrix
 
-Scores go from 1 (poor) to 5 (best) and follow the table above. Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+Scores go from 1 (poor) to 5 (best). Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
 
-| Criterion                       | Weight | React | **Vue 3** | Svelte | Angular |
-| :------------------------------ | :----: | :---: | :-------: | :----: | :-----: |
-| 1. Builder library              | 3      | 5     | **4**     | 3      | 2       |
-| 2. Shared contracts             | 2      | 5     | **5**     | 5      | 5       |
-| 3. Accessibility / i18n         | 3      | 5     | **4**     | 3      | 5       |
-| 4. Team fit (vote)              | 3      | 3     | **5**     | 2      | 1       |
-| Learning curve                  | 2      | 3     | **5**     | 4      | 1       |
-| 5. Pure client (SPA)            | 1      | 5     | **5**     | 4      | 5       |
-| XSS escaped by default          | 1      | 4     | **4**     | 4      | 5       |
-| **Weighted total** (max 75)     |        | 64    | **68**    | 50     | 46      |
-| Equal weights (max 35)          |        | 30    | **32**    | 25     | 24      |
+Scoring rubric:
+
+| Criterion                 | Weight | 1 means                                             | 3 means                                                   | 5 means                                                       |
+| :------------------------ | :----: | :-------------------------------------------------- | :-------------------------------------------------------- | :------------------------------------------------------------ |
+| 1. Builder library        | 3      | No xyflow port or maintained node-editor library    | Port exists but is the youngest or a smaller project      | The original xyflow library, with the most examples and users |
+| 2. Accessibility / i18n   | 3      | No headless accessibility kit or i18n library       | Small ecosystem: few accessibility kits, one i18n library | Maintained accessibility kit and built-in or standard i18n    |
+| 3. Team fit (vote)        | 3      | Nobody on the team chose it                         | Half of the team would accept it                          | First choice of the team vote                                 |
+| 4. Shared contracts       | 2      | Server types cannot be imported                     | Partial type sharing                                      | Imports the same TypeScript contracts package                 |
+| 5. Learning curve         | 2      | Modules, RxJS and decorators on top of the language | JSX and the hooks rules                                   | Single File Components close to HTML, CSS and script          |
+| 6. Pure client (SPA)      | 1      | Needs a server runtime to work                      | Server runtime recommended                                | Ships as static files                                         |
+| 7. XSS escaped by default | 1      | Nothing escaped by default                          | Escaped only through an opt-in helper                     | Escaped by default and raw HTML sanitised                     |
+
+| Criterion                   | Weight | React | **Vue 3** | Svelte | Angular |
+| :-------------------------- | :----: | :---: | :-------: | :----: | :-----: |
+| 1. Builder library          | 3      | 5     | **4**     | 3      | 2       |
+| 2. Accessibility / i18n     | 3      | 5     | **4**     | 3      | 5       |
+| 3. Team fit (vote)          | 3      | 3     | **5**     | 2      | 1       |
+| 4. Shared contracts         | 2      | 5     | **5**     | 5      | 5       |
+| 5. Learning curve           | 2      | 3     | **5**     | 4      | 1       |
+| 6. Pure client (SPA)        | 1      | 5     | **5**     | 4      | 5       |
+| 7. XSS escaped by default   | 1      | 4     | **4**     | 4      | 5       |
+| **Weighted total** (max 75) |        | 64    | **68**    | 50     | 46      |
+| Equal weights (max 35)      |        | 30    | **32**    | 25     | 24      |
 
 Score notes:
 
@@ -84,7 +96,7 @@ Score notes:
 - **Learning curve**: Vue Single File Components are HTML, CSS and script in one file, close to what everyone knows; React needs JSX and the hooks rules; Angular needs modules, RxJS and decorators.
 - **XSS**: Angular gets 5 because it sanitises `[innerHTML]`; the others only escape interpolation and leave a raw-HTML escape hatch.
 
-**Limit of this result**: Vue wins by 4 points, and only thanks to the two team criteria. On technical criteria alone (removing team fit and learning curve) React scores 49 and Vue 43. We accept this: with a short schedule, the framework the team is fastest with matters more than React's ecosystem lead, and the Builder library no longer separates them. The front-end PoC in [Confirmation](#confirmation) must confirm the learning-curve scores.
+**Limit of this result**: Vue wins by 4 points over React, and only thanks to the two team criteria: without team fit and learning curve, React scores 49 and Vue 43. Lowering the team fit weight from 3 to 1 ties them (58 to 58), and equal weights agree (32 to 30). We accept this: with a short schedule, the framework the team is fastest with matters more than React's ecosystem lead, and the Builder library no longer separates them. The front-end PoC in [Confirmation](#confirmation) must confirm the learning-curve scores.
 
 ## Decision
 

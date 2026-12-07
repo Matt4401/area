@@ -64,23 +64,37 @@ What the spikes show: all four reach a running endpoint quickly, so **time to "h
 - **Fiber**: smallest runtime and simplest deployment. But it shares no code with any client, imposes no structure, and the spike found the docs harder to navigate.
 - **Actix**: best raw performance, but verbose and the hardest to learn for the team. Performance is not a driver: the bottleneck is third-party APIs, not our CPU.
 
-## Weighted decision matrix
+### Weighted decision matrix
 
-Scores go from 1 (poor) to 5 (best) and follow the table above. Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+Scores go from 1 (poor) to 5 (best). Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
 
-| Criterion                       | Weight | **NestJS** | Hono | Fiber | Actix |
-| :------------------------------ | :----: | :--------: | :--: | :---: | :---: |
-| 1. Uniform structure            | 3      | **5**      | 2    | 2     | 2     |
-| 2. Shared contracts (TypeScript with the web client) | 3 | **5** | 5 | 1 | 1 |
-| 3. OpenAPI from code            | 2      | **5**      | 3    | 2     | 3     |
-| 4. Broker independence          | 2      | **5**      | 2    | 2     | 2     |
-| 5. Ecosystem                    | 2      | **5**      | 3    | 3     | 3     |
-| 6. Footprint                    | 1      | **2**      | 4    | 5     | 5     |
-| Learning curve (spikes)         | 2      | **3**      | 5    | 4     | 1     |
-| Security building blocks        | 2      | **5**      | 3    | 3     | 3     |
-| Supply-chain exposure           | 1      | **2**      | 3    | 5     | 4     |
-| **Weighted total** (max 90)     |        | **80**     | 60   | 47    | 42    |
-| Equal weights (max 45)          |        | **37**     | 30   | 27    | 24    |
+Scoring rubric:
+
+| Criterion                                            | Weight | 1 means                                                         | 3 means                                                            | 5 means                                                                       |
+| :--------------------------------------------------- | :----: | :-------------------------------------------------------------- | :----------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| 1. Uniform structure                                 | 3      | No convention: each service lays out its own code               | Conventions by community habit, not enforced                       | Framework enforces modules, providers and DI the same way in every service    |
+| 2. Shared contracts (TypeScript with the web client) | 3      | Another language: contracts regenerated per side                | TypeScript with partial type sharing                               | The same TypeScript contracts package imported by server and web client       |
+| 3. OpenAPI from code                                 | 2      | No generator                                                    | Generated from annotations, macros or schemas we write per handler | Generated from the controller code and types themselves                       |
+| 4. Broker independence                               | 2      | Broker client called directly from every consumer               | Thin wrapper we write around the client                            | Transport abstraction in the framework: changing broker changes configuration |
+| 5. Ecosystem                                         | 2      | Few maintained integrations (config, validation, queues, tests) | Common integrations exist, some written by us                      | First-party or well-maintained packages for each                              |
+| 6. Learning curve (spikes)                           | 2      | New language and paradigm for the team                          | Same language, new framework concepts (modules, decorators, DI)    | Same language, few concepts beyond what the team knows                        |
+| 7. Security building blocks                          | 2      | Guards, validation and headers all hand-written                 | Middleware exists, assembled by us                                 | Guards, validation pipes, rate limits and headers provided and documented     |
+| 8. Footprint                                         | 1      | More than 100 MB idle per service                               | About 40 MB idle per service                                       | 10–20 MB idle or less                                                         |
+| 9. Supply-chain exposure                             | 1      | Over a thousand transitive packages                             | Several hundred transitive packages                                | A few dozen transitive packages                                               |
+
+| Criterion                                            | Weight | **NestJS** | Hono | Fiber | Actix |
+| :--------------------------------------------------- | :----: | :--------: | :--: | :---: | :---: |
+| 1. Uniform structure                                 | 3      | **5**      | 2    | 2     | 2     |
+| 2. Shared contracts (TypeScript with the web client) | 3      | **5**      | 5    | 1     | 1     |
+| 3. OpenAPI from code                                 | 2      | **5**      | 3    | 2     | 3     |
+| 4. Broker independence                               | 2      | **5**      | 2    | 2     | 2     |
+| 5. Ecosystem                                         | 2      | **5**      | 3    | 3     | 3     |
+| 6. Learning curve (spikes)                           | 2      | **3**      | 5    | 4     | 1     |
+| 7. Security building blocks                          | 2      | **5**      | 3    | 3     | 3     |
+| 8. Footprint                                         | 1      | **2**      | 4    | 5     | 5     |
+| 9. Supply-chain exposure                             | 1      | **2**      | 3    | 5     | 4     |
+| **Weighted total** (max 90)                          |        | **80**     | 60   | 47    | 42    |
+| Equal weights (max 45)                               |        | **37**     | 30   | 27    | 24    |
 
 Score notes:
 
@@ -88,8 +102,13 @@ Score notes:
 - **Broker independence**: none of Hono, Fiber or Actix has a transport abstraction; each broker client (`amqplib`, `amqp091-go`, `lapin`) is called directly, so changing broker means rewriting every consumer.
 - **Footprint**: a NestJS service idles around 60–100 MB of RAM, a Go or Rust binary around 10–20 MB. Weight 1, because ~15 services still fit on the demo cluster.
 - **Supply chain**: a fresh NestJS project pulls several hundred npm packages; Go and Cargo trees are an order of magnitude smaller.
+- **Uniform structure**: NestJS imposes modules, providers and DI. Hono and Fiber impose no file structure, and two spike authors flagged it as a risk (spike table above). Actix is scored by judgement, with no spike on structure.
+- **Shared contracts**: only the TypeScript options can import the contracts package of the web client; Go and Rust would regenerate types from the OpenAPI file.
+- **Ecosystem**: NestJS has first-party packages for config, OpenAPI, validation, microservices and testing; the others rely on community packages (judgement, not measured here).
+- **Learning curve**: scores follow the spikes above. Hono and Fiber reached a running endpoint in about 5 minutes; Actix was found verbose with a functional style hard to grasp; NestJS has the most concepts to learn.
+- **Security building blocks**: NestJS ships guards, validation pipes and a documented security guide; the others assemble middleware themselves (judgement, not measured here).
 
-NestJS loses on footprint, learning curve and supply chain, but those are the low-weight criteria. It leads by 20 points over Hono, and still leads with equal weights.
+**Limit of this result**: NestJS leads Hono by 20 points, resting on uniform structure (+9) and broker independence (+6); it loses on footprint, learning curve and supply chain, which are low-weight. No single weight change from 3 to 1 on any criterion makes another option win, and equal weights agree (37 to 30).
 
 ## Decision
 
