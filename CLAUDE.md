@@ -17,3 +17,12 @@ AREA is an automation platform inspired by IFTTT and Zapier. Users subscribe to 
 - **Milestones, quantities (S, A+R, D), documentation deliverables**: [apps/docs/src/project-management/milestones.md](apps/docs/src/project-management/milestones.md).
 - **Additional features catalogue**: skill `area-feature-catalogue`. **Security evidence notes**: skill `area-security-evidence`.
 - The repo is a **pnpm workspace** (Node version in `.nvmrc`).
+
+## Workflow
+
+**Core skills** (win over any overlapping skill): `commit`, `open-pr`, `issue`, and `grill-me` for questions. Order of use: `grill-me`, then the domain skills (NestJS, Vue, `prototype`) while building, then `commit`, then `open-pr`; `issue` for tracking.
+
+- **Worktree**: before starting a new task, if work is in progress (uncommitted changes, a non-main branch, another worktree or an open PR, unpushed commits), ask with `AskUserQuestion`: new worktree off `main` (recommended), continue in the current tree, or switch to an existing worktree. Once per task, not per message.
+- **Worktree cleanup**: only for worktrees you created (under `.claude/worktrees/`). Ask whether to delete it when you create it and again when its PR is opened. At the start of a session, remove those whose PR is merged or closed (`commit-commands:clean_gone`).
+- **grill-me**: required for new features, architecture decisions and ADRs, changes to workflow or tooling (CLAUDE.md, skills, CI), and requests that would make you guess a decision that is the user's. Skipped when the user says "just do it", for typos, and for straightforward bug fixes.
+- **Frontend mock**: a new screen or flow on web or mobile starts with a UI mock (`prototype` skill). The user approves it with `AskUserQuestion` before any real code. Commit it next to the feature (`apps/web/mocks/<feature>/`, `apps/mobile/mocks/<feature>/`), keep it out of the build and lint, and delete it when the real screen ships. Tweaks to an existing screen need no mock.
