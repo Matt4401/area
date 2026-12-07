@@ -9,3 +9,8 @@ allowBuilds:
   esbuild: true
   lefthook: false
 engineStrict: true
+# Exact versions shared by every package (ADR-0005: Drizzle pinned at the root,
+# all services upgraded together in one PR).
+catalog:
+  drizzle-orm: 1.0.0-rc.6
+  drizzle-kit: 1.0.0-rc.6
