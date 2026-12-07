@@ -76,7 +76,7 @@ Requirements from the subject that weigh on the choice:
 | Token storage  | AES-GCM key in the **Android Keystore**, encrypted token in DataStore | Session token never in plain preferences; the key cannot leave the device (see [Security](#security)) |
 | i18n           | Android string resources (`en`, `fr`)           | Official; lint rejects hard-coded strings              |
 | Build          | Gradle, run in the `apk-builder` container      | One command, reproducible APK                          |
-| Min SDK        | To be fixed in the PoC                          | Balance device coverage and library support            |
+| Min SDK        | API 31 ([ADR-0013](0013-android-min-sdk.md))    | Fewer compat paths; coverage trade-off in the ADR      |
 
 ### Rules
 
