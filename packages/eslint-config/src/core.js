@@ -10,7 +10,13 @@ export default [
         {
           patterns: [
             {
-              group: ['../*/**/*.repository', '../*/**/*.schema'],
+              // core imports with the .ts extension (allowImportingTsExtensions): match both spellings.
+              group: [
+                '../*/**/*.repository',
+                '../*/**/*.repository.ts',
+                '../*/**/*.schema',
+                '../*/**/*.schema.ts',
+              ],
               message: "Do not import another module's repository or schema; call its service.",
             },
           ],
