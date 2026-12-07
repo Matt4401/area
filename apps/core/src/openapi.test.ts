@@ -45,8 +45,10 @@ test('a body that disagrees with the spec is rejected (the check is not vacuous)
   expect(validate({ state: 'ok' })).toBe(false);
 });
 
-test('the browsable UI is served', async () => {
+test('the browsable UI is Scalar, with a pinned bundle', async () => {
   const res = await app.inject({ method: 'GET', url: '/api/docs' });
   expect(res.statusCode).toBe(200);
   expect(res.headers['content-type']).toContain('text/html');
+  expect(res.body).toContain('Scalar API Reference');
+  expect(res.body).toMatch(/@scalar\/api-reference@\d+\.\d+\.\d+/);
 });
