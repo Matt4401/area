@@ -103,13 +103,15 @@ MySQL is the only close competitor (−7). PostgreSQL wins on the payload and de
 | Ownership     | One database and one role per stateful service. `CONNECT` is revoked from `PUBLIC`: a role can only open its own database.                       |
 | Configuration | Each service receives only its own `DATABASE_URL`. No service knows the instance is shared.                                                       |
 | Cross-service | No query crosses databases (no `dblink`, no foreign data wrapper). Services exchange data through the API or the broker only (ADR-0001).          |
-| Migrations    | Owned by the service, versioned in its folder, run as a step before the service starts. A failed migration stops only that service.              |
+| Migrations    | Owned by the service, versioned with its app (see the revision below), run as a step before the service starts. A failed migration stops only that service. |
 | Payloads      | Connector-specific data (node parameters, run inputs and outputs) is stored as `JSONB`. Columns the code filters on are real columns.             |
 | Deduplication | Each connector stores `(trigger_id, event_key)` with a unique constraint. Inserting an existing key is a no-op, so the event is not re-emitted.   |
 | Outbox        | A state change and its outgoing message are written in the same transaction. A relay publishes pending rows using `SKIP LOCKED`.                  |
 | Tokens        | `credentials` encrypts tokens in the application with an authenticated cipher. The key is never stored in PostgreSQL (SEC-CRYPTO).              |
 | Run records   | Append-only. A scheduled job deletes records past the configured retention (SEC-GDPR).                                                            |
 | Connections   | Pool size per replica is set by configuration. `services × replicas × pool` must stay below `max_connections`. Add PgBouncer if it does not.     |
+
+> **Revised 2026-12-07 ([#55](https://github.com/Matt4401/area/issues/55)): migrations live together, per app.** A module's Drizzle schema stays private, next to its code. Its `drizzle.config.ts` and its migrations are grouped with the other databases of the same app, in `apps/<app>/drizzle/<database>/` (e.g. `apps/core/drizzle/identity/migrations/`). Why: `core` hosts several databases ([ADR-0006](0006-mvp-service-split.md)), and one place per app gives one `*-migrate` job per app, one folder to review and one glob for the drift check (`pnpm db:check`). Cost: extracting a module from `core` also moves its `drizzle/<database>/` folder into the new app. Ownership does not change: each database still has its own migrations, its own owner role and its own history table.
 
 ### When to split a database onto its own instance
 
@@ -125,7 +127,7 @@ Procedure: start a new instance, dump and restore that service's database, chang
 
 | Environment    | PostgreSQL                                                                                   |
 | -------------- | -------------------------------------------------------------------------------------------- |
-| Docker Compose | Official `postgres` image, one container, an init script creates one database and role per service |
+| Docker Compose | Official `postgres` image, one container. A one-shot `db-bootstrap` service ([infra/postgres/bootstrap.sh](https://github.com/Matt4401/area/blob/main/infra/postgres/bootstrap.sh)) creates, on every `up`, one database and two roles (owner, runtime) per service. Idempotent, unlike an `initdb.d` script that only runs on an empty volume |
 | Kubernetes     | One PostgreSQL deployment with a persistent volume (operator choice left to SYS-K8S work)     |
 
 The ORM / query layer is a separate decision (next ADR).
@@ -160,14 +162,14 @@ The most sensitive data in AREA lives here: password hashes in `identity` and **
 
 ## Confirmation
 
-- [ ] **Isolation**: with `workflow`'s credentials, connecting to `identity`'s database is refused.
+- [x] **Isolation**: with `workflow`'s credentials, connecting to `identity`'s database is refused. Proven by `packages/db` integration tests and `pnpm compose:smoke` (#55).
 - [ ] **Split**: move one service to a second instance by changing only its `DATABASE_URL` after dump/restore; its tests still pass.
 - [ ] **Deduplication**: the same third-party event delivered twice creates one row and starts one run.
 - [ ] **Outbox**: kill a service between the commit and the publish; the message is published exactly once after restart.
 - [ ] **Instance failure**: stop PostgreSQL during a run; services report unhealthy, then recover after restart with no lost or duplicated run.
 - [ ] **Connections**: the full stack at its maximum replica count stays below `max_connections`.
 - [ ] **Token at rest**: a `SELECT` on `credentials`' token table returns ciphertext only; changing one byte of it makes decryption fail with an integrity error.
-- [ ] **No DDL at runtime**: with a service's runtime role, `DROP TABLE` or `ALTER TABLE` is refused.
+- [x] **No DDL at runtime**: with a service's runtime role, `DROP TABLE` or `ALTER TABLE` is refused. Proven by `packages/db` integration tests (#55).
 
 ## Related
 
