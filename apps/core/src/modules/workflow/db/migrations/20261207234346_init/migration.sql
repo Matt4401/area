@@ -1,0 +1,1 @@
+-- Baseline: this database has no table yet.
