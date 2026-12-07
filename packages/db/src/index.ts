@@ -15,3 +15,4 @@ export {
   poolMaxKey,
   urlKey,
 } from './env.ts';
+export { type MigrationTarget, runMigrations, type RunMigrationsOptions } from './migrate.ts';
