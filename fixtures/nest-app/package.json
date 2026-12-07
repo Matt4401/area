@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@nestjs/common": "^11.1.0",
+    "@nestjs/common": "^12.6.3",
     "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {
