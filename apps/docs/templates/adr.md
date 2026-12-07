@@ -17,6 +17,28 @@ superseded-by: —
 
 ## Options compared
 
+<!-- Required: follow "Weighted decision matrix" in .claude/skills/modern-docs-and-adrs/SKILL.md (rules line, rubric, matrix, score notes, limit with flip test). -->
+
+### Weighted decision matrix
+
+Scores go from 1 (poor) to 5 (best). Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+
+| Criterion | Weight | 1 means | 3 means | 5 means |
+| :-- | :-: | :-- | :-- | :-- |
+| 1. | 3 | | | |
+
+| Criterion | Weight | **Chosen** | Option B | Option C |
+| :-- | :-: | :-: | :-: | :-: |
+| 1. | 3 | | | |
+| **Weighted total** (max N) | | | | |
+| Equal weights (max M) | | | | |
+
+Score notes:
+
+-
+
+**Limit of this result**:
+
 ## Decision
 
 ## Security
