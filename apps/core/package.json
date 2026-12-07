@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "assets": "node scripts/copy-scalar.mjs",
+    "build": "pnpm assets && tsc -p tsconfig.build.json",
     "lint": "eslint .",
     "start": "node dist/main.js",
-    "test": "vitest run",
+    "test": "pnpm assets && vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "@area/tsconfig": "workspace:*",
     "@area/vitest-config": "workspace:*",
     "@nestjs/testing": "^12.6.3",
+    "@scalar/api-reference": "1.87.0",
     "@testcontainers/postgresql": "^12.2.2",
     "ajv": "^8.20.0",
     "drizzle-kit": "catalog:",
