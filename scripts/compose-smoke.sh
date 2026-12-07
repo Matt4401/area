@@ -38,6 +38,9 @@ nvmrc=$(tr -d '[:space:]v' <.nvmrc)
 dockerfile_node=$(sed -n 's/^ARG NODE_VERSION=//p' apps/web/Dockerfile)
 check "apps/web/Dockerfile NODE_VERSION ($dockerfile_node) matches .nvmrc ($nvmrc)" \
   test "$dockerfile_node" = "$nvmrc"
+core_node=$(sed -n 's/^ARG NODE_VERSION=//p' apps/core/Dockerfile)
+check "apps/core/Dockerfile NODE_VERSION ($core_node) matches .nvmrc ($nvmrc)" \
+  test "$core_node" = "$nvmrc"
 
 echo "Starting the stack"
 if ! $keep; then trap 'docker compose down >/dev/null 2>&1' EXIT; fi
@@ -67,6 +70,11 @@ check "missing asset returns 404" test "$(status "$http/assets/missing.js")" = 4
 check "missing asset is not cached as immutable" \
   bash -c '! grep -qi immutable <<<"$1"' _ "$(headers "$http/assets/missing.js")"
 
+check "/api/ping reaches core through Traefik" \
+  grep -q '"status":"ok"' <<<"$(body "$http/api/ping")"
+check "/api/unknown is a core 404, not the SPA" \
+  bash -c '[[ $(curl -sk -o /dev/null -w "%{http_code}" "$1") == 404 ]] && ! curl -sk "$1" | grep -q "id=\"app\""' _ "$http/api/unknown"
+
 echo "Headers"
 root_headers=$(headers "$http/")
 check "Content-Security-Policy set by the web image" grep -qi '^content-security-policy:' <<<"$root_headers"
@@ -78,7 +86,7 @@ check "Traefik ping answers on the internal port" grep -q OK <<<"$(body "$intern
 check "dashboard port is bound to loopback only" \
   grep -q '^127.0.0.1:' <<<"$(docker compose port traefik 8080)"
 check "public /dashboard/ is the SPA, not Traefik" grep -q 'id="app"' <<<"$(body "$http/dashboard/")"
-for svc in web postgres; do
+for svc in web core postgres; do
   check "$svc publishes no host port" bash -c '! grep -q -- "->" <<<"$1"' _ \
     "$(docker compose ps "$svc" --format '{{.Ports}}')"
 done
