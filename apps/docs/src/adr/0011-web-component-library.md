@@ -1,12 +1,14 @@
 ---
-status: proposed
+status: superseded
 date: 2026-12-03
 decision-makers: AREA team (4 members)
 supersedes: —
-superseded-by: —
+superseded-by: ADR-0015
 ---
 
 # ADR-0011: Web component library
+
+> **Superseded by [ADR-0015](0015-material-3-design-system-on-reka-ui.md):** shadcn-vue is dropped in favour of Material 3 components built directly on Reka UI. Kept for the comparison of library kinds below.
 
 > **Decision:** the web client uses **shadcn-vue** components (built on the headless **Reka UI**, styled with Tailwind CSS v4), copied into the repo and **restyled with our own design tokens**. **Ark UI** is the documented fallback for behaviour.
 > **Why:** Reka UI gives us the accessible behaviour of the hard widgets (combobox, dialog, menus, toast) without runtime styles or built-in strings that would fight our CSP and `vue-i18n`. shadcn-vue saves us writing the styling from scratch, and because its code lives in our repo we can give it our own look.

@@ -22,7 +22,7 @@ All ADRs below have status **proposed**; the ADR file is the source of truth, th
 - **Message broker**: RabbitMQ via the official `@nestjs/microservices` RMQ transport ([ADR-0008](apps/docs/src/adr/0008-message-broker.md)).
 - **Target customer**: SMEs, both dev teams and business teams (HR, management, operations) ([ADR-0009](apps/docs/src/adr/0009-target-customer.md)).
 - **Project management**: Kanban with milestone deadlines (no sprints), GitHub Projects, Git ([ADR-0010](apps/docs/src/adr/0010-project-management.md)).
-- **Web component library**: shadcn-vue (Reka UI + Tailwind v4) copied into the repo and restyled with our tokens; Ark UI as fallback ([ADR-0011](apps/docs/src/adr/0011-web-component-library.md)).
+- **Web component library**: Reka UI (headless, v3 alpha pinned) with our own **Material 3** components in `packages/ui`; tokens generated from `packages/design-tokens` for web and Android; shadcn-vue dropped ([ADR-0015](apps/docs/src/adr/0015-material-3-design-system-on-reka-ui.md), supersedes ADR-0011).
 - **Reverse proxy**: Traefik v3 as the single public entry, Docker labels on Compose and Gateway API on Kubernetes; the web client gets its own static container ([ADR-0012](apps/docs/src/adr/0012-reverse-proxy.md)).
 - The repo is a **pnpm workspace** (Node version in `.nvmrc`).
 - Anything not covered by an ADR (e.g. the workflow engine) is still open. Do not assume a stack that is not in the code or an ADR.
