@@ -48,7 +48,7 @@ Full development setup (prerequisites, Git hooks, Claude Code plugins, commands,
 |---|---|
 | [apps/web/](apps/web/) | Web client (Vue 3 + Vite, Tailwind CSS, vue-i18n in French and English) |
 | [apps/docs/](apps/docs/) | Documentation site (VitePress): ADRs, MVP scope |
-| [packages/](packages/) | Shared libraries (`@area/*`): `contracts` holds the types and Zod schemas shared by core, connectors and web; [`config`](packages/config/) validates each service's configuration; shared TypeScript, ESLint and Vitest config; `placeholder` only proves the pipeline |
+| [packages/](packages/) | Shared libraries (`@area/*`): `contracts` holds the types and Zod schemas shared by core, connectors and web; [`config`](packages/config/) validates each service's configuration; [`db`](packages/db/) connects a service to its PostgreSQL databases and runs their migrations; shared TypeScript, ESLint and Vitest config; `placeholder` only proves the pipeline |
 
 ## Web client
 
@@ -108,7 +108,7 @@ docker compose down            # stop and remove the containers
 pnpm compose:smoke             # build, start, check routing/headers/isolation, stop (--keep to leave it up)
 ```
 
-Only the web client runs in Compose for now; `core`, the connectors, PostgreSQL and RabbitMQ will be added with their services (#24).
+The web client and PostgreSQL run in Compose for now; `core`, the connectors and RabbitMQ will be added with their services (#24).
 
 | URL | What |
 |---|---|
@@ -123,4 +123,5 @@ How it fits together ([ADR-0012](apps/docs/src/adr/0012-reverse-proxy.md)):
 
 - **Traefik** ([infra/traefik/](infra/traefik/)) is the only container with published ports. A service is routed only if it sets `traefik.enable=true` and its own router labels in [compose.yaml](compose.yaml). Shared middlewares (`security-headers`, `edge-rate-limit`) are in [infra/traefik/dynamic/middlewares.yml](infra/traefik/dynamic/middlewares.yml).
 - Traefik never mounts the Docker socket. It reads container labels through **socket-proxy**, which allows only the read calls listed in `compose.yaml` and sits on an internal network.
+- **PostgreSQL** ([ADR-0004](apps/docs/src/adr/0004-persistence.md)) is never published and sits on the internal `data` network. The one-shot **db-bootstrap** service ([infra/postgres/bootstrap.sh](infra/postgres/bootstrap.sh)) creates one database and two roles per service (`<db>_owner` for migrations, `<db>_runtime` for the app) on every `up`, then exits 0. To reach PostgreSQL from the host (psql, Drizzle Studio), add [compose.dev.yaml](compose.dev.yaml): `docker compose -f compose.yaml -f compose.dev.yaml up -d` binds it to `127.0.0.1:${POSTGRES_PORT}`. Services use it through [`@area/db`](packages/db/), see [HOWTOCONTRIBUTE.md](HOWTOCONTRIBUTE.md#add-a-table-and-a-migration).
 - The **web** image ([apps/web/Dockerfile](apps/web/Dockerfile), built from the repository root) builds the Vite bundle, then serves it with unprivileged nginx on port 8080. Unknown paths return `index.html` (SPA fallback), hashed `/assets/` are cached for a year, and the CSP is set there ([apps/web/docker/](apps/web/docker/)).
