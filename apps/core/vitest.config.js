@@ -6,6 +6,22 @@ import { mergeConfig } from 'vitest/config';
 // works on a clean checkout without building them first.
 const src = (pkg) => fileURLToPath(new URL(`../../packages/${pkg}/src/index.ts`, import.meta.url));
 
+// Unreachable on purpose: the pool connects lazily, so tests that do not query never need
+// PostgreSQL. The integration test overrides these with a real container.
+const databaseUrls = Object.fromEntries(
+  ['IDENTITY', 'CREDENTIALS', 'WORKFLOW', 'ENGINE'].map((prefix) => [
+    `${prefix}_DATABASE_URL`,
+    `postgres://${prefix.toLowerCase()}_runtime:unused@127.0.0.1:1/${prefix.toLowerCase()}`,
+  ]),
+);
+
 export default mergeConfig(nodePreset, {
-  resolve: { alias: { '@area/config': src('config'), '@area/contracts': src('contracts') } },
+  resolve: {
+    alias: {
+      '@area/config': src('config'),
+      '@area/contracts': src('contracts'),
+      '@area/db': src('db'),
+    },
+  },
+  test: { env: databaseUrls, hookTimeout: 120_000, testTimeout: 30_000 },
 });
