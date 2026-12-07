@@ -18,6 +18,10 @@ test('forbids importing another module repository or schema', async () => {
   expect(await lint("import { s } from '../orders/orders.schema';")).toEqual([
     'no-restricted-imports',
   ]);
+  // How core really writes its imports.
+  expect(await lint("import { R } from '../orders/orders.repository.ts';")).toEqual([
+    'no-restricted-imports',
+  ]);
 });
 
 test('allows importing another module service and own repository', async () => {
