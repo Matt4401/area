@@ -22,6 +22,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/core/package.json apps/core/
 COPY packages/config/package.json packages/config/
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/db/package.json packages/db/
 COPY packages/tsconfig/package.json packages/tsconfig/
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/vitest-config/package.json packages/vitest-config/
@@ -30,8 +31,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts --filter "@area/core..."
 
 COPY . .
-# The runtime entry of @area/config and @area/contracts is dist: build them before core.
-RUN pnpm --filter @area/contracts --filter @area/config build \
+# The runtime entry of the workspace packages is dist: build them before core.
+RUN pnpm --filter @area/contracts --filter @area/config --filter @area/db build \
     && pnpm --filter @area/core build \
     && pnpm --filter @area/core deploy --legacy --prod /out
 
@@ -43,4 +44,5 @@ USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=2s --start-period=10s --retries=3 \
     CMD wget -q --spider http://127.0.0.1:3000/api/ping || exit 1
+# `core-migrate` runs `node dist/migrate.js` from this image; the migrations stay under src/.
 CMD ["node", "dist/main.js"]
