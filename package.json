@@ -21,7 +21,9 @@
     "docs:build": "pnpm --filter @area/docs build",
     "docs:preview": "pnpm --filter @area/docs preview",
     "docs:new-adr": "pnpm --filter @area/docs new-adr",
-    "compose:smoke": "bash scripts/compose-smoke.sh"
+    "compose:smoke": "bash scripts/compose-smoke.sh",
+    "db:generate": "node scripts/db.mjs generate",
+    "db:check": "node scripts/db.mjs check"
   },
   "devDependencies": {
     "@area/eslint-config": "workspace:*",
