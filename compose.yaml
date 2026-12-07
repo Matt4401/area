@@ -41,6 +41,26 @@ services:
       - /tmp
     networks: [edge]
 
+  # One-shot: applies the committed migrations of each core database with its owner
+  # role, then exits 0. core waits for it; only this service holds the owner passwords.
+  core-migrate:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: apps/core/Dockerfile
+    image: area/core:local
+    command: ['node', 'dist/migrate.js']
+    restart: 'no'
+    depends_on:
+      db-bootstrap:
+        condition: service_completed_successfully
+    environment:
+      IDENTITY_MIGRATION_DATABASE_URL: postgres://identity_owner:${IDENTITY_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/identity
+      CREDENTIALS_MIGRATION_DATABASE_URL: postgres://credentials_owner:${CREDENTIALS_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/credentials
+      WORKFLOW_MIGRATION_DATABASE_URL: postgres://workflow_owner:${WORKFLOW_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/workflow
+      ENGINE_MIGRATION_DATABASE_URL: postgres://engine_owner:${ENGINE_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/engine
+    networks: [data]
+
   # Application server. Serves /api itself (global prefix), so Traefik forwards
   # the path untouched and the OpenAPI paths are the public URLs.
   core:
@@ -49,9 +69,17 @@ services:
       context: .
       dockerfile: apps/core/Dockerfile
     image: area/core:local
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+    environment:
+      IDENTITY_DATABASE_URL: postgres://identity_runtime:${IDENTITY_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/identity
+      CREDENTIALS_DATABASE_URL: postgres://credentials_runtime:${CREDENTIALS_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/credentials
+      WORKFLOW_DATABASE_URL: postgres://workflow_runtime:${WORKFLOW_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/workflow
+      ENGINE_DATABASE_URL: postgres://engine_runtime:${ENGINE_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/engine
     tmpfs:
       - /tmp
-    networks: [edge]
+    networks: [edge, data]
     labels:
       traefik.enable: 'true'
       traefik.http.routers.core.rule: 'PathPrefix(`/api`)'

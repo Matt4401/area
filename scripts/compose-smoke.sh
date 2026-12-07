@@ -75,6 +75,11 @@ check "/api/ping reaches core through Traefik" \
 check "/api/unknown is a core 404, not the SPA" \
   bash -c '[[ $(curl -sk -o /dev/null -w "%{http_code}" "$1") == 404 ]] && ! curl -sk "$1" | grep -q "id=\"app\""' _ "$http/api/unknown"
 
+check "core-migrate applied the migrations and exited 0" \
+  grep -q '^0$' <<<"$(docker compose ps -a --format '{{.ExitCode}}' core-migrate)"
+check "core logged its seven modules as registered" \
+  test "$(docker compose logs --no-log-prefix core | grep -c 'module registered')" = 7
+
 echo "Headers"
 root_headers=$(headers "$http/")
 check "Content-Security-Policy set by the web image" grep -qi '^content-security-policy:' <<<"$root_headers"
