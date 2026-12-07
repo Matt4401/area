@@ -1,7 +1,6 @@
 packages:
   - apps/*
   - packages/*
-  - fixtures/*
 minimumReleaseAgeExclude:
   - mermaid@12.4.0
 allowBuilds:
