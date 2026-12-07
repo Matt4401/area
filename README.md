@@ -46,6 +46,7 @@ Full development setup (prerequisites, Git hooks, Claude Code plugins, commands,
 
 | Path | Content |
 |---|---|
+| [apps/core/](apps/core/) | Application server (NestJS on Fastify): one module per bounded context, see [Core server](#core-server) |
 | [apps/web/](apps/web/) | Web client (Vue 3 + Vite, Tailwind CSS, vue-i18n in French and English) |
 | [apps/docs/](apps/docs/) | Documentation site (VitePress): ADRs, MVP scope |
 | [packages/](packages/) | Shared libraries (`@area/*`): `contracts` holds the types and Zod schemas shared by core, connectors and web; [`config`](packages/config/) validates each service's configuration; [`db`](packages/db/) connects a service to its PostgreSQL databases and runs their migrations; shared TypeScript, ESLint and Vitest config; `placeholder` only proves the pipeline |
@@ -60,6 +61,22 @@ pnpm web:preview                         # serve the built bundle locally to che
 ```
 
 The language follows the browser on the first visit (French if the browser is in French, English otherwise), and the switcher's choice is remembered in `localStorage`. Light and dark themes follow the system setting. Component tests use Vitest, jsdom and Testing Library, and `eslint-plugin-vuejs-accessibility` runs as part of `pnpm lint`.
+
+## Core server
+
+[apps/core/](apps/core/) is one NestJS service made of seven modules (ADR-0006), each extractable into its own service later. All HTTP routes are served under the `/api` prefix, which Traefik forwards untouched.
+
+| Module | Owns |
+|---|---|
+| `gateway` | HTTP entry of the API (today `GET /api/ping`, typed by `HealthResponse` from `@area/contracts`) |
+| `identity` | Users, local and OIDC authentication |
+| `credentials` | Delegated credentials (OAuth 2.0 tokens) |
+| `workflow` | Workflow model and save-time validation |
+| `catalog` | Services, Actions, REActions and `about.json` |
+| `scheduler` | Hooks and polling |
+| `engine` | Workflow runs |
+
+Only `gateway` has code so far; the others are empty and get their database with `@area/db`. Run it with `pnpm --filter @area/core build && pnpm --filter @area/core start` (`PORT`, default 3000), or `pnpm --filter @area/core test`.
 
 ## Service configuration
 
