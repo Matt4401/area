@@ -1,7 +1,6 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { expect, test } from 'vitest';
 import { placeholder } from './index.ts';
 
 test('placeholder is exported', () => {
-  assert.equal(placeholder, 'area');
+  expect(placeholder).toBe('area');
 });
