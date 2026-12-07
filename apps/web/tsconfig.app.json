@@ -1,12 +1,7 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "@area/tsconfig/web.json",
   "compilerOptions": {
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "lib": ["ES2025", "DOM", "DOM.Iterable"],
-    "types": ["vite/client", "@testing-library/jest-dom/vitest"],
-    "jsx": "preserve",
-    "verbatimModuleSyntax": true
+    "types": ["vite/client", "@testing-library/jest-dom/vitest"]
   },
   "include": ["src/**/*.ts", "src/**/*.vue", "src/**/*.json", "env.d.ts"]
 }

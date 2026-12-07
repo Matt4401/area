@@ -1,11 +1,12 @@
+import { webPreset } from '@area/vitest-config/web';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
-import { defineConfig } from 'vitest/config';
+import { defineConfig, mergeConfig } from 'vitest/config';
 
-export default defineConfig({
-  plugins: [vue(), tailwindcss()],
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test-setup.ts'],
-  },
-});
+export default mergeConfig(
+  webPreset,
+  defineConfig({
+    plugins: [vue(), tailwindcss()],
+    test: { setupFiles: ['./src/test-setup.ts'] },
+  }),
+);

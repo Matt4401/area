@@ -1,5 +1,4 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["node"], "rewriteRelativeImportExtensions": true },
+  "extends": "@area/tsconfig/library.json",
   "include": ["src"]
 }

@@ -1,0 +1,4 @@
+{
+  "extends": "@area/tsconfig/nest.json",
+  "include": ["src"]
+}

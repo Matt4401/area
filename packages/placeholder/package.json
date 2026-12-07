@@ -8,7 +8,13 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint .",
-    "test": "node --test",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@area/tsconfig": "workspace:*",
+    "@area/eslint-config": "workspace:*",
+    "@area/vitest-config": "workspace:*",
+    "vitest": "^5.1.2"
   }
 }

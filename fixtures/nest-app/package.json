@@ -1,0 +1,21 @@
+{
+  "name": "@area/fixture-nest-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "reflect-metadata": "^0.2.2"
+  },
+  "devDependencies": {
+    "@area/eslint-config": "workspace:*",
+    "@area/tsconfig": "workspace:*",
+    "@area/vitest-config": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}

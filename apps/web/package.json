@@ -26,6 +26,9 @@
     "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.1",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@area/tsconfig": "workspace:*",
+    "@area/eslint-config": "workspace:*",
+    "@area/vitest-config": "workspace:*"
   }
 }
