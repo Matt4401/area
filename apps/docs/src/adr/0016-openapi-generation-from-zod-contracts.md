@@ -9,7 +9,7 @@ superseded-by: —
 # ADR-0016: OpenAPI generation from Zod contracts
 
 > **Decision:** **`nestjs-zod`** with `@nestjs/swagger` builds the OpenAPI document from the Zod schemas of `@area/contracts`. `core` serves it at `/api/openapi.json` and a **Scalar** reference UI at `/api/docs`.
-> **Why:** the schema that validates a payload is the one that documents it, so the spec cannot drift from the types, and `@nestjs/swagger` already builds the document from routes and tags. Scalar renders it with a modern, searchable reference that includes a request client.
+> **Why:** the schema that validates a payload is the one that documents it, so the spec cannot drift from the types, and `@nestjs/swagger` already builds the document from routes and tags. Scalar renders it ([ADR-0017](0017-api-reference-ui.md)).
 
 ## Context
 
@@ -44,10 +44,10 @@ Spike (this PR): `nestjs-zod` 5.6.0 and `@nestjs/swagger` 12.1.3 on Nest 12.6 an
 
 | Aspect           | Content                                                                                                                                  |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Attack surface   | `/api/openapi.json` and `/api/docs` list every endpoint to anonymous visitors; the UI page loads Scalar's browser bundle from jsDelivr |
+| Attack surface   | `/api/openapi.json` and `/api/docs` list every endpoint to anonymous visitors |
 | What we get      | One validated schema per payload, so the documented contract is the enforced one once `ZodValidationPipe` is on the inputs               |
-| What we must do  | Keep the UI behind the same Traefik middlewares as the API; the Scalar bundle URL is pinned to an exact version in `create-app.ts` (no Subresource Integrity yet); disable or protect it on a public host if the endpoint list is sensitive; `@scarf/scarf` install telemetry is blocked in `pnpm-workspace.yaml` |
-| Residual risks   | The UI needs jsDelivr to be reachable (keep a recorded demo); a compromised CDN would run script on the API origin; request validation is not wired yet (no input endpoints exist); `nestjs-zod` is a small third-party package outside Nest's compatibility promise |
+| What we must do  | Keep the UI behind the same Traefik middlewares as the API; disable or protect it on a public host if the endpoint list is sensitive; `@scarf/scarf` install telemetry is blocked in `pnpm-workspace.yaml` |
+| Residual risks   | Request validation is not wired yet (no input endpoints exist); `nestjs-zod` is a small third-party package outside Nest's compatibility promise |
 | Related features | SEC-DEPS                                                                                                                                 |
 
 ## Consequences
