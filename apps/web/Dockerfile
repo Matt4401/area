@@ -25,8 +25,9 @@ COPY apps/web/package.json apps/web/
 COPY packages/tsconfig/package.json packages/tsconfig/
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/vitest-config/package.json packages/vitest-config/
+# --ignore-scripts: the root `prepare` runs lefthook (git hooks), and the image has no git.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --filter "@area/web..."
+    pnpm install --frozen-lockfile --ignore-scripts --filter "@area/web..."
 
 COPY . .
 RUN pnpm --filter @area/web build
