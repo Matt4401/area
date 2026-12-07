@@ -55,6 +55,47 @@ The team notes (Notion, AREA › Architecture) already point to **PostgreSQL** a
 - **MongoDB**: good fit for payloads, but users ↔ identities ↔ tokens are relational, and multi-document transactions (needed by the outbox) require a replica set even in development.
 - **SQLite**: zero operations, but a file cannot be shared by several replicas, which breaks SYS-K8S ("multiple server replicas survive a pod deletion").
 
+### Weighted decision matrix
+
+Scores go from 1 (poor) to 5 (best). Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+
+Scoring rubric:
+
+| Criterion                         | Weight | 1 means                                                        | 3 means                                                                                        | 5 means                                                                             |
+| :-------------------------------- | :----: | :------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| 1. Integrity                      | 3      | No foreign keys or multi-row transactions                      | Foreign keys or transactions only on some setups                                               | Foreign keys, constraints and ACID transactions enforced by default                 |
+| 2. Dedup + outbox                 | 3      | No atomic insert-if-absent or row claiming                     | Unique-constraint dedup with caveats (single writer, lax error handling, replica set required) | `ON CONFLICT DO NOTHING` on a named constraint and `SKIP LOCKED` in one transaction |
+| 3. Flexible payloads              | 2      | No JSON type                                                   | JSON stored but indexable only by workaround, or not at all                                    | Indexable binary JSON or native documents                                           |
+| 4. Operability                    | 2      | No server: backup is a file copy, no roles, no metrics tooling | Server with part of the standard tooling                                                       | Standard tooling for backup, restore, metrics and Kubernetes                        |
+| 5. Multiple replicas              | 2      | Single process on one host                                     | Several replicas need extra setup                                                              | Several service replicas share one database over the network                        |
+| 6. Footprint                      | 1      | Needs several containers to run correctly                      | One server container                                                                           | Embedded in the process, no container                                               |
+| 7. Access isolation (role per DB) | 1      | No users or roles, only file permissions                       | Users without per-database grants                                                              | A role per database with its own grants                                             |
+
+| Criterion                         | Weight | **PostgreSQL** | MySQL / MariaDB | MongoDB | SQLite |
+| :-------------------------------- | :----: | :------------: | :-------------: | :-----: | :----: |
+| 1. Integrity                      | 3      | **5**          | 5               | 2       | 4      |
+| 2. Dedup + outbox                 | 3      | **5**          | 4               | 2       | 3      |
+| 3. Flexible payloads              | 2      | **5**          | 3               | 5       | 3      |
+| 4. Operability                    | 2      | **5**          | 5               | 4       | 1      |
+| 5. Multiple replicas              | 2      | **5**          | 5               | 5       | 1      |
+| 6. Footprint                      | 1      | **4**          | 4               | 3       | 5      |
+| 7. Access isolation (role per DB) | 1      | **5**          | 5               | 4       | 1      |
+| **Weighted total** (max 70)       |        | **69**         | 62              | 47      | 37     |
+| Equal weights (max 35)            |        | **34**         | 31              | 25      | 18     |
+
+Score notes:
+
+- **Flexible payloads**: PostgreSQL `JSONB` is stored binary and indexable with GIN. MySQL `JSON` can only be indexed through generated columns, one per path. MongoDB is document-native. SQLite's JSON functions have no index of their own.
+- **Dedup + outbox**: MySQL 8 has `SKIP LOCKED` and `INSERT IGNORE`, but `INSERT IGNORE` also silences other errors (truncation, bad values), so dedup is less precise than `ON CONFLICT DO NOTHING` on a named constraint. MongoDB needs a replica set for multi-document transactions. SQLite allows one writer at a time.
+- **Integrity**: SQLite enforces foreign keys only when `PRAGMA foreign_keys = ON` is set on each connection (4). MongoDB has no foreign keys (2).
+- **Access isolation**: SQLite has no users or roles, only file permissions.
+- **Operability**: PostgreSQL and MySQL have standard backup, metrics and Kubernetes tooling (5); SQLite has none beyond copying the file (1).
+- **Multiple replicas**: PostgreSQL, MySQL and MongoDB serve several service replicas over the network; SQLite is a file for one process on one host (1).
+- **Footprint**: SQLite runs in the process with no container (5); MongoDB needs a replica set for transactions, which adds containers (3).
+
+**Limit of this result**: PostgreSQL leads MySQL by 7 points, on flexible payloads (+4) and dedup + outbox (+3), the core of the workflow engine and hooks. No single weight change from 3 to 1 on any criterion makes another option win, and equal weights agree (34 to 31).
+
+
 ## Topology: options compared
 
 |                              | Shared DB, schema per service | **One instance, DB per service** | Instance per service (ADR-0001) |
@@ -68,31 +109,6 @@ The team notes (Notion, AREA › Architecture) already point to **PostgreSQL** a
 | Access isolation (least privilege) | 🟡 Schema grants, easy to get wrong | 🟢 **Role can only connect to its own DB** | 🟢 Separate servers and credentials |
 
 **One instance, one database per service** is chosen for the MVP and Docker Compose. It keeps the boundaries of ADR-0001 strict (a service cannot even connect to another service's database) and costs one container. The instance is a single point of failure: this is the accepted trade-off.
-
-## Weighted decision matrix (engine)
-
-Scores go from 1 (poor) to 5 (best) and follow the table above. Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
-
-| Criterion                       | Weight | **PostgreSQL** | MySQL / MariaDB | MongoDB | SQLite |
-| :------------------------------ | :----: | :------------: | :-------------: | :-----: | :----: |
-| 1. Integrity                    | 3      | **5**          | 5               | 2       | 4      |
-| 2. Flexible payloads            | 2      | **5**          | 3               | 5       | 3      |
-| 3. Dedup + outbox               | 3      | **5**          | 4               | 2       | 3      |
-| 4. Operability                  | 2      | **5**          | 5               | 4       | 1      |
-| 5. Multiple replicas            | 2      | **5**          | 5               | 5       | 1      |
-| Footprint                       | 1      | **4**          | 4               | 3       | 5      |
-| Access isolation (role per DB)  | 1      | **5**          | 5               | 4       | 1      |
-| **Weighted total** (max 70)     |        | **69**         | 62              | 47      | 37     |
-| Equal weights (max 35)          |        | **34**         | 31              | 25      | 18     |
-
-Score notes:
-
-- **Flexible payloads**: PostgreSQL `JSONB` is stored binary and indexable with GIN. MySQL `JSON` can only be indexed through generated columns, one per path. MongoDB is document-native. SQLite's JSON functions have no index of their own.
-- **Dedup + outbox**: MySQL 8 has `SKIP LOCKED` and `INSERT IGNORE`, but `INSERT IGNORE` also silences other errors (truncation, bad values), so dedup is less precise than `ON CONFLICT DO NOTHING` on a named constraint. MongoDB needs a replica set for multi-document transactions. SQLite allows one writer at a time.
-- **Integrity**: SQLite enforces foreign keys only when `PRAGMA foreign_keys = ON` is set on each connection (4). MongoDB has no foreign keys (2).
-- **Access isolation**: SQLite has no users or roles, only file permissions.
-
-MySQL is the only close competitor (−7). PostgreSQL wins on the payload and dedup criteria, which are the core of the workflow engine and hooks.
 
 ## Decision
 

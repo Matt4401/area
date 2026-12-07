@@ -78,22 +78,35 @@ Versions are the latest found in December 2026 and must be confirmed on npm when
 - **shadcn-vue**: Reka UI's behaviour plus a full set of styled, accessible components whose code we own. The default look is widely recognised, so it only fits our needs if we restyle it. Its maintenance depends on a community port and on Reka UI.
 - **daisyUI**: good theming and the smallest output, but it only styles. Every interactive widget would need its keyboard and ARIA behaviour written by us, and its CSS-only dropdowns and tabs do not follow the WAI-ARIA patterns. Layering it on Reka UI would mean two styling systems with overlapping class names.
 
-## Weighted decision matrix
+### Weighted decision matrix
 
-Scores go from 1 (poor) to 5 (best) and follow the tables above. Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+Scores go from 1 (poor) to 5 (best). Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
 
-| Criterion                          | Weight | Reka UI | Ark UI | Headless UI | PrimeVue unstyled | **shadcn-vue** | daisyUI |
-| :--------------------------------- | :----: | :-----: | :----: | :---------: | :---------------: | :------------: | :-----: |
-| 1. Accessible widgets covered      | 3      | 5       | 5      | 2           | 5                 | **5**          | 2       |
-| 2. Maintenance and stability       | 3      | 4       | 5      | 2           | 4                 | **4**          | 5       |
-| 3. Vue-native DX                   | 2      | 5       | 3      | 4           | 3                 | **5**          | 3       |
-| 4. CSP (no runtime styles)         | 2      | 5       | 5      | 5           | 3                 | **5**          | 5       |
-| 5. i18n                            | 2      | 4       | 4      | 4           | 3                 | **4**          | 5       |
-| 6. Styling effort                  | 2      | 2       | 2      | 2           | 2                 | **4**          | 4       |
-| 7. Ecosystem                       | 1      | 5       | 3      | 3           | 4                 | **5**          | 4       |
-| 8. Bundle size                     | 1      | 4       | 4      | 5           | 2                 | **4**          | 5       |
-| **Weighted total** (max 80)        |        | 68      | 65     | 50          | 55                | **72**         | 64      |
-| Equal weights (max 40)             |        | 34      | 31     | 27          | 26                | **36**         | 33      |
+Scoring rubric:
+
+| Criterion                     | Weight | 1 means                                           | 3 means                                            | 5 means                                                                                                                                        |
+| :---------------------------- | :----: | :------------------------------------------------ | :------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Accessible widgets covered | 3      | No behaviour provided: ARIA and keyboard are ours | Most widgets, a few to hand-roll                   | All widgets we need with WAI-ARIA patterns (combobox, dialog, menus, select, tabs, switch, checkbox, tags input, number field, toast, tooltip) |
+| 2. Maintenance and stability  | 3      | Uncertain release cadence for Vue                 | Active but a major is pending, or a community port | Frequent releases, no pending major                                                                                                            |
+| 3. Vue-native DX              | 2      | Another framework's API                           | Multi-framework API or verbose pass-through props  | Slots, `v-model`, idiomatic Vue                                                                                                                |
+| 4. CSP (no runtime styles)    | 2      | Injects styles at runtime                         | No theme CSS when unstyled, to verify              | No runtime styles                                                                                                                              |
+| 5. i18n                       | 2      | Built-in strings that clash with `vue-i18n`       | Own locale strings to keep in sync                 | No text, or locale and direction configurable                                                                                                  |
+| 6. Styling effort             | 2      | Every component styled from nothing               | Partly styled                                      | Fully styled and themed by variables                                                                                                           |
+| 7. Ecosystem                  | 1      | Few Vue examples                                  | Examples mostly for other frameworks               | Largest Vue example set (blocks, charts, forms)                                                                                                |
+| 8. Bundle size                | 1      | Heaviest bundle                                   | Moderate bundle                                    | Smallest output or CSS only                                                                                                                    |
+
+| Criterion                     | Weight | Reka UI | Ark UI | Headless UI | PrimeVue unstyled | **shadcn-vue** | daisyUI |
+| :---------------------------- | :----: | :-----: | :----: | :---------: | :---------------: | :------------: | :-----: |
+| 1. Accessible widgets covered | 3      | 5       | 5      | 2           | 5                 | **5**          | 2       |
+| 2. Maintenance and stability  | 3      | 4       | 5      | 2           | 4                 | **4**          | 5       |
+| 3. Vue-native DX              | 2      | 5       | 3      | 4           | 3                 | **5**          | 3       |
+| 4. CSP (no runtime styles)    | 2      | 5       | 5      | 5           | 3                 | **5**          | 5       |
+| 5. i18n                       | 2      | 4       | 4      | 4           | 3                 | **4**          | 5       |
+| 6. Styling effort             | 2      | 2       | 2      | 2           | 2                 | **4**          | 4       |
+| 7. Ecosystem                  | 1      | 5       | 3      | 3           | 4                 | **5**          | 4       |
+| 8. Bundle size                | 1      | 4       | 4      | 5           | 2                 | **4**          | 5       |
+| **Weighted total** (max 80)   |        | 68      | 65     | 50          | 55                | **72**         | 64      |
+| Equal weights (max 40)        |        | 34      | 31     | 27          | 26                | **36**         | 33      |
 
 Score notes:
 
@@ -101,8 +114,13 @@ Score notes:
 - **Maintenance**: Ark UI and daisyUI get 5 (frequent releases, no pending major). Reka UI gets 4 because v3 is in alpha. shadcn-vue gets 4: it is a community port that follows Reka UI, but copied code never breaks on its own. Headless UI gets 2 for the uncertain Vue release cadence.
 - **Styling effort**: headless libraries get 2, since every component's look is ours to write. shadcn-vue and daisyUI get 4: styling comes ready and is reshaped through CSS variables, plus edits for anything the variables do not reach.
 - **i18n**: daisyUI gets 5 because it has no text. The others need locale or direction wiring.
+- **Vue-native DX**: Ark UI shares one API across four frameworks and PrimeVue needs verbose pass-through (`pt`) objects, so both score 3.
+- **CSP**: PrimeVue unstyled scores 3 because the absence of theme CSS is still to verify; the others emit no runtime styles.
+- **Ecosystem**: Reka UI and shadcn-vue have the largest Vue example set (5); Ark UI and Headless UI have examples mostly for React (3).
+- **Bundle size**: PrimeVue is the heaviest (2); Headless UI and daisyUI are the smallest (5).
+- **Lead over daisyUI**: it comes from accessibility, the must-have criterion.
 
-**Limit of this result**: shadcn-vue leads Reka UI only on styling effort, since it _is_ Reka UI underneath. Its lead over daisyUI comes from accessibility, the must-have criterion. Without the styling criterion, Reka UI and shadcn-vue tie at 64. The choice holds only if the PoC in [Confirmation](#confirmation) passes. If Reka UI fails it, the fallback is Ark UI with our own styling, which loses the shadcn-vue time saving.
+**Limit of this result**: shadcn-vue leads Reka UI by 4 points, only on styling effort, since it _is_ Reka UI underneath; without that criterion they tie at 64. No single weight change from 3 to 1 on any criterion makes another option win (at weight 1 for styling effort shadcn-vue still leads by 2), and equal weights agree (36 to 34). The choice holds only if the PoC in [Confirmation](#confirmation) passes; if Reka UI fails it, the fallback is Ark UI with our own styling.
 
 ## Decision
 

@@ -62,9 +62,19 @@ The product runs on **Docker Compose** for the MVP and on **Kubernetes** after i
 - **HAProxy**: excellent performance and the finest rate limiting (stick tables). Configuration is verbose, there is no label discovery on Compose, and its Kubernetes controller is configured differently from `haproxy.cfg`.
 - **Envoy**: the most powerful; Envoy Gateway is a reference Gateway API implementation. On Compose it means hand-written Envoy configuration, far beyond our needs.
 
-## Weighted decision matrix
+### Weighted decision matrix
 
-Scores go from 1 (poor) to 5 (best) and follow the table above. Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose. Static file serving is not scored: the SPA can always get its own container.
+Scores go from 1 (poor) to 5 (best). Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+
+Scoring rubric:
+
+| Criterion                          | Weight | 1 means                                                                          | 3 means                                               | 5 means                                                                    |
+| :--------------------------------- | :----: | :------------------------------------------------------------------------------- | :---------------------------------------------------- | :------------------------------------------------------------------------- |
+| 1. Compose and Kubernetes          | 3      | Different product or configuration model per platform, or nothing on one of them | Exists on both with two configuration styles          | One routing model on both, only the provider changes                       |
+| 2. Maintained, secure defaults     | 3      | Unmaintained, or insecure unless configured                                      | Maintained, everything configured by hand             | Maintained, with automatic HTTPS and secure defaults                       |
+| 3. Routes declared by each service | 2      | One central file edited for every service                                        | Discovery by DNS, plugin or xDS, still partly central | Each service declares its route next to its definition (labels, HTTPRoute) |
+| 4. Run cost                        | 2      | Steep to write and review                                                        | Concepts to learn, verbose configuration              | Nothing to add, or the shortest configuration                              |
+| 5. Observability                   | 1      | Basic status page only                                                           | Metrics through an exporter or app-level only         | Prometheus, OpenTelemetry and access logs built in                         |
 
 | Criterion                          | Weight | No proxy | Nginx | Caddy | **Traefik** | HAProxy | Envoy |
 | :--------------------------------- | :----: | :------: | :---: | :---: | :---------: | :-----: | :---: |
@@ -78,11 +88,14 @@ Scores go from 1 (poor) to 5 (best) and follow the table above. Weights come fro
 
 Score notes:
 
+- **Scope**: Static file serving is not scored: the SPA can always get its own container.
 - **Compose and Kubernetes**: Traefik is the only option whose routing model (routers, services, middlewares) carries over unchanged; only the provider changes (5). HAProxy and Envoy exist on both sides but with two configuration styles (3). Nginx and Caddy are a different product, or a community project, on the cluster (2).
 - **Secure defaults**: Caddy turns HTTPS on with no configuration (5). Traefik loses a point for the Docker socket it reads and the dashboard it can expose if misconfigured (4).
 - **Run cost**: Traefik's labels are verbose and its concepts take a day to learn (3). Envoy's configuration is the hardest to write and review (1).
+- **Routes declared by each service**: Traefik reads labels or `HTTPRoute` objects next to each service (5); Nginx edits a central file and reloads (1); Caddy needs the third-party `caddy-docker-proxy` plugin (3).
+- **Observability**: Traefik has Prometheus, OpenTelemetry and JSON access logs built in (5); Nginx has only `stub_status` plus an exporter (2).
 
-Caddy is the closest competitor (−7) and wins on simplicity and defaults. The gap comes from driver 1: with Caddy we would run a second, different proxy on Kubernetes.
+**Limit of this result**: Traefik leads Caddy by 7 points, on Compose and Kubernetes (+9) and per-service routes (+4). Caddy wins on secure defaults and run cost, but with Caddy we would run a second, different proxy on Kubernetes. No single weight change from 3 to 1 on any criterion makes another option win, and equal weights agree (22 to 19).
 
 ## Decision
 

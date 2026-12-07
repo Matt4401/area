@@ -43,27 +43,39 @@ Failed jobs are retried 3 times with backoff, then land in a dead-letter queue (
 - **NATS**: light and fast, but the official transport only speaks NATS core, which drops messages when no consumer is up. This fails driver 1.
 - **Kafka**: durable, but oversized for our volume, heavy to operate, and per-message retry and DLQ must be built on top.
 
-## Weighted decision matrix
+### Weighted decision matrix
 
-Scores go from 1 (poor) to 5 (best) and follow the table above. Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
+Scores go from 1 (poor) to 5 (best). Weights come from the decision drivers: **3** = must-have, **2** = important, **1** = nice to have. **Total = Σ (weight × score)**. The last row recomputes with every weight at 1, to check the result does not depend on the weights we chose.
 
-| Criterion                       | Weight | **RabbitMQ** | Redis + BullMQ | NATS | Kafka |
-| :------------------------------ | :----: | :----------: | :------------: | :--: | :---: |
-| 1. No lost work                 | 3      | **5**        | 3              | 1    | 5     |
-| 2. Retries and DLQ              | 3      | **4**        | 5              | 1    | 2     |
-| 3. Command, event, RPC          | 2      | **5**        | 2              | 3    | 3     |
-| 4. Run cost                     | 2      | **4**        | 5              | 5    | 1     |
-| Access control                  | 1      | **5**        | 3              | 5    | 5     |
-| **Weighted total** (max 55)     |        | **50**       | 41             | 27   | 34    |
-| Equal weights (max 25)          |        | **23**       | 18             | 15   | 16    |
+Scoring rubric:
+
+| Criterion              | Weight | 1 means                                                | 3 means                                                              | 5 means                                                |
+| :--------------------- | :----: | :----------------------------------------------------- | :------------------------------------------------------------------- | :----------------------------------------------------- |
+| 1. No lost work        | 3      | At-most-once: messages dropped when no consumer is up  | Durable only if persistence is tuned; a crash can lose the last jobs | Durable queues or log with acknowledgement             |
+| 2. Retries and DLQ     | 3      | None built in: we write retries and DLQ                | Retries built in, DLQ is a structure we declare                      | Backoff and a replayable failed set built in           |
+| 3. Command, event, RPC | 2      | Neither RPC nor fan-out                                | Commands plus one of RPC or events, or all three without persistence | Commands, events and RPC all supported with durability |
+| 4. Run cost            | 2      | Broker plus controllers to tune, far beyond our volume | One container with concepts to learn                                 | One light container                                    |
+| 5. Access control      | 1      | Single shared credential                               | Coarse ACLs (key patterns)                                           | Per-user permissions per queue, topic or subject       |
+
+| Criterion                   | Weight | **RabbitMQ** | Redis + BullMQ | NATS | Kafka |
+| :-------------------------- | :----: | :----------: | :------------: | :--: | :---: |
+| 1. No lost work             | 3      | **5**        | 3              | 1    | 5     |
+| 2. Retries and DLQ          | 3      | **4**        | 5              | 1    | 2     |
+| 3. Command, event, RPC      | 2      | **5**        | 2              | 3    | 3     |
+| 4. Run cost                 | 2      | **4**        | 5              | 5    | 1     |
+| 5. Access control           | 1      | **5**        | 3              | 5    | 5     |
+| **Weighted total** (max 55) |        | **50**       | 41             | 27   | 34    |
+| Equal weights (max 25)      |        | **23**       | 18             | 15   | 16    |
 
 Score notes:
 
 - **No lost work**: BullMQ keeps jobs in Redis memory; with the default snapshot persistence a crash can lose the last seconds of jobs, and AOF with `fsync always` costs throughput (3). NATS core delivers at most once and drops messages with no subscriber (1).
 - **Retries and DLQ**: BullMQ has backoff and a replayable failed set built in (5). RabbitMQ has a native dead-letter exchange, but exponential backoff needs TTL retry queues that we declare (4). Kafka has neither: retry topics and DLQ are code we write (2).
 - **Run cost**: Kafka needs a broker plus KRaft controller tuning, partitions and retention settings, far beyond our volume (1).
+- **Command, event, RPC**: RabbitMQ covers all three with durability (5); BullMQ carries jobs only, no RPC or fan-out (2); NATS has all three but persists nothing (3); Kafka's RPC is clumsy (3).
+- **Access control**: RabbitMQ gives users per vhost with read, write and configure rights per queue (5); Redis ACLs match key patterns, which is coarse for queues (3).
 
-BullMQ is the closest competitor (−9) and wins on retries and run cost, but it cannot carry the token RPC or event fan-out, which would force a second messaging mechanism.
+**Limit of this result**: RabbitMQ leads Redis + BullMQ by 9 points, on no lost work (+6) and command, event, RPC (+6). BullMQ wins on retries and run cost, but it cannot carry the token RPC or event fan-out, which would force a second messaging mechanism. No single weight change from 3 to 1 on any criterion makes another option win, and equal weights agree (23 to 18).
 
 ## Decision
 
