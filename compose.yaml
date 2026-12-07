@@ -79,10 +79,76 @@ services:
       traefik.http.routers.web.middlewares: 'security-headers@file,edge-rate-limit@file'
       traefik.http.services.web.loadbalancer.server.port: '8080'
 
+  # One PostgreSQL instance, one database and two roles per service (ADR-0004).
+  # Never published on the host: see compose.dev.yaml for local access.
+  postgres:
+    <<: *hardening
+    image: postgres:18.7-alpine3.24
+    user: '70:70' # postgres user of the alpine image: no root, no capability needed
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    tmpfs:
+      - /var/run/postgresql:uid=70,gid=70
+      - /tmp:uid=70,gid=70
+    networks: [data]
+    healthcheck:
+      # TCP, not the socket: the init-time server listens on the socket only.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'postgres']
+      interval: 5s
+      timeout: 2s
+      retries: 10
+
+  # One-shot: creates or updates each database and its roles, then exits 0
+  # (infra/postgres/bootstrap.sh). Apps' *-migrate services wait for it with
+  # `condition: service_completed_successfully`.
+  db-bootstrap:
+    <<: *hardening
+    image: postgres:18.7-alpine3.24
+    user: '70:70'
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ['sh', '/bootstrap.sh']
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
+      AREA_DATABASES: identity credentials workflow scheduler engine run_records connector_github connector_discord
+      IDENTITY_DB_OWNER_PASSWORD: ${IDENTITY_DB_OWNER_PASSWORD:?see .env.example}
+      IDENTITY_DB_RUNTIME_PASSWORD: ${IDENTITY_DB_RUNTIME_PASSWORD:?see .env.example}
+      CREDENTIALS_DB_OWNER_PASSWORD: ${CREDENTIALS_DB_OWNER_PASSWORD:?see .env.example}
+      CREDENTIALS_DB_RUNTIME_PASSWORD: ${CREDENTIALS_DB_RUNTIME_PASSWORD:?see .env.example}
+      WORKFLOW_DB_OWNER_PASSWORD: ${WORKFLOW_DB_OWNER_PASSWORD:?see .env.example}
+      WORKFLOW_DB_RUNTIME_PASSWORD: ${WORKFLOW_DB_RUNTIME_PASSWORD:?see .env.example}
+      SCHEDULER_DB_OWNER_PASSWORD: ${SCHEDULER_DB_OWNER_PASSWORD:?see .env.example}
+      SCHEDULER_DB_RUNTIME_PASSWORD: ${SCHEDULER_DB_RUNTIME_PASSWORD:?see .env.example}
+      ENGINE_DB_OWNER_PASSWORD: ${ENGINE_DB_OWNER_PASSWORD:?see .env.example}
+      ENGINE_DB_RUNTIME_PASSWORD: ${ENGINE_DB_RUNTIME_PASSWORD:?see .env.example}
+      RUN_RECORDS_DB_OWNER_PASSWORD: ${RUN_RECORDS_DB_OWNER_PASSWORD:?see .env.example}
+      RUN_RECORDS_DB_RUNTIME_PASSWORD: ${RUN_RECORDS_DB_RUNTIME_PASSWORD:?see .env.example}
+      CONNECTOR_GITHUB_DB_OWNER_PASSWORD: ${CONNECTOR_GITHUB_DB_OWNER_PASSWORD:?see .env.example}
+      CONNECTOR_GITHUB_DB_RUNTIME_PASSWORD: ${CONNECTOR_GITHUB_DB_RUNTIME_PASSWORD:?see .env.example}
+      CONNECTOR_DISCORD_DB_OWNER_PASSWORD: ${CONNECTOR_DISCORD_DB_OWNER_PASSWORD:?see .env.example}
+      CONNECTOR_DISCORD_DB_RUNTIME_PASSWORD: ${CONNECTOR_DISCORD_DB_RUNTIME_PASSWORD:?see .env.example}
+    volumes:
+      - ./infra/postgres/bootstrap.sh:/bootstrap.sh:ro
+    networks: [data]
+
+volumes:
+  pgdata:
+
 networks:
   edge:
     name: area_edge
   # Traefik <-> socket proxy only, no outside access.
   socket:
     name: area_socket
+    internal: true
+  # Services <-> PostgreSQL only, no outside access.
+  data:
+    name: area_data
     internal: true
