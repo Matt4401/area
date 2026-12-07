@@ -1,0 +1,4 @@
+{
+  "extends": "@area/tsconfig/library.json",
+  "include": ["src"]
+}

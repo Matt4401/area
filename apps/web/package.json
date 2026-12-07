@@ -17,6 +17,10 @@
     "vue-router": "^5.6.0"
   },
   "devDependencies": {
+    "@area/contracts": "workspace:*",
+    "@area/eslint-config": "workspace:*",
+    "@area/tsconfig": "workspace:*",
+    "@area/vitest-config": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/user-event": "^14.6.14",
@@ -26,9 +30,6 @@
     "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.1",
-    "vitest": "^5.1.2",
-    "@area/tsconfig": "workspace:*",
-    "@area/eslint-config": "workspace:*",
-    "@area/vitest-config": "workspace:*"
+    "vitest": "^5.1.2"
   }
 }
