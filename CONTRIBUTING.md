@@ -126,7 +126,15 @@ pnpm docs:dev       # run the documentation site locally
 pnpm docs:new-adr   # create a new ADR from the template
 ```
 
-`build`, `lint`, `typecheck` and `test` run with `pnpm -r`, which orders packages by their workspace dependencies. `format` runs once from the root. Shared configs live at the root (`eslint.config.js`, `prettier.config.js`, `tsconfig.base.json`); each package extends them and defines its own `build`, `lint`, `test` and `typecheck` scripts.
+`build`, `lint`, `typecheck` and `test` run with `pnpm -r`, which orders packages by their workspace dependencies. `format` runs once from the root. Shared configs are workspace packages; each package extends them and defines its own `build`, `lint`, `test` and `typecheck` scripts. Only Prettier stays at the root (`prettier.config.js`).
+
+| Package                | Use it with                                                                                          |
+| :--------------------- | :--------------------------------------------------------------------------------------------------- |
+| `@area/tsconfig`       | `"extends": "@area/tsconfig/<base\|library\|nest\|web>.json"`; never redefine `strict`            |
+| `@area/eslint-config`  | `eslint.config.js`: `export { default } from '@area/eslint-config'` (or `/nest`, `/vue`)             |
+| `@area/vitest-config`  | `vitest.config.js`: `nodePreset` from `/node` (SWC, decorator metadata) or `webPreset` from `/web`   |
+
+`core` also adds `@area/eslint-config/core`, which forbids importing another module's repository or schema ([ADR-0006](apps/docs/src/adr/0006-mvp-service-split.md)). The packages under `fixtures/` prove each preset: they typecheck, lint and run a test in CI.
 
 ## 6. Workflow
 
