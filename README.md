@@ -76,6 +76,8 @@ The language follows the browser on the first visit (French if the browser is in
 | `scheduler` | Hooks and polling |
 | `engine` | Workflow runs |
 
+The API description is served by core itself: <http://localhost:3000/api/openapi.json> (OpenAPI) and <http://localhost:3000/api/docs> (browsable UI), generated from the Zod schemas of `@area/contracts` ([ADR-0016](apps/docs/src/adr/0016-openapi-generation-from-zod-contracts.md)). A test in `apps/core` fails when a real response disagrees with the spec.
+
 Only `gateway` has code so far. `identity`, `credentials`, `workflow` and `engine` each own a PostgreSQL database (ADR-0004) with its own runtime role, registered with `DbModule` in the module itself; core refuses to start when one of their `<NAME>_DATABASE_URL` is missing. Each module keeps its schema, `drizzle.config.ts` and migrations under `src/modules/<name>/`, and starts from an empty baseline migration. Compose applies them with the one-shot `core-migrate` service (owner role) before core starts; see [packages/db](packages/db/README.md) to add a table. Run it with `pnpm --filter @area/core build && pnpm --filter @area/core start` (`PORT`, default 3000), or `pnpm --filter @area/core test`.
 
 ## Service configuration
