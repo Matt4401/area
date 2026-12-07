@@ -33,7 +33,7 @@ Issue #52 asks for one shared test setup. The web client (ADR-0003) runs on Vite
 
 ## Decision
 
-Vitest everywhere. `@area/vitest-config` exports a `node` preset (SWC, so `design:paramtypes` is emitted) and a `web` preset (jsdom). `fixtures/nest-app` proves the metadata is emitted.
+Vitest everywhere. `@area/vitest-config` exports a `node` preset (SWC, so `design:paramtypes` is emitted) and a `web` preset (jsdom). `apps/core` tests prove the metadata is emitted (Nest DI boots in them).
 
 ## Security
 

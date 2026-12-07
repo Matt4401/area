@@ -1,22 +1,30 @@
 {
-  "name": "@area/fixture-nest-app",
+  "name": "@area/core",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "lint": "eslint .",
+    "start": "node dist/main.js",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@area/config": "workspace:*",
+    "@area/contracts": "workspace:*",
     "@nestjs/common": "^12.6.3",
-    "reflect-metadata": "^0.2.2"
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-fastify": "^12.6.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@area/contracts": "workspace:*",
     "@area/eslint-config": "workspace:*",
     "@area/tsconfig": "workspace:*",
     "@area/vitest-config": "workspace:*",
+    "@nestjs/testing": "^12.6.3",
     "vitest": "^5.1.2"
   }
 }
