@@ -9,6 +9,14 @@ Selection is made and justified at Plan, may be revised once at MVP, then frozen
 
 For every selected `SEC-*` feature, also follow the `area-security-evidence` skill.
 
+Rules from the subject:
+- Difficulty: 1 = small, 2 = medium, 3 = large, including tests and documentation. Choose against the group's weaknesses and across domains. If a feature proves much harder than estimated, tell the local manager while the selection can still change, and mention it in the post-mortem.
+- A feature that is not fully delivered contributes no points, though it still counts as engineering evidence for the defense.
+- Where a criterion is met by a document, its claims must be demonstrable live; a document nobody can defend is not a deliverable.
+- Customers' wording may be imprecise: identify the real need before implementing.
+- Dependencies: AI-EVAL requires AI-NODE (both count toward the selection). AI-GUARD, AI-MULTIMODAL and AI-PROMPT do not require AI-NODE; a deterministic implementation shared with AI-NODE counts once. ENG-RETRY never requires ENG-ASYNC. SYS-K8S never requires SYS-HEALTH or SYS-SECRETS. SYS-RELEASE never requires SYS-HEALTH.
+- The table is a summary. Per-feature criteria and the customer's words are in the PDF; read it before claiming a feature is done.
+
 | Id | Topic | Diff. | Core of the acceptance criteria |
 |---|---|---|---|
 | AI-EVAL | Model evaluation | 2 | ≥ 15 labelled examples with provenance, reproducible metric command, deterministic control, ≥ 2 dated measurements. Requires AI-NODE. |
