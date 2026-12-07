@@ -136,6 +136,15 @@ pnpm docs:new-adr   # create a new ADR from the template
 
 `core` also adds `@area/eslint-config/core`, which forbids importing another module's repository or schema ([ADR-0006](apps/docs/src/adr/0006-mvp-service-split.md)). The packages under `fixtures/` prove each preset: they typecheck, lint and run a test in CI.
 
+### Contracts
+
+`packages/contracts` (`@area/contracts`) holds what `core`, the connectors and the web client share, written by hand (never derived from Drizzle row types, ADR-0005). Each contract is a **Zod** schema plus its inferred type: Zod runs in the browser and in NestJS, and types cannot drift from validation. Folders: `messages/` (broker payloads), `api/` (request and response DTOs), `catalog/` (`about.json`, connector manifest).
+
+- Add the schema in the matching folder and export it from `src/index.ts`.
+- Every broker message has `schemaVersion: z.literal(n)`. Breaking change: add a new schema with `n + 1` and keep the old one until no producer sends it. Additive optional field: no bump.
+- Contracts must not import from any database schema.
+- Consumers add `"@area/contracts": "workspace:*"`. Types resolve from `src`, so `pnpm typecheck` catches a changed field in every consumer; run `pnpm --filter @area/contracts build` before running a consumer at runtime (`pnpm -r build` does it).
+
 ## 6. Workflow
 
 1. **Issue**: every change starts from an issue on the board. See [Issues and board](apps/docs/src/project-management/issues.md).
