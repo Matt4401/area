@@ -45,10 +45,19 @@ test('a body that disagrees with the spec is rejected (the check is not vacuous)
   expect(validate({ state: 'ok' })).toBe(false);
 });
 
-test('the browsable UI is Scalar, with a pinned bundle', async () => {
+test('the UI is Scalar and its bundle is served by core, not by a CDN', async () => {
   const res = await app.inject({ method: 'GET', url: '/api/docs' });
   expect(res.statusCode).toBe(200);
   expect(res.headers['content-type']).toContain('text/html');
   expect(res.body).toContain('Scalar API Reference');
-  expect(res.body).toMatch(/@scalar\/api-reference@\d+\.\d+\.\d+/);
+  const sources = [...res.body.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]!);
+  expect(sources).toHaveLength(1);
+  expect(sources[0]).toMatch(/^\/api\/scalar\.[0-9a-f]{12}\.js$/);
+  expect(res.body).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
+
+  const bundle = await app.inject({ method: 'GET', url: sources[0]! });
+  expect(bundle.statusCode).toBe(200);
+  expect(bundle.headers['content-type']).toContain('javascript');
+  expect(bundle.headers['cache-control']).toContain('immutable');
+  expect(bundle.rawPayload.length).toBeGreaterThan(1_000_000);
 });

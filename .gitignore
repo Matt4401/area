@@ -2,6 +2,7 @@
 node_modules/
 apps/docs/.vitepress/cache/
 apps/docs/.vitepress/dist/
+apps/core/assets/
 dist/
 .env
 .env.*

@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -8,8 +10,11 @@ import { AppModule } from './app.module.ts';
 /** Public prefix of the HTTP API: Traefik forwards it untouched (ADR-0012). */
 export const API_PREFIX = 'api';
 
-// Scalar's browser bundle comes from jsDelivr: pinned, so a new release cannot change the page.
-const SCALAR_CDN = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.0';
+// Scalar's browser bundle is served by core itself, never from a CDN: a third-party script on
+// this origin could read anything the page can, and the docs would break offline (demo, CI).
+// The file is copied from the @scalar/api-reference devDependency by `pnpm assets`; the same
+// relative path works from src/ (tests) and dist/ (production image).
+const SCALAR_BUNDLE = new URL('../assets/scalar.js', import.meta.url);
 
 export async function createApp(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -25,9 +30,28 @@ export async function createApp(): Promise<NestFastifyApplication> {
   );
   // Raw routes ignore the global prefix: the spec at /api/openapi.json, Scalar's UI at /api/docs.
   app.getHttpAdapter().get(`/${API_PREFIX}/openapi.json`, (_req, reply) => reply.send(document));
+  // Content hash in the URL: a new Scalar version gets a new URL, so the bundle can be immutable.
+  // Not under /api/docs/: the `app.use` below would intercept it.
+  const bundle = readFileSync(SCALAR_BUNDLE);
+  const bundleUrl = `/${API_PREFIX}/scalar.${createHash('sha256').update(bundle).digest('hex').slice(0, 12)}.js`;
+  app
+    .getHttpAdapter()
+    .get(bundleUrl, (_req, reply) =>
+      reply
+        .header('content-type', 'text/javascript; charset=utf-8')
+        .header('cache-control', 'public, max-age=31536000, immutable')
+        .send(bundle),
+    );
   app.use(
     `/${API_PREFIX}/docs`,
-    apiReference({ withFastify: true, content: document, cdn: SCALAR_CDN }),
+    // No default fonts and no telemetry: the page makes no request to a third party.
+    apiReference({
+      withFastify: true,
+      content: document,
+      cdn: bundleUrl,
+      withDefaultFonts: false,
+      telemetry: false,
+    }),
   );
   return app;
 }
