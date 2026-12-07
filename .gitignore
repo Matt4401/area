@@ -8,3 +8,4 @@ dist/
 !.env.example
 .devils-advocate/
 graphify-out/
+.awb/
