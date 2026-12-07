@@ -138,7 +138,7 @@ The decision holds only if all of these pass. Otherwise, fall back to miniservic
 - [ ] **API failure**: a third-party API returns 503. Other workflows keep running, and failed jobs land in the dead-letter queue and can be replayed.
 - [ ] **Database failure**: break one service's database (e.g. failed migration). Only that service is unhealthy, and it recovers without losing messages. Instance-level failure is covered by [ADR-0004](0004-persistence.md).
 - [ ] **Pod deletion**: delete pods during a run. No run is lost or duplicated.
-- [ ] **Extensibility**: add a connector via `HOWTOCONTRIBUTE.md` without touching other services.
+- [ ] **Extensibility**: add a connector via `CONTRIBUTING.md` without touching other services.
 - [ ] **Footprint**: the full stack runs on the demo cluster and with Docker Compose.
 - [ ] **Network isolation**: from a connector pod, a connection to `identity`'s database or to another connector is refused by a NetworkPolicy.
 - [ ] **Blast radius**: with a connector's credentials (DB role, broker user, secrets), no other connector's data or user tokens can be read.

@@ -88,7 +88,7 @@ An issue is done when all of the following hold.
 - The change is merged to `main` through a reviewed PR.
 - Tests are added or updated, and CI is green once CI exists.
 - The OpenAPI description and `about.json` are updated when an endpoint, a Service, an Action or a REAction changed.
-- Documentation is updated: `README.md`, `HOWTOCONTRIBUTE.md` or an ADR, as the change requires.
+- Documentation is updated: `README.md`, `CONTRIBUTING.md` or an ADR, as the change requires.
 - Both languages are covered for user-facing text, and accessibility (WCAG AA) is checked for UI changes.
 - For a `SEC-*` feature, the [security evidence note](https://github.com/Matt4401/area/blob/main/CLAUDE.md) exists.
 

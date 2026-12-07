@@ -160,7 +160,7 @@ Five catalogue features, **D = 9** for 4 members (required: 2 × 4 = 8). All ser
 | Feature    | Diff. | What it is                                                     | What it implies for us                                            | Why it matters to the SME customer                  |
 | ---------- | :---: | -------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
 | ENG-ASYNC  | 3     | Workflows run outside the HTTP request, in separate workers fed by a queue | RabbitMQ ([ADR-0008](adr/0008-message-broker.md)), connector workers, timeouts and capacity in config | A slow third-party API never blocks the app; no run is lost on restart |
-| ENG-EXT    | 2     | A common node interface; a connector registers itself at startup | Connector template, manifests, `about.json` built automatically, `HOWTOCONTRIBUTE.md` | New tools the company uses (Teams, Slack, HR tools) can be added quickly |
+| ENG-EXT    | 2     | A common node interface; a connector registers itself at startup | Connector template, manifests, `about.json` built automatically, `CONTRIBUTING.md` | New tools the company uses (Teams, Slack, HR tools) can be added quickly |
 | ENG-RETRY  | 2     | Bounded retries with backoff, idempotent side effects, dead-letter store | Retry policy in config, `run_id + node_id` dedup, DLQ inspect and replay | A Discord or GitHub outage does not lose or duplicate a notification |
 | SYS-HEALTH | 1     | One health endpoint reporting each dependency                  | Checks for PostgreSQL, RabbitMQ, Google OIDC, scheduler, under 1 s, no secrets | Whoever runs AREA sees at once what is down          |
 | ENG-ADR    | 1     | Dated decision records with alternatives and consequences      | One ADR per structuring choice, including the workflow engine; superseding links | The product can be handed to another team, which knows why it is built this way |
@@ -169,7 +169,7 @@ Five catalogue features, **D = 9** for 4 members (required: 2 × 4 = 8). All ser
 
 | Feature    | Where it is observable at the MVP                                                                 | Left for the Final                      |
 | ---------- | ------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| ENG-EXT    | Connectors register at startup; adding one appears in `about.json` without touching `core`       | Live run of `HOWTOCONTRIBUTE.md`        |
+| ENG-EXT    | Connectors register at startup; adding one appears in `about.json` without touching `core`       | Live run of `CONTRIBUTING.md`        |
 | ENG-ASYNC  | Runs execute in connector workers via RabbitMQ; stopping a connector loses no job                 | Timeouts and capacity set by config     |
 | ENG-RETRY  | Bounded retries with backoff, dead-letter queue                                                   | DLQ inspection and replay, policy in config |
 | SYS-HEALTH | Health endpoint per dependency: PostgreSQL, RabbitMQ, Google OIDC, scheduler                      | Response time and no-secret checks      |
