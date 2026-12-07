@@ -10,6 +10,7 @@ AREA is an automation platform inspired by IFTTT and Zapier. Users subscribe to 
 
 ## Where things live
 
+- **Subject (verbatim)**: `apps/docs/subject/` (`area-project.pdf`, `area-additional_features.pdf`, `area-security_evidence.pdf`). The pages below summarise it; read the PDF only for exact wording or unclear points.
 - **Stack decisions**: ADRs in [apps/docs/src/adr/](apps/docs/src/adr/), the source of truth. Do not assume a stack that is not in the code or an ADR; anything not covered by an ADR (e.g. the workflow engine) is still open. New ADRs: `apps/docs/templates/adr.md` via `apps/docs/scripts/new-adr.mjs`.
 - **Requirements** (common base: auth, workflows, data between nodes, hooks, clients, API, build): [apps/docs/src/requirements.md](apps/docs/src/requirements.md). Read it before touching workflow, auth, hook, client or API code.
 - **MVP scope**: [apps/docs/src/mvp.md](apps/docs/src/mvp.md).
