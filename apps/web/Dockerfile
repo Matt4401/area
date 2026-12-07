@@ -22,6 +22,9 @@ RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 # check needs registry metadata that the offline store does not keep.)
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
+COPY packages/tsconfig/package.json packages/tsconfig/
+COPY packages/eslint-config/package.json packages/eslint-config/
+COPY packages/vitest-config/package.json packages/vitest-config/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "@area/web..."
 
