@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Runs drizzle-kit on every database of the repo (ADR-0005).
-// A database is a folder holding a drizzle.config.ts, e.g. apps/core/drizzle/identity/.
+// A database is a folder holding a drizzle.config.ts, inside the module that owns
+// it, e.g. apps/core/src/modules/identity/db/.
 //
 //   pnpm db:generate [-- --name add_users]   write a migration for each changed schema
 //   pnpm db:check                            fail if a schema changed without a committed migration

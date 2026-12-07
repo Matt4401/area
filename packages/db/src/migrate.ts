@@ -31,7 +31,7 @@ export interface RunMigrationsOptions {
  *
  * ```ts
  * await runMigrations([
- *   { name: 'identity', envPrefix: 'IDENTITY', migrationsFolder: 'drizzle/identity/migrations' },
+ *   { name: 'identity', envPrefix: 'IDENTITY', migrationsFolder: 'src/modules/identity/db/migrations' },
  * ]);
  * ```
  */

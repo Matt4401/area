@@ -103,15 +103,13 @@ MySQL is the only close competitor (−7). PostgreSQL wins on the payload and de
 | Ownership     | One database and one role per stateful service. `CONNECT` is revoked from `PUBLIC`: a role can only open its own database.                       |
 | Configuration | Each service receives only its own `DATABASE_URL`. No service knows the instance is shared.                                                       |
 | Cross-service | No query crosses databases (no `dblink`, no foreign data wrapper). Services exchange data through the API or the broker only (ADR-0001).          |
-| Migrations    | Owned by the service, versioned with its app (see the revision below), run as a step before the service starts. A failed migration stops only that service. |
+| Migrations    | Owned by the service, versioned in its folder (in `core`, in the module that owns the database), run as a step before the service starts. A failed migration stops only that service. |
 | Payloads      | Connector-specific data (node parameters, run inputs and outputs) is stored as `JSONB`. Columns the code filters on are real columns.             |
 | Deduplication | Each connector stores `(trigger_id, event_key)` with a unique constraint. Inserting an existing key is a no-op, so the event is not re-emitted.   |
 | Outbox        | A state change and its outgoing message are written in the same transaction. A relay publishes pending rows using `SKIP LOCKED`.                  |
 | Tokens        | `credentials` encrypts tokens in the application with an authenticated cipher. The key is never stored in PostgreSQL (SEC-CRYPTO).              |
 | Run records   | Append-only. A scheduled job deletes records past the configured retention (SEC-GDPR).                                                            |
 | Connections   | Pool size per replica is set by configuration. `services × replicas × pool` must stay below `max_connections`. Add PgBouncer if it does not.     |
-
-> **Revised 2026-12-07 ([#55](https://github.com/Matt4401/area/issues/55)): migrations live together, per app.** A module's Drizzle schema stays private, next to its code. Its `drizzle.config.ts` and its migrations are grouped with the other databases of the same app, in `apps/<app>/drizzle/<database>/` (e.g. `apps/core/drizzle/identity/migrations/`). Why: `core` hosts several databases ([ADR-0006](0006-mvp-service-split.md)), and one place per app gives one `*-migrate` job per app, one folder to review and one glob for the drift check (`pnpm db:check`). Cost: extracting a module from `core` also moves its `drizzle/<database>/` folder into the new app. Ownership does not change: each database still has its own migrations, its own owner role and its own history table.
 
 ### When to split a database onto its own instance
 
