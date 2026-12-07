@@ -48,7 +48,7 @@ Full development setup (prerequisites, Git hooks, Claude Code plugins, commands,
 |---|---|
 | [apps/web/](apps/web/) | Web client (Vue 3 + Vite, Tailwind CSS, vue-i18n in French and English) |
 | [apps/docs/](apps/docs/) | Documentation site (VitePress): ADRs, MVP scope |
-| [packages/](packages/) | Shared libraries (`@area/*`); `contracts` holds the types and Zod schemas shared by core, connectors and web; `placeholder` only proves the pipeline |
+| [packages/](packages/) | Shared libraries (`@area/*`): `contracts` holds the types and Zod schemas shared by core, connectors and web; [`config`](packages/config/) validates each service's configuration; shared TypeScript, ESLint and Vitest config; `placeholder` only proves the pipeline |
 
 ## Web client
 
@@ -60,6 +60,41 @@ pnpm web:preview                         # serve the built bundle locally to che
 ```
 
 The language follows the browser on the first visit (French if the browser is in French, English otherwise), and the switcher's choice is remembered in `localStorage`. Light and dark themes follow the system setting. Component tests use Vitest, jsdom and Testing Library, and `eslint-plugin-vuejs-accessibility` runs as part of `pnpm lint`.
+
+## Service configuration
+
+Each back-end service (`core`, every connector) reads its settings from environment variables and validates them at startup with [`@area/config`](packages/config/). A service declares only its own keys, as a [Zod](https://zod.dev) schema next to its `AppModule`:
+
+```ts
+// apps/core/src/env.ts
+import { z } from 'zod';
+
+export const coreEnv = z.object({
+  PORT: z.coerce.number().int().default(3000),
+  DATABASE_URL: z.url(),
+  SWAGGER_ENABLED: z.stringbool().default(false), // not z.coerce.boolean(): it reads "false" as true
+});
+```
+
+```ts
+// apps/core/src/app.module.ts
+@Module({ imports: [createConfigModule(coreEnv)] })
+export class AppModule {}
+
+// in a provider: values are typed, an unknown key fails `pnpm typecheck`
+constructor(private readonly config: TypedConfigService<typeof coreEnv>) {}
+this.config.get('PORT', { infer: true }); // number
+```
+
+If a variable is missing or invalid, the service exits with a non-zero code and lists every bad key, never its value:
+
+```text
+EnvValidationError: Invalid environment, the service cannot start:
+  - PORT: invalid (Invalid input: expected number, received NaN)
+  - DATABASE_URL: missing
+```
+
+An empty value (`KEY=`) counts as unset: the default applies, or the key is reported as missing. Only declared keys are returned, so a service never reads another service's variables through its config. Every key goes in [.env.example](.env.example) under its service's heading, with no real value.
 
 ## Run with Docker Compose
 
