@@ -75,7 +75,8 @@ Add the database's variables to the app's config schema, then register it once:
 // apps/core/src/env.ts
 import { dbEnv } from '@area/db';
 export const coreEnv = z.object({ ...dbEnv('IDENTITY') /* , ... */ });
-// IDENTITY_DATABASE_URL (runtime role), IDENTITY_DB_POOL_MAX (default 5)
+// IDENTITY_DATABASE_URL (runtime role), plus pool size and timeouts with
+// defaults: see packages/db/README.md
 
 // apps/core/src/modules/identity/identity.module.ts
 @Module({ imports: [DbModule.forRoot({ name: 'identity', envPrefix: 'IDENTITY' })] })
