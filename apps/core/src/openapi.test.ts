@@ -1,0 +1,52 @@
+import 'reflect-metadata';
+import { Ajv } from 'ajv';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { createApp } from './create-app.ts';
+
+const app = await createApp();
+beforeAll(() => app.init().then(() => app.getHttpAdapter().getInstance().ready()));
+afterAll(() => app.close());
+
+interface Spec {
+  paths: Record<string, { get?: { responses: Record<string, unknown> } }>;
+}
+
+const pointer = (path: string) => path.replaceAll('~', '~0').replaceAll('/', '~1');
+
+// The contract between clients and server: every GET without parameters that the spec
+// documents must answer with a body that validates against its documented 200 schema.
+test('the real responses match the OpenAPI spec', async () => {
+  const res = await app.inject({ method: 'GET', url: '/api/openapi.json' });
+  expect(res.statusCode).toBe(200);
+  const spec = res.json<Spec>();
+  expect(Object.keys(spec.paths)).toContain('/api/ping');
+
+  const ajv = new Ajv({ strict: false });
+  ajv.addSchema(spec, 'spec');
+  for (const [path, item] of Object.entries(spec.paths)) {
+    if (!item.get || path.includes('{')) continue;
+    const validate = ajv.getSchema(
+      `spec#/paths/${pointer(path)}/get/responses/200/content/application~1json/schema`,
+    );
+    expect(validate, `${path} documents a 200 JSON schema`).toBeDefined();
+    const real = await app.inject({ method: 'GET', url: path });
+    expect(real.statusCode, path).toBe(200);
+    expect(validate!(real.json()), `${path}: ${ajv.errorsText(validate!.errors)}`).toBe(true);
+  }
+});
+
+test('a body that disagrees with the spec is rejected (the check is not vacuous)', async () => {
+  const spec = (await app.inject({ method: 'GET', url: '/api/openapi.json' })).json<Spec>();
+  const ajv = new Ajv({ strict: false });
+  ajv.addSchema(spec, 'spec');
+  const validate = ajv.getSchema(
+    'spec#/paths/~1api~1ping/get/responses/200/content/application~1json/schema',
+  )!;
+  expect(validate({ state: 'ok' })).toBe(false);
+});
+
+test('the browsable UI is served', async () => {
+  const res = await app.inject({ method: 'GET', url: '/api/docs' });
+  expect(res.statusCode).toBe(200);
+  expect(res.headers['content-type']).toContain('text/html');
+});

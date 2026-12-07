@@ -1,10 +1,16 @@
 import { Controller, Get } from '@nestjs/common';
-import type { HealthResponse } from '@area/contracts';
+import { ApiOkResponse } from '@nestjs/swagger';
+import { healthResponse } from '@area/contracts';
+import { createZodDto } from 'nestjs-zod';
+
+// The Zod schema stays in @area/contracts; the class only lets Swagger see it.
+class HealthResponseDto extends createZodDto(healthResponse) {}
 
 @Controller('ping')
 export class PingController {
   @Get()
-  ping(): HealthResponse {
+  @ApiOkResponse({ type: HealthResponseDto })
+  ping(): HealthResponseDto {
     return { status: 'ok' };
   }
 }

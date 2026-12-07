@@ -11,6 +11,8 @@ allowBuilds:
   cpu-features: false
   protobufjs: false
   ssh2: false
+  # Install-time telemetry of swagger-ui-dist; not needed.
+  '@scarf/scarf': false
 engineStrict: true
 # Exact versions shared by every package (ADR-0005: Drizzle pinned at the root,
 # all services upgraded together in one PR).
