@@ -48,7 +48,7 @@ Full development setup (prerequisites, Git hooks, Claude Code plugins, commands,
 |---|---|
 | [apps/web/](apps/web/) | Web client (Vue 3 + Vite, Tailwind CSS, vue-i18n in French and English) |
 | [apps/docs/](apps/docs/) | Documentation site (VitePress): ADRs, MVP scope |
-| [packages/](packages/) | Shared libraries (`@area/*`); `placeholder` only proves the pipeline for now |
+| [packages/](packages/) | Shared libraries (`@area/*`); `contracts` holds the types and Zod schemas shared by core, connectors and web; `placeholder` only proves the pipeline |
 
 ## Web client
 
