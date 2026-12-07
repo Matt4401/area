@@ -2,7 +2,7 @@
 
 This guide gets you from a fresh clone to a merged pull request. Team rules (commits, branches, PRs, board) live on the documentation site under [Project management](apps/docs/src/project-management/index.md); this page links to them rather than repeating them.
 
-> Adding a Service, an Action, a REAction or a workflow node is covered separately in `HOWTOCONTRIBUTE.md`.
+> The guide for adding a Service, an Action, a REAction or a workflow node is not written yet; it will be a section of this file.
 
 ## 1. Prerequisites
 
@@ -171,7 +171,7 @@ The hooks cover formatting, lint and typecheck on what you touch; tests and buil
 
 - Run the docs site locally with `pnpm docs:dev`.
 - A technical choice that others will have to live with (a framework, a store, a protocol, a boundary) gets an ADR: `pnpm docs:new-adr`. Compare real alternatives and state the consequences. Existing ADRs are in [apps/docs/src/adr/](apps/docs/src/adr/).
-- Update `README.md`, `HOWTOCONTRIBUTE.md` or an ADR in the same PR as the change that makes them stale.
+- Update `README.md`, this file or an ADR in the same PR as the change that makes them stale.
 
 ## 9. Getting help
 
