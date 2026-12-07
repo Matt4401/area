@@ -1,0 +1,9 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4980e6bd-8d3c-4070-8b77-ca900360fb5f",
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "footprints": [],
+  "ddl": []
+}
