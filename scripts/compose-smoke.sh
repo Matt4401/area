@@ -41,8 +41,14 @@ check "apps/web/Dockerfile NODE_VERSION ($dockerfile_node) matches .nvmrc ($nvmr
 
 echo "Starting the stack"
 if ! $keep; then trap 'docker compose down >/dev/null 2>&1' EXIT; fi
+# `up --wait` counts a one-shot service that exited 0 as a failure: start the
+# long-running services with --wait, then the one-shots, and check their exit code.
+one_shots=(db-bootstrap)
+mapfile -t long_running < <(docker compose config --services | grep -vxF -f <(printf '%s\n' "${one_shots[@]}"))
 up_log=$(mktemp)
-if ! docker compose up --build --wait --quiet-pull >"$up_log" 2>&1; then
+if ! docker compose up --build --wait --quiet-pull "${long_running[@]}" >"$up_log" 2>&1 ||
+  ! docker compose up --detach --quiet-pull "${one_shots[@]}" >>"$up_log" 2>&1 ||
+  ! docker compose wait "${one_shots[@]}" >>"$up_log" 2>&1; then
   cat "$up_log"
   echo "docker compose up failed"
   exit 1
@@ -72,7 +78,7 @@ check "Traefik ping answers on the internal port" grep -q OK <<<"$(body "$intern
 check "dashboard port is bound to loopback only" \
   grep -q '^127.0.0.1:' <<<"$(docker compose port traefik 8080)"
 check "public /dashboard/ is the SPA, not Traefik" grep -q 'id="app"' <<<"$(body "$http/dashboard/")"
-for svc in web socket-proxy; do
+for svc in web socket-proxy postgres; do
   check "$svc publishes no host port" bash -c '! grep -q -- "->" <<<"$1"' _ \
     "$(docker compose ps "$svc" --format '{{.Ports}}')"
 done
@@ -80,6 +86,21 @@ check "Traefik has no Docker socket" \
   bash -c '! docker compose exec -T traefik test -e /var/run/docker.sock'
 check "socket proxy refuses POST" \
   bash -c '! docker compose exec -T traefik wget -qO- --post-data= http://socket-proxy:2375/containers/create'
+
+echo "Database"
+psql_as() { # psql_as <role> <password> <db>: connects over TCP from inside the postgres container
+  docker compose exec -T -e PGPASSWORD="$2" postgres psql -h 127.0.0.1 -U "$1" -d "$3" -Atqc 'select 1'
+}
+check "db-bootstrap created the identity database, owned by identity_owner" \
+  grep -qx identity_owner <<<"$(docker compose exec -T postgres psql -U postgres -Atqc \
+    "select pg_get_userbyid(datdba) from pg_database where datname = 'identity'")"
+check "identity_runtime connects to identity" \
+  psql_as identity_runtime "${IDENTITY_DB_RUNTIME_PASSWORD:-}" identity
+check "identity_runtime cannot connect to credentials" \
+  bash -c '! "$@"' _ docker compose exec -T -e PGPASSWORD="${IDENTITY_DB_RUNTIME_PASSWORD:-}" postgres \
+  psql -h 127.0.0.1 -U identity_runtime -d credentials -Atqc 'select 1'
+check "Traefik cannot reach PostgreSQL (data network only)" \
+  bash -c '! docker compose exec -T traefik wget -q -T 2 -O- http://postgres:5432'
 
 echo "Access log"
 curl -s -o /dev/null "$http/callback?code=SMOKE-SECRET-CODE" || true
