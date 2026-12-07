@@ -5,7 +5,7 @@ description: Evidence note template for AREA SEC-* features (SEC-AUTH, SEC-CRYPT
 
 # Security evidence
 
-Security must be demonstrated, not described. Keep a short evidence note per selected SEC feature (see `area-feature-catalogue` for the criteria):
+Security must be demonstrated, not described (full subject text: `apps/docs/subject/area-security_evidence.pdf`). Keep a short evidence note per selected SEC feature (see `area-feature-catalogue` for the criteria):
 
 1. **Feature**: identifier and the security claim.
 2. **Attack scenario**: attacker position, asset at risk, action, impact without protection. Reproducible with no undocumented setup.

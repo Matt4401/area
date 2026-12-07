@@ -5,7 +5,7 @@ description: AREA additional features catalogue (ids, difficulty, acceptance cri
 
 # Additional features catalogue
 
-Selection is made and justified at Plan, may be revised once at MVP, then frozen. A feature counts only if **every** acceptance criterion is observable. Any documented claim may be demonstrated live on request. Full criteria: `area-additional_features.pdf`. The team's current selection is in `apps/docs/src/mvp.md`.
+Selection is made and justified at Plan, may be revised once at MVP, then frozen. A feature counts only if **every** acceptance criterion is observable. Any documented claim may be demonstrated live on request. Full criteria: `apps/docs/subject/area-additional_features.pdf`. The team's current selection is in `apps/docs/src/mvp.md`.
 
 For every selected `SEC-*` feature, also follow the `area-security-evidence` skill.
 
