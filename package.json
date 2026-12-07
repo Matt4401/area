@@ -24,6 +24,7 @@
     "compose:smoke": "bash scripts/compose-smoke.sh"
   },
   "devDependencies": {
+    "@area/eslint-config": "workspace:*",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@types/node": "^26.6.11",
