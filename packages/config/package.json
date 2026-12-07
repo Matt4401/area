@@ -1,0 +1,31 @@
+{
+  "name": "@area/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@area/eslint-config": "workspace:*",
+    "@area/tsconfig": "workspace:*",
+    "@area/vitest-config": "workspace:*",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@nestjs/config": "^12.1.1",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.6.3"
+  }
+}

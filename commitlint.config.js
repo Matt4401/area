@@ -16,6 +16,7 @@ export const scopes = [
   'auth', // OIDC, OAuth 2.0, sessions
   'api', // OpenAPI contract, about.json
   'db', // schema, migrations
+  'config', // packages/config: validated environment per service
   // Documentation
   'docs', // documentation site itself (apps/docs: config, theme, scripts)
   'adr',
