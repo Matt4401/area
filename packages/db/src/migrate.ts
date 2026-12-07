@@ -47,6 +47,9 @@ export async function runMigrations(
       connection: {
         connectionString: urls[migrationUrlKey(target.envPrefix)],
         max: 1,
+        // Fail fast if PostgreSQL is unreachable. No statement_timeout: a
+        // migration may legitimately run long (index build, backfill).
+        connectionTimeoutMillis: 10_000,
         application_name: `${target.name}-migrate`,
       },
     });

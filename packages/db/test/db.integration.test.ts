@@ -143,8 +143,8 @@ describe('DbModule', () => {
 
   const schema = z.object({ ...dbEnv('ALPHA'), ...dbEnv('BETA') });
 
-  const boot = async () => {
-    for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
+  const boot = async (overrides: Record<string, string> = {}) => {
+    for (const [key, value] of Object.entries({ ...env, ...overrides })) vi.stubEnv(key, value);
     @Module({
       imports: [
         await createConfigModule(schema, { ignoreEnvFile: true }),
@@ -202,6 +202,34 @@ describe('DbModule', () => {
         throw new Error('abort');
       }),
     ).rejects.toThrow('abort');
+    expect(await beta.select().from(notes)).toEqual([]);
+
+    await app.close();
+  });
+
+  test('a full pool fails after the connect timeout instead of waiting forever', async () => {
+    const app = await boot({ ALPHA_DB_POOL_MAX: '1', ALPHA_DB_CONNECT_TIMEOUT_MS: '200' });
+    const { alpha } = app.get(Probe);
+
+    // The only connection is held for 1 s by a transaction.
+    const busy = alpha.transaction((tx) => tx.execute(sql`select pg_sleep(1)`));
+    const started = Date.now();
+    await expect(alpha.execute(sql`select 1`)).rejects.toEqual(
+      pgError(/timeout exceeded when trying to connect/),
+    );
+    expect(Date.now() - started).toBeLessThan(900);
+    await busy;
+
+    await app.close();
+  });
+
+  test('PostgreSQL cancels a statement past the statement timeout', async () => {
+    const app = await boot({ BETA_DB_STATEMENT_TIMEOUT_MS: '100' });
+    const { beta } = app.get(Probe);
+
+    await expect(beta.execute(sql`select pg_sleep(1)`)).rejects.toEqual(
+      pgError(/canceling statement due to statement timeout/),
+    );
     expect(await beta.select().from(notes)).toEqual([]);
 
     await app.close();

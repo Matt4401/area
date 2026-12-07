@@ -3,7 +3,14 @@ import { ConfigService } from '@area/config';
 import { DrizzleModule, getDrizzleToken, InjectDrizzle } from '@nestjs/drizzle';
 import type { AnyRelations, EmptyRelations } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { type DbEnvPrefix, poolMaxKey, urlKey } from './env.ts';
+import {
+  connectTimeoutKey,
+  type DbEnvPrefix,
+  idleTimeoutKey,
+  poolMaxKey,
+  statementTimeoutKey,
+  urlKey,
+} from './env.ts';
 
 /** A database registered by {@link DbModule}. Pass `tx` explicitly to join a transaction (ADR-0005). */
 export type Db<TRelations extends AnyRelations = EmptyRelations> = NodePgDatabase<TRelations>;
@@ -16,7 +23,7 @@ export type DbTransaction<TRelations extends AnyRelations = EmptyRelations> = Pa
 export interface DbModuleOptions<TRelations extends AnyRelations = EmptyRelations> {
   /** Connection name, used by `@InjectDb(name)`. One per database, e.g. `identity`. */
   readonly name: string;
-  /** Reads `<envPrefix>_DATABASE_URL` and `<envPrefix>_DB_POOL_MAX` (see `dbEnv`). */
+  /** Reads `<envPrefix>_DATABASE_URL` and the `<envPrefix>_DB_*` settings (see `dbEnv`). */
   readonly envPrefix: DbEnvPrefix;
   /** Drizzle relations (`defineRelations`) for the relational query API. */
   readonly relations?: TRelations;
@@ -47,6 +54,12 @@ export class DbModule {
         connection: {
           connectionString: config.getOrThrow<string>(urlKey(envPrefix)),
           max: config.getOrThrow<number>(poolMaxKey(envPrefix)),
+          // Fail instead of waiting forever for a connection (pg's default is 0:
+          // no limit), whether PostgreSQL is unreachable or the pool is full.
+          connectionTimeoutMillis: config.getOrThrow<number>(connectTimeoutKey(envPrefix)),
+          idleTimeoutMillis: config.getOrThrow<number>(idleTimeoutKey(envPrefix)),
+          // Server side: PostgreSQL cancels a statement that runs longer.
+          statement_timeout: config.getOrThrow<number>(statementTimeoutKey(envPrefix)),
           application_name: name,
         },
         ...(relations ? { relations } : {}),
