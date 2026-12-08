@@ -225,6 +225,40 @@ importers:
         specifier: ^3.3.14
         version: 3.3.14(typescript@6.0.3)
 
+  apps/connector-template:
+    dependencies:
+      '@area/connector-kit':
+        specifier: workspace:*
+        version: link:../../packages/connector-kit
+      '@area/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@area/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@area/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@area/eslint-config':
+        specifier: workspace:*
+        version: link:../../packages/eslint-config
+      '@area/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@area/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/vitest-config
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+
   apps/core:
     dependencies:
       '@area/config':
