@@ -121,7 +121,9 @@ services:
       PGHOST: postgres
       PGUSER: postgres
       PGPASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
-      AREA_DATABASES: identity credentials workflow scheduler engine run_records connector_github connector_discord
+      # core databases only. connector_github and connector_discord are not
+      # created here: the connector template creates and initialises them later.
+      AREA_DATABASES: identity credentials workflow scheduler engine run_records
     volumes:
       - ./infra/postgres/bootstrap.sh:/bootstrap.sh:ro
     networks: [data]
