@@ -9,6 +9,7 @@ How the four of us plan, track and ship the AREA project: the method, the tools,
 | [Commits](commits) | Commit message format, atomic commits, fixups, git hooks |
 | [Pull requests](pull-requests) | Branches, PR template, review, merge |
 | [Repository rules](repository-rules) | What the GitHub ruleset enforces on `main`, and why |
+| [Continuous integration](ci) | The checks every pull request runs, and how to add one |
 | [Rituals](rituals) | Discord chat, meetings, how decisions are recorded |
 
 ## Method
@@ -34,7 +35,7 @@ We use **Kanban with milestone deadlines**, and no sprints. Why this method, Git
 | **GitHub Issues** | Work items: epics, features, bugs | What needs doing, who owns it, why |
 | **GitHub Project** (*Area Organization Project*) | Board, priorities, sizes, dates | Status of every issue |
 | **GitHub Pull Requests** | Code and docs review | What changed and who approved it |
-| **GitHub Actions** | Docs build and deploy, repository mirror, later lint, tests and build | Whether a change is safe to merge |
+| **GitHub Actions** | [CI](ci) (format, lint, typecheck, tests, build, commit messages), docs deploy, repository mirror | Whether a change is safe to merge |
 | **`apps/docs`** (this site) | Developer documentation, ADRs, MVP scope, this page | How the product and the project work |
 | **[Notion](https://app.notion.com/p/AREA-421c3d27ed32805ca8e9d9eeaa08d57f)** | Knowledge base: meeting notes, research, drafts, brainstorms | Anything that is not yet a decision or a deliverable |
 | **Discord** (group chat) | Day-to-day communication, notifications | Nothing. Anything that matters is copied to an issue, a PR or the docs. |

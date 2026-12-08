@@ -50,11 +50,16 @@ Every change reaches `main` through a pull request.
 
 **Why:** the subject expects every member to be able to explain the whole product, and it grades architecture choices that the team defends together. Review is how knowledge spreads and how decisions (ADRs, code) are checked before they become the reference.
 
-### 4. Status checks (enabled, empty)
+### 4. Required status checks
 
-The `required_status_checks` rule is active, but **no check is listed yet**. In practice, **CI does not block merges today**.
+The `required_status_checks` rule lists two checks. A pull request cannot be merged until both are green:
 
-**Why:** there is no CI workflow in the repository yet (no `.github/workflows/`). The rule is in place so that adding checks later only means filling in the list.
+| Check | Workflow | Covers |
+| :-- | :-- | :-- |
+| `ci` | `ci.yml` | Gate over format, lint, typecheck, tests and build of every package ([continuous integration](ci)) |
+| `Conventional Commits` | `commitlint.yml` | Commit messages of the PR ([commits](commits)) |
+
+**Why only a gate:** `ci` fails when any job of `ci.yml` fails, so new jobs (Android, database checks, Compose smoke test) are added to the workflow without editing the ruleset, which only an admin can do.
 
 ## Repository settings
 
@@ -84,7 +89,6 @@ Pushing directly to `main` is rejected by GitHub. Use a branch and a PR.
 
 | Gap                                       | Impact                                    | Planned change                                                                                       |
 | :---------------------------------------- | :---------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| No required status checks                 | A PR that breaks lint, tests or build can still be merged | When CI exists (MVP milestone: lint, tests, build on every contribution), add its jobs to the ruleset. |
 | Stale approvals are not dismissed         | Code pushed after an approval is merged without a second look | Turn on `dismiss_stale_reviews_on_push` if this causes problems.                               |
 | Merge methods not yet restricted          | The ruleset and repository settings still allow merge commit and squash, so the linear history is only a convention | Restrict `allowed_merge_methods` to `rebase` in the ruleset and turn off merge commit and squash in the repository settings. Remove "(target)" above when done. |
 | No `CODEOWNERS`                           | Any member can approve any area           | Add one when ownership per service or client is clear.                                               |
