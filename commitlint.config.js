@@ -17,6 +17,7 @@ export const scopes = [
   'api', // OpenAPI contract, about.json
   'db', // schema, migrations
   'config', // packages/config: validated environment per service
+  'connectors', // packages/connector-kit, apps/connector-template, scaffold scripts
   // Documentation
   'docs', // documentation site itself (apps/docs: config, theme, scripts)
   'adr',
