@@ -23,7 +23,9 @@
     "docs:new-adr": "pnpm --filter @area/docs new-adr",
     "compose:smoke": "bash scripts/compose-smoke.sh",
     "db:generate": "node scripts/db.mjs generate",
-    "db:check": "node scripts/db.mjs check"
+    "db:check": "node scripts/db.mjs check",
+    "new-connector": "node scripts/new-connector.mjs",
+    "remove-connector": "node scripts/remove-connector.mjs"
   },
   "devDependencies": {
     "@area/eslint-config": "workspace:*",
