@@ -61,3 +61,16 @@ test('the UI is Scalar and its bundle is served by core, not by a CDN', async ()
   expect(bundle.headers['cache-control']).toContain('immutable');
   expect(bundle.rawPayload.length).toBeGreaterThan(1_000_000);
 });
+
+test('the UI hides the Scalar cloud and promo controls', async () => {
+  const res = await app.inject({ method: 'GET', url: '/api/docs' });
+  // The page calls Scalar.createApiReference('#app', {...JSON...}).
+  const json = /createApiReference\('#app', (\{[\s\S]*\})\s*\)/.exec(res.body)?.[1] ?? '';
+  const decoded = JSON.parse(json);
+  expect(decoded).toMatchObject({
+    showDeveloperTools: 'never',
+    agent: { disabled: true },
+    mcp: { disabled: true },
+    telemetry: false,
+  });
+});

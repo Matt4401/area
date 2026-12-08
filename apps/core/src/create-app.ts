@@ -44,13 +44,18 @@ export async function createApp(): Promise<NestFastifyApplication> {
     );
   app.use(
     `/${API_PREFIX}/docs`,
-    // No default fonts and no telemetry: the page makes no request to a third party.
+    // No default fonts, telemetry or Scalar cloud features: the page makes no request to a third
+    // party. showDeveloperTools hides the Share, Generate SDK, Deploy and signup controls, which
+    // Scalar shows by default on localhost; the agent ("Ask AI") is disabled separately.
     apiReference({
       withFastify: true,
       content: document,
       cdn: bundleUrl,
       withDefaultFonts: false,
       telemetry: false,
+      showDeveloperTools: 'never',
+      agent: { disabled: true },
+      mcp: { disabled: true },
     }),
   );
   return app;
