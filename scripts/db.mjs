@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+// Runs drizzle-kit on every database of the repo (ADR-0005).
+// A database is a folder holding a drizzle.config.ts, inside the module that owns
+// it, e.g. apps/core/src/modules/identity/db/.
+//
+//   pnpm db:generate [-- --name add_users]   write a migration for each changed schema
+//   pnpm db:check                            fail if a schema changed without a committed migration
+//
+// db:check runs `drizzle-kit check` (migration folder consistency), then
+// `drizzle-kit generate`, and fails if that created or changed any file under
+// a migrations folder. It needs no database. CI uses it (epic #25).
+import { execFileSync, spawnSync } from 'node:child_process';
+import { dirname } from 'node:path';
+
+const [command, ...rest] = process.argv.slice(2);
+// `pnpm db:generate -- --name x` forwards the `--` itself.
+const extra = rest[0] === '--' ? rest.slice(1) : rest;
+if (command !== 'generate' && command !== 'check') {
+  console.error('usage: node scripts/db.mjs <generate|check> [drizzle-kit args]');
+  process.exit(2);
+}
+
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+const configs = git(
+  'ls-files',
+  '--cached',
+  '--others',
+  '--exclude-standard',
+  '**/drizzle.config.ts',
+)
+  .split('\n')
+  .filter((file) => file && !file.includes('node_modules/'));
+
+if (configs.length === 0) {
+  console.log('db: no drizzle.config.ts found');
+  process.exit(0);
+}
+
+const kit = (dir, args) => {
+  const run = spawnSync('pnpm', ['exec', 'drizzle-kit', ...args], { cwd: dir, stdio: 'inherit' });
+  if (run.status !== 0) {
+    console.error(`db: drizzle-kit ${args[0]} failed in ${dir}`);
+    process.exit(run.status ?? 1);
+  }
+};
+
+for (const config of configs) {
+  const dir = dirname(config);
+  console.log(`\ndb: ${dir}`);
+  if (command === 'check') kit(dir, ['check']);
+  kit(dir, ['generate', ...(command === 'generate' ? extra : [])]);
+}
+
+if (command === 'check') {
+  const dirs = configs.map((config) => `${dirname(config)}/migrations`);
+  const drift = git('status', '--porcelain', '--untracked-files=all', '--', ...dirs).trim();
+  if (drift) {
+    console.error(`\ndb: schema and migrations disagree:\n${drift}`);
+    console.error('Run `pnpm db:generate`, review the SQL and commit it.');
+    process.exit(1);
+  }
+  console.log('\ndb: every schema matches its committed migrations');
+}

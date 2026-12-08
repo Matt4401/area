@@ -8,4 +8,13 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
   lefthook: false
+  # Optional native add-ons of Testcontainers' Docker client; the JS fallback is enough.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
 engineStrict: true
+# Exact versions shared by every package (ADR-0005: Drizzle pinned at the root,
+# all services upgraded together in one PR).
+catalog:
+  drizzle-orm: 1.0.0-rc.6
+  drizzle-kit: 1.0.0-rc.6

@@ -1,0 +1,14 @@
+# Default pool settings of every database registered with DbModule.
+# Each value can be overridden per database with a <PREFIX>_DB_* variable
+# (see README.md). Times are milliseconds, at least 1: 0 would mean
+# "wait forever" to node-postgres.
+
+[pool]
+# Pool size per replica (ADR-0004: services × replicas × pool < max_connections).
+max = 5
+# Wait for a connection (new, or free in a full pool) before the query fails.
+connect_timeout_ms = 5_000
+# Time an unused connection stays open in the pool.
+idle_timeout_ms = 10_000
+# Server-side limit on one statement; PostgreSQL cancels it past this.
+statement_timeout_ms = 30_000

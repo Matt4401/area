@@ -1,0 +1,7 @@
+# Local development only: publishes PostgreSQL on the loopback interface, for
+# psql or Drizzle Studio. Never use it on a shared host (ADR-0004).
+# Usage: docker compose -f compose.yaml -f compose.dev.yaml up
+services:
+  postgres:
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'

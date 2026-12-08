@@ -124,7 +124,11 @@ pnpm format:check   # Prettier, check only (CI)
 pnpm web:dev        # run the web client locally (http://localhost:5173)
 pnpm docs:dev       # run the documentation site locally
 pnpm docs:new-adr   # create a new ADR from the template
+pnpm db:generate    # write a SQL migration for each changed Drizzle schema
+pnpm db:check       # fail if a schema changed without a committed migration
 ```
+
+To add a table, a migration or a database, follow [packages/db/README.md](packages/db/README.md#add-a-table-and-a-migration).
 
 `build`, `lint`, `typecheck` and `test` run with `pnpm -r`, which orders packages by their workspace dependencies. `format` runs once from the root. Shared configs are workspace packages; each package extends them and defines its own `build`, `lint`, `test` and `typecheck` scripts. Only Prettier stays at the root (`prettier.config.js`).
 
