@@ -25,7 +25,8 @@
     "db:generate": "node scripts/db.mjs generate",
     "db:check": "node scripts/db.mjs check",
     "new-connector": "node scripts/new-connector.mjs",
-    "remove-connector": "node scripts/remove-connector.mjs"
+    "remove-connector": "node scripts/remove-connector.mjs",
+    "test:scaffold": "node scripts/test-scaffold.mjs"
   },
   "devDependencies": {
     "@area/eslint-config": "workspace:*",
