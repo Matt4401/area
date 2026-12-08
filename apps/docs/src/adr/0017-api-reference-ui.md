@@ -46,8 +46,8 @@ Measured in this repository: Scalar's `standalone.js` is a single 4.8 MB file wi
 Scalar through `@scalar/nestjs-api-reference`, with the bundle self-hosted:
 
 - `@scalar/api-reference` is a **devDependency**. `pnpm assets` (run by `build` and `test`) copies its `standalone.js` to `apps/core/assets/` (gitignored), so the image ships the 4.8 MB file and not the 268 MB tree.
-- `core` serves the file at `/api/scalar.<content hash>.js`, `immutable`, and the page's single `<script>` points to it. No CDN, no third-party font (`withDefaultFonts: false`), no telemetry (`telemetry: false`).
-- A test fails if the page references any external `http(s)` URL or more than one script.
+- `core` serves the file at `/api/scalar.<content hash>.js`, `immutable`, and the page's single `<script>` points to it. No CDN, no third-party font (`withDefaultFonts: false`), no telemetry (`telemetry: false`). The Scalar cloud and promo controls (Share, Generate SDK, Deploy, email signup, Ask AI, MCP) are off too: `showDeveloperTools: 'never'`, `agent` and `mcp` disabled. Scalar shows them by default on localhost and they point at its own services.
+- Tests fail if the page references any external `http(s)` URL or more than one script, or if the options above are removed from the page's Scalar configuration.
 
 ## Security
 
