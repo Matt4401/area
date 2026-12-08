@@ -15,9 +15,8 @@ import { type Db, DbModule, dbEnv, getDbToken, InjectDb, runMigrations } from '.
 import { notes } from './fixtures/notes/schema.ts';
 
 const IMAGE = 'postgres:18.7-alpine3.24'; // same tag as compose.yaml
-const bootstrapScript = fileURLToPath(
-  new URL('../../../infra/postgres/bootstrap.sh', import.meta.url),
-);
+// bootstrap.sh and its sql/ files, mounted at /bootstrap as in compose.yaml.
+const bootstrapDir = fileURLToPath(new URL('../../../infra/postgres', import.meta.url));
 const migrationsFolder = fileURLToPath(new URL('./fixtures/notes/migrations', import.meta.url));
 
 const passwords = {
@@ -32,7 +31,7 @@ let url: (role: string, password: string, database: string) => string;
 let env: Record<string, string>;
 
 const bootstrap = () =>
-  pg.exec(['sh', '/bootstrap.sh'], {
+  pg.exec(['sh', '/bootstrap/bootstrap.sh'], {
     env: { AREA_DATABASES: 'alpha beta', PGUSER: pg.getUsername(), ...passwords },
   });
 
@@ -54,7 +53,7 @@ const pgError = (message: RegExp) =>
 
 beforeAll(async () => {
   pg = await new PostgreSqlContainer(IMAGE)
-    .withCopyFilesToContainer([{ source: bootstrapScript, target: '/bootstrap.sh' }])
+    .withCopyDirectoriesToContainer([{ source: bootstrapDir, target: '/bootstrap' }])
     .start();
   url = (role, password, database) =>
     `postgres://${role}:${password}@${pg.getHost()}:${pg.getPort()}/${database}`;

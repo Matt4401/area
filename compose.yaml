@@ -112,7 +112,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    entrypoint: ['sh', '/bootstrap.sh']
+    entrypoint: ['sh', '/bootstrap/bootstrap.sh']
     # The <DB>_DB_OWNER/RUNTIME_PASSWORD pairs come from .env. Trade-off: this
     # container receives every variable of .env, not only those passwords.
     # bootstrap.sh still fails if a pair is missing.
@@ -125,7 +125,7 @@ services:
       # created here: the connector template creates and initialises them later.
       AREA_DATABASES: identity credentials workflow scheduler engine run_records
     volumes:
-      - ./infra/postgres/bootstrap.sh:/bootstrap.sh:ro
+      - ./infra/postgres:/bootstrap:ro # bootstrap.sh and its sql/ files
     networks: [data]
 
 volumes:
