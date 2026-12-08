@@ -39,7 +39,7 @@ The schema is **private**: no other module imports it (the `@area/eslint-config/
 
 ### A new database
 
-1. Add its name to `AREA_DATABASES` of `db-bootstrap` in [compose.yaml](../../compose.yaml), and its two passwords (`<DB>_DB_OWNER_PASSWORD`, `<DB>_DB_RUNTIME_PASSWORD`) to [.env.example](../../.env.example) and to `db-bootstrap`'s `environment`. `docker compose up -d` creates it on the existing volume, no reset needed.
+1. Add its name to `AREA_DATABASES` of `db-bootstrap` in [compose.yaml](../../compose.yaml), and its two passwords (`<DB>_DB_OWNER_PASSWORD`, `<DB>_DB_RUNTIME_PASSWORD`) to [.env.example](../../.env.example) (and your `.env`): `db-bootstrap` reads them through `env_file: .env`. `docker compose up -d` creates it on the existing volume, no reset needed.
 2. Create its `db/drizzle.config.ts` in the owning module (paths are relative to that folder):
 
    ```ts

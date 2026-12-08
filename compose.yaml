@@ -113,27 +113,15 @@ services:
       postgres:
         condition: service_healthy
     entrypoint: ['sh', '/bootstrap.sh']
+    # The <DB>_DB_OWNER/RUNTIME_PASSWORD pairs come from .env. Trade-off: this
+    # container receives every variable of .env, not only those passwords.
+    # bootstrap.sh still fails if a pair is missing.
+    env_file: .env
     environment:
       PGHOST: postgres
       PGUSER: postgres
       PGPASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
       AREA_DATABASES: identity credentials workflow scheduler engine run_records connector_github connector_discord
-      IDENTITY_DB_OWNER_PASSWORD: ${IDENTITY_DB_OWNER_PASSWORD:?see .env.example}
-      IDENTITY_DB_RUNTIME_PASSWORD: ${IDENTITY_DB_RUNTIME_PASSWORD:?see .env.example}
-      CREDENTIALS_DB_OWNER_PASSWORD: ${CREDENTIALS_DB_OWNER_PASSWORD:?see .env.example}
-      CREDENTIALS_DB_RUNTIME_PASSWORD: ${CREDENTIALS_DB_RUNTIME_PASSWORD:?see .env.example}
-      WORKFLOW_DB_OWNER_PASSWORD: ${WORKFLOW_DB_OWNER_PASSWORD:?see .env.example}
-      WORKFLOW_DB_RUNTIME_PASSWORD: ${WORKFLOW_DB_RUNTIME_PASSWORD:?see .env.example}
-      SCHEDULER_DB_OWNER_PASSWORD: ${SCHEDULER_DB_OWNER_PASSWORD:?see .env.example}
-      SCHEDULER_DB_RUNTIME_PASSWORD: ${SCHEDULER_DB_RUNTIME_PASSWORD:?see .env.example}
-      ENGINE_DB_OWNER_PASSWORD: ${ENGINE_DB_OWNER_PASSWORD:?see .env.example}
-      ENGINE_DB_RUNTIME_PASSWORD: ${ENGINE_DB_RUNTIME_PASSWORD:?see .env.example}
-      RUN_RECORDS_DB_OWNER_PASSWORD: ${RUN_RECORDS_DB_OWNER_PASSWORD:?see .env.example}
-      RUN_RECORDS_DB_RUNTIME_PASSWORD: ${RUN_RECORDS_DB_RUNTIME_PASSWORD:?see .env.example}
-      CONNECTOR_GITHUB_DB_OWNER_PASSWORD: ${CONNECTOR_GITHUB_DB_OWNER_PASSWORD:?see .env.example}
-      CONNECTOR_GITHUB_DB_RUNTIME_PASSWORD: ${CONNECTOR_GITHUB_DB_RUNTIME_PASSWORD:?see .env.example}
-      CONNECTOR_DISCORD_DB_OWNER_PASSWORD: ${CONNECTOR_DISCORD_DB_OWNER_PASSWORD:?see .env.example}
-      CONNECTOR_DISCORD_DB_RUNTIME_PASSWORD: ${CONNECTOR_DISCORD_DB_RUNTIME_PASSWORD:?see .env.example}
     volumes:
       - ./infra/postgres/bootstrap.sh:/bootstrap.sh:ro
     networks: [data]
