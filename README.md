@@ -51,7 +51,7 @@ The code is released under the [MIT licence](LICENSE).
 | [apps/core/](apps/core/) | Application server (NestJS on Fastify): one module per bounded context, see [Core server](#core-server) |
 | [apps/web/](apps/web/) | Web client (Vue 3 + Vite, Tailwind CSS, vue-i18n in French and English) |
 | [apps/docs/](apps/docs/) | Documentation site (VitePress): ADRs, MVP scope |
-| [packages/](packages/) | Shared libraries (`@area/*`): `contracts` holds the types and Zod schemas shared by core, connectors and web; [`config`](packages/config/) validates each service's configuration; [`db`](packages/db/) connects a service to its PostgreSQL databases and runs their migrations; shared TypeScript, ESLint and Vitest config; `placeholder` only proves the pipeline |
+| [packages/](packages/) | Shared libraries (`@area/*`): `contracts` holds the types and Zod schemas shared by core, connectors and web; [`config`](packages/config/) validates each service's configuration; [`db`](packages/db/) connects a service to its PostgreSQL databases and runs their migrations; [`connector-kit`](packages/connector-kit/) boots and migrates a connector; shared TypeScript, ESLint and Vitest config; `placeholder` only proves the pipeline |
 
 ## Web client
 
