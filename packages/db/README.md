@@ -100,6 +100,8 @@ Each database has its own variables, named after its prefix. A service only decl
 | `<PREFIX>_DB_STATEMENT_TIMEOUT_MS` | `30000` | app | PostgreSQL cancels a statement that runs longer |
 | `<PREFIX>_MIGRATION_DATABASE_URL` | required | migrate job | `postgres://` URL of the **owner** role (`<db>_owner`) |
 
+The pool defaults come from [`defaults.toml`](defaults.toml), shared by every database. Change a default there; override it for one database with its variable. The file is validated when the package loads, so an invalid value stops the service at startup.
+
 The app never declares `<PREFIX>_MIGRATION_DATABASE_URL`, so it never holds DDL rights. Passwords with special characters must be URL-encoded in the URLs.
 
 ### Pool size

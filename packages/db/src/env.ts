@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+
+import { parse } from 'smol-toml';
 import { z } from 'zod';
 
 /**
@@ -6,14 +9,35 @@ import { z } from 'zod';
  */
 export type DbEnvPrefix = Uppercase<string>;
 
+const poolMax = z.number().int().min(1).max(100);
+/** Milliseconds, at least 1: 0 would mean "wait forever" to node-postgres. */
+const millisValue = z.number().int().min(1).max(3_600_000);
+
+const defaultsSchema = z.strictObject({
+  pool: z.strictObject({
+    max: poolMax,
+    connect_timeout_ms: millisValue,
+    idle_timeout_ms: millisValue,
+    statement_timeout_ms: millisValue,
+  }),
+});
+
+/**
+ * Pool defaults, read once from `defaults.toml` at the package root. The path
+ * is the same from `src/` and `dist/`, so tests and builds read the same file.
+ */
+const defaults = defaultsSchema.parse(
+  parse(readFileSync(new URL('../defaults.toml', import.meta.url), 'utf8')),
+).pool;
+
 /** Default pool size per replica (ADR-0004: services × replicas × pool < max_connections). */
-export const DEFAULT_POOL_MAX = 5;
+export const DEFAULT_POOL_MAX = defaults.max;
 /** Default wait for a connection (new, or free in a full pool) before the query fails. */
-export const DEFAULT_CONNECT_TIMEOUT_MS = 5_000;
+export const DEFAULT_CONNECT_TIMEOUT_MS = defaults.connect_timeout_ms;
 /** Default time an unused connection stays open in the pool. */
-export const DEFAULT_IDLE_TIMEOUT_MS = 10_000;
+export const DEFAULT_IDLE_TIMEOUT_MS = defaults.idle_timeout_ms;
 /** Default server-side limit on one statement; PostgreSQL cancels it past this. */
-export const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000;
+export const DEFAULT_STATEMENT_TIMEOUT_MS = defaults.statement_timeout_ms;
 
 const PREFIX = /^[A-Z][A-Z0-9_]*$/;
 
@@ -29,7 +53,6 @@ export const migrationUrlKey = <P extends DbEnvPrefix>(prefix: P) =>
   `${prefix}_MIGRATION_DATABASE_URL` as const;
 
 const postgresUrl = () => z.url({ protocol: /^postgres(ql)?$/ });
-/** Milliseconds, at least 1: 0 would mean "wait forever" to node-postgres. */
 const millis = (fallback: number) =>
   z.coerce.number().int().min(1).max(3_600_000).default(fallback);
 
@@ -48,6 +71,8 @@ function assertPrefix(prefix: string): void {
  * ```ts
  * const coreEnv = z.object({ ...dbEnv('IDENTITY'), ...dbEnv('WORKFLOW') });
  * ```
+ *
+ * Defaults live in `defaults.toml` at the package root.
  *
  * | Variable                             | Default |
  * | ------------------------------------ | ------- |
