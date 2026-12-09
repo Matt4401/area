@@ -6,10 +6,10 @@ supersedes: —
 superseded-by: —
 ---
 
-# ADR-0016: OpenAPI generation from Zod contracts
+# ADR-0017: OpenAPI generation from Zod contracts
 
 > **Decision:** **`nestjs-zod`** with `@nestjs/swagger` builds the OpenAPI document from the Zod schemas of `@area/contracts`. `core` serves it at `/api/openapi.json` and a **Scalar** reference UI at `/api/docs`.
-> **Why:** the schema that validates a payload is the one that documents it, so the spec cannot drift from the types, and `@nestjs/swagger` already builds the document from routes and tags. Scalar renders it ([ADR-0017](0017-api-reference-ui.md)).
+> **Why:** the schema that validates a payload is the one that documents it, so the spec cannot drift from the types, and `@nestjs/swagger` already builds the document from routes and tags. Scalar renders it ([ADR-0018](0018-api-reference-ui.md)).
 
 ## Context
 
