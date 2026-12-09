@@ -47,7 +47,7 @@ Ask with `AskUserQuestion` only when the grouping is genuinely ambiguous (two eq
 
 Stage exactly one group at a time: `git add -- <paths>` for whole files. For a hunk-level split, write the wanted hunks as a patch to the scratchpad (from `git diff -- <file>`, keep hunk headers intact or regenerate with `git diff -U0` when needed) and `git apply --cached <patch>`. Check with `git diff --cached --stat` and `git diff --cached` that the index holds the group and nothing else.
 
-Interactive flags (`git add -p`, `git rebase -i`) are unavailable: use patches and the non-interactive recipes in [history.md](history.md).
+A rebase, cherry-pick or stash pop that stops on a conflict is handed to the `fix-conflicts` skill. Interactive flags (`git add -p`, `git rebase -i`) are unavailable: use patches and the non-interactive recipes in [history.md](history.md).
 
 ## 6. Write the message
 

@@ -9,6 +9,8 @@ Every PR in this repo follows the same convention. Use the `gh` CLI for everythi
 
 ## 1. Preconditions
 
+Conflicts at any step (branch behind its base, rebase stopping, PR `DIRTY`): invoke the `fix-conflicts` skill, do not resolve them yourself.
+
 - `git branch --show-current` is `main` (or the base branch) and there are changes to ship (uncommitted changes and/or local commits ahead of `origin/main`): **move them to a new branch**, then continue. `main` must end up identical to the remote.
   1. `git fetch origin`.
   2. Pick a branch name `<type>/<scope>/<topic>` from the Conventional Commits type and scope plus a short kebab-case topic, e.g. `feat/web/workflow-builder`, `docs/adr/orm`. If the name already exists locally or on the remote, add a distinguishing suffix. Do not ask the user.
