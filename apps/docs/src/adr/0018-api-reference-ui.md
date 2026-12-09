@@ -6,14 +6,14 @@ supersedes: —
 superseded-by: —
 ---
 
-# ADR-0017: API reference UI
+# ADR-0018: API reference UI
 
 > **Decision:** **Scalar** (`@scalar/nestjs-api-reference`) renders the OpenAPI document at `/api/docs`, with its browser bundle **served by `core` itself**.
 > **Why:** it is the only candidate with an official NestJS-on-Fastify integration and a built-in request client under a permissive licence, and its prebuilt bundle can be self-hosted so the page makes no request to a third party.
 
 ## Context
 
-[ADR-0016](0016-openapi-generation-from-zod-contracts.md) builds the OpenAPI document from the Zod contracts. The server must also offer a browsable UI of it (the contract between client and server developers, issue #82). `@nestjs/swagger` serves Swagger UI by default, which is the baseline to beat, not a given.
+[ADR-0017](0017-openapi-generation-from-zod-contracts.md) builds the OpenAPI document from the Zod contracts. The server must also offer a browsable UI of it (the contract between client and server developers, issue #82). `@nestjs/swagger` serves Swagger UI by default, which is the baseline to beat, not a given.
 
 The page is served from the API origin, so any script it loads runs with that origin's rights. That makes where the bundle comes from part of the decision, not a detail.
 
