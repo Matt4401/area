@@ -44,6 +44,8 @@ pnpm docs:dev  # documentation site
 
 Full development setup (prerequisites, Git hooks, Claude Code plugins, commands, workflow) is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+The code is released under the [MIT licence](LICENSE).
+
 | Path | Content |
 |---|---|
 | [apps/core/](apps/core/) | Application server (NestJS on Fastify): one module per bounded context, see [Core server](#core-server) |
