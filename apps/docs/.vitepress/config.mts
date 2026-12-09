@@ -22,12 +22,14 @@ export default withMermaid(
       nav: [
         { text: 'Requirements', link: '/requirements' },
         { text: 'MVP scope', link: '/mvp' },
+        { text: 'Deployment', link: '/deployment' },
         { text: 'Project management', link: '/project-management/' },
         { text: 'ADRs', link: '/adr/' },
       ],
       sidebar: [
         { text: 'Requirements', link: '/requirements' },
         { text: 'MVP scope', link: '/mvp' },
+        { text: 'Deployment', link: '/deployment' },
         {
           text: 'Project management',
           link: '/project-management/',
