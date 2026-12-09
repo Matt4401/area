@@ -154,6 +154,14 @@ To add a table, a migration or a database, follow [packages/db/README.md](packag
 1. **Issue**: every change starts from an issue on the board. See [Issues and board](apps/docs/src/project-management/issues.md).
 2. **Branch**: `<type>/<scope>/<topic>`, for example `feat/web/workflow-builder`. See [Branches](apps/docs/src/project-management/pull-requests.md#branches).
 3. **Commits**: Conventional Commits, atomic and ordered. See [Commits](apps/docs/src/project-management/commits.md).
+
+   ```text
+   feat(api): serve openapi spec and ui from core
+   fix(workspace): match .ts imports in the module boundary rule
+   docs(adr): add ADR-0016 openapi generation from zod contracts
+   docs(readme): document the core databases and migrations
+   ```
+
 4. **Pull request**: fill the template, link the issue, request review. See [Pull requests](apps/docs/src/project-management/pull-requests.md).
 5. **Done**: the issue meets the [Definition of done](apps/docs/src/project-management/issues.md#definition-of-done).
 
