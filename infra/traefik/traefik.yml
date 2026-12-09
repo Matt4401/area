@@ -31,11 +31,6 @@ entryPoints:
     address: ':8080'
 
 providers:
-  docker:
-    # Never the raw socket: a read-only socket proxy (see compose.yaml).
-    endpoint: 'tcp://socket-proxy:2375'
-    exposedByDefault: false
-    network: area_edge
   file:
     directory: /etc/traefik/dynamic
     watch: false

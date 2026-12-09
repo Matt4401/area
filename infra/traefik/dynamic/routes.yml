@@ -1,0 +1,17 @@
+# Public routes (ADR-0016). The file provider replaces Docker labels: one router
+# and one service per public upstream, reached by its Compose service name.
+http:
+  routers:
+    web:
+      rule: 'PathPrefix(`/`)'
+      # Lowest priority: /api, /about.json and webhook routes win over the SPA.
+      priority: 1
+      entryPoints: [web, websecure]
+      middlewares: [security-headers@file, edge-rate-limit@file]
+      service: web
+
+  services:
+    web:
+      loadBalancer:
+        servers:
+          - url: 'http://web:8080'
