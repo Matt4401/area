@@ -78,14 +78,14 @@ check "Traefik ping answers on the internal port" grep -q OK <<<"$(body "$intern
 check "dashboard port is bound to loopback only" \
   grep -q '^127.0.0.1:' <<<"$(docker compose port traefik 8080)"
 check "public /dashboard/ is the SPA, not Traefik" grep -q 'id="app"' <<<"$(body "$http/dashboard/")"
-for svc in web socket-proxy postgres; do
+for svc in web postgres; do
   check "$svc publishes no host port" bash -c '! grep -q -- "->" <<<"$1"' _ \
     "$(docker compose ps "$svc" --format '{{.Ports}}')"
 done
 check "Traefik has no Docker socket" \
   bash -c '! docker compose exec -T traefik test -e /var/run/docker.sock'
-check "socket proxy refuses POST" \
-  bash -c '! docker compose exec -T traefik wget -qO- --post-data= http://socket-proxy:2375/containers/create'
+check "no service mounts a host path or the Docker socket" \
+  bash -c '! docker compose config | grep -q "type: bind"'
 
 echo "Database"
 psql_as() { # psql_as <role> <password> <db>: connects over TCP from inside the postgres container
