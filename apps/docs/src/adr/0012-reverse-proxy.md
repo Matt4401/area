@@ -3,10 +3,12 @@ status: proposed
 date: 2026-12-03
 decision-makers: AREA team (4 members)
 supersedes: —
-superseded-by: —
+superseded-by: ADR-0016 (routing on Compose, socket proxy)
 ---
 
 # ADR-0012: Reverse proxy
+
+> **Partially superseded by [ADR-0016](0016-compose-routing-without-the-docker-socket.md):** on Compose, routes come from Traefik's file provider and there is no Docker socket or socket proxy. The Docker provider, socket proxy and "Socket" confirmation below describe the previous design.
 
 > **Decision:** **Traefik v3** is the single public entry point. It routes by path to the web client, `core` and (later) connectors, using **Docker labels** on Compose and the **Kubernetes Gateway API** on the cluster.
 > **Why:** it is the only candidate with one routing model, maintained by one project, on both Docker Compose and Kubernetes, and each service declares its own routes, so adding a connector touches only that connector.
