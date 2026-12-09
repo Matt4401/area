@@ -2,7 +2,7 @@
 
 This guide gets you from a fresh clone to a merged pull request. Team rules (commits, branches, PRs, board) live on the documentation site under [Project management](apps/docs/src/project-management/index.md); this page links to them rather than repeating them.
 
-> The guide for adding a Service, an Action, a REAction or a workflow node is not written yet; it will be a section of this file.
+> Adding a Service starts with [Connectors](#connectors): `pnpm new-connector <name>`. The guide for Actions, REActions and workflow nodes comes with their interfaces (#36, #37).
 
 ## 1. Prerequisites
 
@@ -126,6 +126,9 @@ pnpm docs:dev       # run the documentation site locally
 pnpm docs:new-adr   # create a new ADR from the template
 pnpm db:generate    # write a SQL migration for each changed Drizzle schema
 pnpm db:check       # fail if a schema changed without a committed migration
+pnpm new-connector <name>     # create apps/connector-<name>, see Connectors below
+pnpm remove-connector <name>  # delete it, its compose include and its env block
+pnpm test:scaffold  # slow end-to-end check of the connector template
 ```
 
 To add a table, a migration or a database, follow [packages/db/README.md](packages/db/README.md#add-a-table-and-a-migration).
@@ -148,6 +151,65 @@ To add a table, a migration or a database, follow [packages/db/README.md](packag
 - Every broker message has `schemaVersion: z.literal(n)`. Breaking change: add a new schema with `n + 1` and keep the old one until no producer sends it. Additive optional field: no bump.
 - Contracts must not import from any database schema.
 - Consumers add `"@area/contracts": "workspace:*"`. Types resolve from `src`, so `pnpm typecheck` catches a changed field in every consumer; run `pnpm --filter @area/contracts build` before running a consumer at runtime (`pnpm -r build` does it).
+
+### Connectors
+
+A connector (one per Service) is a service of its own (ADR-0001, ADR-0006), generated from [`apps/connector-template`](apps/connector-template/). Shared logic lives in [`@area/connector-kit`](packages/connector-kit/): `bootstrapConnector` (Nest on Fastify, validated config, its `DbModule`, `GET /health`, manifest validated at boot) and `migrateConnector`. A connector holds only what is specific to it.
+
+```sh
+pnpm new-connector github
+```
+
+This command:
+
+1. Checks the name: kebab-case (`a-z`, `0-9`, single dashes). `template`, `kit`, `core` and existing connectors are refused.
+2. Copies the template to `apps/connector-github` as `@area/connector-github`, renaming `connector-template`, `connector_template` and `CONNECTOR_TEMPLATE`.
+3. Adds `apps/connector-github/compose.yaml` to the `include:` list of the root `compose.yaml`.
+4. Adds the passwords of its database (`CONNECTOR_GITHUB_DB_OWNER_PASSWORD`, `CONNECTOR_GITHUB_DB_RUNTIME_PASSWORD`, dev values) to `.env.example`, and to your `.env` if you have one.
+5. Runs `pnpm install` to link the new package.
+
+If any step fails, nothing is left behind: the new folder, `compose.yaml`, `.env.example`, `.env` and `pnpm-lock.yaml` are restored. The generated connector builds, tests and boots with no edit (the pool connects on the first query, so `/health` needs no database):
+
+```sh
+pnpm --filter "@area/connector-github..." build
+pnpm --filter @area/connector-github test
+CONNECTOR_GITHUB_DATABASE_URL=postgres://connector_github_runtime:dev-connector-github-runtime@localhost:5432/connector_github \
+  pnpm --filter @area/connector-github start    # GET http://localhost:3000/health
+```
+
+In Compose, its `compose.yaml` runs three services, each waiting for the previous one:
+
+| Service                          | What it does                                                                                       |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `connector-github-db-bootstrap`  | Creates `connector_github` and its `_owner` and `_runtime` roles with `infra/postgres/bootstrap.sh`, then exits. |
+| `connector-github-migrate`       | Applies its committed migrations with the owner role (`node dist/migrate.js`), then exits.         |
+| `connector-github`               | The app, with the runtime role only.                                                               |
+
+Then edit, in the new folder only:
+
+| File                 | What to do                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `src/manifest.ts`    | Declare the Actions and REActions (typed `ConnectorManifest`, validated at boot).           |
+| `src/env.ts`         | Add the connector's variables to `connectorBaseEnv` with `.extend()`.                       |
+| `src/db/schema.ts`   | Declare its tables, then `pnpm db:generate -- --name <change>` ([packages/db](packages/db/README.md#add-a-table-and-a-migration)). Inject the database with `@InjectDb(db.name)`. |
+| `src/connector.ts`   | Add the connector's Nest modules to `imports`.                                              |
+| `README.md`          | List the variables you added.                                                               |
+| `examples/`          | Sketches of an Action and a REAction. Delete them once they are implemented (#36, #37).     |
+
+Commit the new folder, `compose.yaml`, `.env.example` and `pnpm-lock.yaml` together. Not covered yet: the broker (#26) and publishing the manifest to the catalogue (#29).
+
+`pnpm remove-connector github` deletes `apps/connector-github`, its `include:` line, its block in `.env.example` and `.env`, then runs `pnpm install`. The rest of the workspace still builds. Its database is left in PostgreSQL, never dropped.
+
+To change the template, edit [`apps/connector-template`](apps/connector-template/) like any app: it builds, lints and tests with the workspace, but it is never deployed. Logic every connector shares goes in `connector-kit` instead, so existing connectors get it too. Then run `pnpm test:scaffold`, which checks, in order:
+
+1. Invalid names are refused and nothing is written.
+2. `demo` is scaffolded with no template name left, its passwords are in `.env.example` and `docker compose config` accepts it (when Docker is installed).
+3. `demo` builds, lints, typechecks and tests.
+4. `demo` boots and `GET /health` returns `200`; its migrate entrypoint refuses to run without its owner URL.
+5. `demo` is removed, and `compose.yaml` and `.env.example` are back to what they were.
+6. The workspace still builds and typechecks.
+
+The CI pipeline runs this command (#63).
 
 ## 6. Workflow
 

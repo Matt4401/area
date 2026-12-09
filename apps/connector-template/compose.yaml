@@ -1,0 +1,67 @@
+# connector-template services. Pulled into the root compose.yaml by its
+# `include:` list, which `pnpm new-connector` and `pnpm remove-connector` manage.
+# Paths are relative to this folder; ${VARS} come from the root .env.
+#
+#   connector-template-db-bootstrap  creates its database and roles, then exits
+#   connector-template-migrate       applies its migrations (owner role), then exits
+#   connector-template               the app (runtime role)
+
+x-connector-template-build: &build
+  context: ../..
+  dockerfile: apps/connector-template/Dockerfile
+
+x-connector-template-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+services:
+  # Same image as the root db-bootstrap (script baked in, no host mount:
+  # ADR-0016), for this database only (ADR-0004: one database, an owner and a
+  # runtime role per service).
+  connector-template-db-bootstrap:
+    <<: *hardening
+    build: ../../infra/postgres
+    image: area/db-bootstrap:local
+    user: '70:70'
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ['sh', '/bootstrap/bootstrap.sh']
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
+      AREA_DATABASES: connector_template
+      CONNECTOR_TEMPLATE_DB_OWNER_PASSWORD: ${CONNECTOR_TEMPLATE_DB_OWNER_PASSWORD:?see .env.example}
+      CONNECTOR_TEMPLATE_DB_RUNTIME_PASSWORD: ${CONNECTOR_TEMPLATE_DB_RUNTIME_PASSWORD:?see .env.example}
+    networks: [data]
+
+  connector-template-migrate:
+    <<: *hardening
+    build: *build
+    image: area/connector-template:local
+    restart: 'no'
+    command: ['node', 'dist/migrate.js']
+    depends_on:
+      connector-template-db-bootstrap:
+        condition: service_completed_successfully
+    environment:
+      CONNECTOR_TEMPLATE_MIGRATION_DATABASE_URL: postgres://connector_template_owner:${CONNECTOR_TEMPLATE_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/connector_template
+    networks: [data]
+
+  connector-template:
+    <<: *hardening
+    build: *build
+    image: area/connector-template:local
+    restart: unless-stopped
+    depends_on:
+      connector-template-migrate:
+        condition: service_completed_successfully
+    tmpfs:
+      - /tmp
+    environment:
+      LOG_LEVEL: ${CONNECTOR_TEMPLATE_LOG_LEVEL:-log}
+      CONNECTOR_TEMPLATE_DATABASE_URL: postgres://connector_template_runtime:${CONNECTOR_TEMPLATE_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/connector_template
+    networks: [data]

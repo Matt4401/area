@@ -87,6 +87,6 @@ body:
       placeholder: |
         - [ ] Tests added
         - [ ] OpenAPI / about.json updated
-        - [ ] Docs updated (README, HOWTOCONTRIBUTE, ADR)
+        - [ ] Docs updated (README, CONTRIBUTING, ADR)
         - [ ] Translations (both languages)
         - [ ] Accessibility (WCAG AA) checked

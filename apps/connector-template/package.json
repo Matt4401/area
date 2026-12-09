@@ -1,0 +1,28 @@
+{
+  "name": "@area/connector-template",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "migrate": "node dist/migrate.js",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@area/connector-kit": "workspace:*",
+    "@area/contracts": "workspace:*",
+    "@area/db": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@area/config": "workspace:*",
+    "@area/eslint-config": "workspace:*",
+    "@area/tsconfig": "workspace:*",
+    "@area/vitest-config": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}
