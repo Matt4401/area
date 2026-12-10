@@ -1,0 +1,78 @@
+name: CI
+
+# Checks every workspace package on each pull request and on main.
+# Only the `ci` gate job is required by the ruleset: a new job only needs to be added to its `needs:`.
+# Jobs, local equivalents and how to add a job: apps/docs/src/project-management/ci.md
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Each commit on main keeps its own result; only outdated PR runs are cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  format:
+    name: format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: $/.github/actions/setup
+      - run: pnpm format:check
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: $/.github/actions/setup
+      # --no-bail: report every failing package, not only the first one.
+      - run: pnpm -r --no-bail lint
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: $/.github/actions/setup
+      # Dependents resolve some workspace packages through dist/ (e.g. @area/config).
+      - name: Build workspace packages
+        run: pnpm --filter "./packages/**" build
+      - run: pnpm -r --no-bail typecheck
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: $/.github/actions/setup
+      # Dependents resolve some workspace packages through dist/ (e.g. @area/contracts).
+      - name: Build workspace packages
+        run: pnpm --filter "./packages/**" build
+      - run: pnpm -r --no-bail test
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: $/.github/actions/setup
+      - run: pnpm build
+
+  ci:
+    name: ci
+    if: always()
+    needs: [format, lint, typecheck, test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A skipped job counts as passed; a failed or cancelled one fails the gate.
+      - name: Fail if a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

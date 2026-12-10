@@ -39,6 +39,7 @@ export default withMermaid(
             { text: 'Commits', link: '/project-management/commits' },
             { text: 'Pull requests', link: '/project-management/pull-requests' },
             { text: 'Repository rules', link: '/project-management/repository-rules' },
+            { text: 'Continuous integration', link: '/project-management/ci' },
             { text: 'Rituals', link: '/project-management/rituals' },
           ],
         },

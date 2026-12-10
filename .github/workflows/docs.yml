@@ -1,13 +1,8 @@
 name: Docs
 
+# Deploys the docs site from main. Pull requests build the docs in ci.yml (`build` job, dead links fail it).
+
 on:
-  pull_request:
-    paths:
-      - "apps/docs/**"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - ".github/workflows/docs.yml"
   push:
     branches: [main]
     paths:
@@ -29,16 +24,9 @@ jobs:
     name: Build (dead links fail the build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: $/.github/actions/setup
       - run: pnpm docs:build
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'push'
         with:
           path: apps/docs/.vitepress/dist
 
