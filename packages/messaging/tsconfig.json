@@ -1,0 +1,5 @@
+{
+  "extends": "@area/tsconfig/library.json",
+  "compilerOptions": { "experimentalDecorators": true, "emitDecoratorMetadata": true },
+  "include": ["src", "test"]
+}
