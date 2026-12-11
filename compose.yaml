@@ -131,13 +131,66 @@ services:
       AREA_DATABASES: identity credentials workflow scheduler engine run_records
     networks: [data]
 
+  # Message broker between core and connectors (ADR-0008). Never published on
+  # the host: see compose.dev.yaml for local access. The administrator is used
+  # only by broker-bootstrap; RABBITMQ_DEFAULT_USER replaces `guest`, which is
+  # never created. Both apply on the first start of an empty volume only.
+  rabbitmq:
+    <<: *hardening
+    image: rabbitmq:4.4.1-management-alpine
+    user: '100:101' # rabbitmq user of the alpine image
+    # The node name (rabbit@<hostname>) keys its data directory: keep it fixed.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: area-admin
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_ADMIN_PASSWORD:?see .env.example}
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    tmpfs:
+      - /tmp:uid=100,gid=101
+    networks: [data]
+    healthcheck:
+      # AMQP and management listeners both accept connections.
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  # One-shot: creates or updates the vhost, core's broker user, its queues with
+  # their retry queues and dead-letter queue, then exits 0
+  # (infra/rabbitmq/bootstrap.sh). Each connector provisions its own user and
+  # queue from its compose.yaml.
+  broker-bootstrap:
+    <<: *hardening
+    build: infra/rabbitmq
+    image: area/broker-bootstrap:local
+    restart: 'no'
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    tmpfs:
+      - /tmp
+    environment:
+      RABBITMQ_ADMIN_PASSWORD: ${RABBITMQ_ADMIN_PASSWORD:?see .env.example}
+      BROKER_RETRY_DELAYS_MS: ${BROKER_RETRY_DELAYS_MS:-1000 5000 25000}
+      BROKER_DLQ_MAX_LENGTH: ${BROKER_DLQ_MAX_LENGTH:-10000}
+      BROKER_DLQ_TTL_MS: ${BROKER_DLQ_TTL_MS:-604800000}
+      AREA_BROKER_USERS: core
+      CORE_BROKER_PASSWORD: ${CORE_BROKER_PASSWORD:?see .env.example}
+      # One queue per consuming module (ADR-0008), so a module leaves core
+      # with its queue.
+      CORE_BROKER_QUEUES: core.catalog core.engine core.credentials
+    networks: [data]
+
 volumes:
   pgdata:
+  rabbitmqdata:
 
 networks:
   edge:
     name: area_edge
-  # Services <-> PostgreSQL only, no outside access.
+  # Services <-> PostgreSQL and RabbitMQ only, no outside access.
   data:
     name: area_data
     internal: true
