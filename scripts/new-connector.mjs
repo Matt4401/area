@@ -34,6 +34,7 @@ const replacements = [
   ['connector-template', `connector-${name}`],
   ['connector_template', `connector_${snake}`],
   ['CONNECTOR_TEMPLATE', `CONNECTOR_${snake.toUpperCase()}`],
+  ['connector.template', `connector.${name}`], // its broker queue
   ["name: 'template'", `name: '${name}'`],
 ];
 const SKIP = new Set(['node_modules', 'dist', 'coverage', '.turbo']);
@@ -79,6 +80,6 @@ try {
 
 console.log(`
 Created apps/connector-${name} (@area/connector-${name}), included in compose.yaml.
-Its database passwords were added to .env.example${saved.has(envFile) ? ' and .env' : ''}.
+Its database and broker passwords were added to .env.example${saved.has(envFile) ? ' and .env' : ''}.
 Next: fill src/manifest.ts, src/env.ts and src/db/schema.ts, then
   pnpm --filter @area/connector-${name} test`);

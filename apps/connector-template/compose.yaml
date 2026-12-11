@@ -2,9 +2,10 @@
 # `include:` list, which `pnpm new-connector` and `pnpm remove-connector` manage.
 # Paths are relative to this folder; ${VARS} come from the root .env.
 #
-#   connector-template-db-bootstrap  creates its database and roles, then exits
-#   connector-template-migrate       applies its migrations (owner role), then exits
-#   connector-template               the app (runtime role)
+#   connector-template-db-bootstrap      creates its database and roles, then exits
+#   connector-template-broker-bootstrap  creates its broker user and queues, then exits
+#   connector-template-migrate           applies its migrations (owner role), then exits
+#   connector-template                   the app (runtime role)
 
 x-connector-template-build: &build
   context: ../..
@@ -36,6 +37,28 @@ services:
       AREA_DATABASES: connector_template
       CONNECTOR_TEMPLATE_DB_OWNER_PASSWORD: ${CONNECTOR_TEMPLATE_DB_OWNER_PASSWORD:?see .env.example}
       CONNECTOR_TEMPLATE_DB_RUNTIME_PASSWORD: ${CONNECTOR_TEMPLATE_DB_RUNTIME_PASSWORD:?see .env.example}
+    networks: [data]
+
+  # Same image as the root broker-bootstrap (ADR-0008): this connector's broker
+  # user, its work queue connector.template, retry queues and dead-letter queue.
+  connector-template-broker-bootstrap:
+    <<: *hardening
+    build: ../../infra/rabbitmq
+    image: area/broker-bootstrap:local
+    restart: 'no'
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    tmpfs:
+      - /tmp
+    environment:
+      RABBITMQ_ADMIN_PASSWORD: ${RABBITMQ_ADMIN_PASSWORD:?see .env.example}
+      BROKER_RETRY_DELAYS_MS: ${BROKER_RETRY_DELAYS_MS:-1000 5000 25000}
+      BROKER_DLQ_MAX_LENGTH: ${BROKER_DLQ_MAX_LENGTH:-10000}
+      BROKER_DLQ_TTL_MS: ${BROKER_DLQ_TTL_MS:-604800000}
+      AREA_BROKER_USERS: connector-template
+      CONNECTOR_TEMPLATE_BROKER_PASSWORD: ${CONNECTOR_TEMPLATE_BROKER_PASSWORD:?see .env.example}
+      CONNECTOR_TEMPLATE_BROKER_QUEUES: connector.template
     networks: [data]
 
   connector-template-migrate:

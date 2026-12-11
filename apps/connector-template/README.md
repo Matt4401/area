@@ -19,7 +19,7 @@ what is specific to this connector. See [Connectors](../../CONTRIBUTING.md#conne
 | `src/migrate.ts`          | Migrate entrypoint (`node dist/migrate.js`), owner role.            |
 | `examples/`               | Commented sketches of an Action and a REAction (#36, #37).          |
 | `Dockerfile`              | One image for the app and its migrate job.                          |
-| `compose.yaml`            | Its db-bootstrap, migrate and app services, included by the root.   |
+| `compose.yaml`            | Its db-bootstrap, broker-bootstrap, migrate and app services.       |
 
 ## Environment
 

@@ -69,7 +69,7 @@ export function includes(text) {
   return out;
 }
 
-// Each connector's database passwords in .env.example (and the local .env):
+// Each connector's database and broker passwords in .env.example (and the local .env):
 // one delimited block per connector, after this marker line.
 const ENV_MARKER = '# by `pnpm new-connector` and `pnpm remove-connector`.';
 const envBlockStart = (name) => `# >>> connector-${name}`;
@@ -82,6 +82,7 @@ export function envBlock(name) {
     envBlockStart(name),
     `${prefix}_DB_OWNER_PASSWORD=dev-connector-${name}-owner`,
     `${prefix}_DB_RUNTIME_PASSWORD=dev-connector-${name}-runtime`,
+    `${prefix}_BROKER_PASSWORD=dev-connector-${name}-broker`,
     envBlockEnd(name),
   ];
 }

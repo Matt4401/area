@@ -163,9 +163,9 @@ pnpm new-connector github
 This command:
 
 1. Checks the name: kebab-case (`a-z`, `0-9`, single dashes). `template`, `kit`, `core` and existing connectors are refused.
-2. Copies the template to `apps/connector-github` as `@area/connector-github`, renaming `connector-template`, `connector_template` and `CONNECTOR_TEMPLATE`.
+2. Copies the template to `apps/connector-github` as `@area/connector-github`, renaming `connector-template`, `connector_template`, `CONNECTOR_TEMPLATE` and its queue `connector.template`.
 3. Adds `apps/connector-github/compose.yaml` to the `include:` list of the root `compose.yaml`.
-4. Adds the passwords of its database (`CONNECTOR_GITHUB_DB_OWNER_PASSWORD`, `CONNECTOR_GITHUB_DB_RUNTIME_PASSWORD`, dev values) to `.env.example`, and to your `.env` if you have one.
+4. Adds the passwords of its database and broker user (`CONNECTOR_GITHUB_DB_OWNER_PASSWORD`, `CONNECTOR_GITHUB_DB_RUNTIME_PASSWORD`, `CONNECTOR_GITHUB_BROKER_PASSWORD`, dev values) to `.env.example`, and to your `.env` if you have one.
 5. Runs `pnpm install` to link the new package.
 
 If any step fails, nothing is left behind: the new folder, `compose.yaml`, `.env.example`, `.env` and `pnpm-lock.yaml` are restored. The generated connector builds, tests and boots with no edit (the pool connects on the first query, so `/health` needs no database):
@@ -177,11 +177,12 @@ CONNECTOR_GITHUB_DATABASE_URL=postgres://connector_github_runtime:dev-connector-
   pnpm --filter @area/connector-github start    # GET http://localhost:3000/health
 ```
 
-In Compose, its `compose.yaml` runs three services, each waiting for the previous one:
+In Compose, its `compose.yaml` runs four services; the app waits for the others:
 
 | Service                          | What it does                                                                                       |
 | -------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `connector-github-db-bootstrap`  | Creates `connector_github` and its `_owner` and `_runtime` roles with `infra/postgres/bootstrap.sh`, then exits. |
+| `connector-github-broker-bootstrap` | Creates its broker user `connector-github` and its queue `connector.github`, with retry queues and a dead-letter queue, with `infra/rabbitmq/bootstrap.sh` ([ADR-0008](apps/docs/src/adr/0008-message-broker.md)), then exits. |
 | `connector-github-migrate`       | Applies its committed migrations with the owner role (`node dist/migrate.js`), then exits.         |
 | `connector-github`               | The app, with the runtime role only.                                                               |
 
@@ -198,7 +199,7 @@ Then edit, in the new folder only:
 
 Commit the new folder, `compose.yaml`, `.env.example` and `pnpm-lock.yaml` together. Not covered yet: the broker (#26) and publishing the manifest to the catalogue (#29).
 
-`pnpm remove-connector github` deletes `apps/connector-github`, its `include:` line, its block in `.env.example` and `.env`, then runs `pnpm install`. The rest of the workspace still builds. Its database is left in PostgreSQL, never dropped.
+`pnpm remove-connector github` deletes `apps/connector-github`, its `include:` line, its block in `.env.example` and `.env`, then runs `pnpm install`. The rest of the workspace still builds. Its database is left in PostgreSQL and its broker user and queues in RabbitMQ, never dropped.
 
 To change the template, edit [`apps/connector-template`](apps/connector-template/) like any app: it builds, lints and tests with the workspace, but it is never deployed. Logic every connector shares goes in `connector-kit` instead, so existing connectors get it too. Then run `pnpm test:scaffold`, which checks, in order:
 
