@@ -12,6 +12,7 @@
 | `test` | Vitest in every package, after building `packages/*` | `pnpm --filter "./packages/**" build && pnpm -r --no-bail test` |
 | `build` | Build of every package and app, docs included (dead links fail it) | `pnpm build` |
 | `smoke` | Builds and starts the Docker Compose stack from `.env.example`, then checks routing, headers, isolation and `GET /api/ping` through Traefik. On failure, prints `docker compose ps` and the logs | `cp .env.example .env && pnpm compose:smoke` |
+| `android` | Android Lint, unit tests and debug APK of `apps/mobile` (outside the pnpm workspace, so no Node); uploads `app-debug.apk` as the `app-debug` artifact | `cd apps/mobile && ./gradlew lint testDebugUnitTest assembleDebug` |
 | `ci` | Gate: fails if any job above failed or was cancelled | none |
 | `Conventional Commits` | Commit messages of the PR ([`commitlint.yml`](https://github.com/Matt4401/area/blob/main/.github/workflows/commitlint.yml), see [commits](commits)) | `pnpm exec commitlint --from origin/main` |
 

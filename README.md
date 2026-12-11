@@ -65,6 +65,10 @@ pnpm web:preview                         # serve the built bundle locally to che
 
 The language follows the browser on the first visit (French if the browser is in French, English otherwise), and the switcher's choice is remembered in `localStorage`. Light and dark themes follow the system setting. Component tests use Vitest, jsdom and Testing Library, and `eslint-plugin-vuejs-accessibility` runs as part of `pnpm lint`.
 
+## Android client
+
+[apps/mobile/](apps/mobile/) is outside the pnpm workspace; the `android` CI job builds it. To get the APK of a pull request or of `main`, open its CI run on GitHub, download the `app-debug` artifact (kept 14 days), unzip it and install with `adb install app-debug.apk`.
+
 ## Core server
 
 [apps/core/](apps/core/) is one NestJS service made of seven modules (ADR-0006), each extractable into its own service later. All HTTP routes are served under the `/api` prefix, which Traefik forwards untouched.
