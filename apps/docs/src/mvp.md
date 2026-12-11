@@ -44,13 +44,13 @@ flowchart LR
 | Flow           | From → to                   | Pattern                | Content                                     |
 | -------------- | --------------------------- | ---------------------- | ------------------------------------------- |
 | Manifest       | connector → `catalog`       | Event, at startup      | Versioned list of Actions and REActions     |
-| Poll tick      | `scheduler` → connector     | Command                | Trigger id, user id, cursor                 |
+| Poll tick      | `scheduler` → connector     | Command                | Trigger id, user id, Action, parameters (the cursor stays in the connector) |
 | Event detected | connector → `engine`        | Event                  | Trigger id, event key, published keys       |
-| Reaction job   | `engine` → connector        | Command, acked         | Run id, node id, resolved parameters        |
-| Job result     | connector → `engine`        | Event                  | Run id, node id, status, published keys     |
+| Reaction job   | `engine` → connector        | Command, acked         | Run id, node id, user id, REAction, resolved parameters |
+| Job result     | connector → `engine`        | Event                  | Run id, node id, status, published keys or error code |
 | Token request  | connector → `credentials`   | RPC (request / reply)  | User id, service → short-lived access token |
 
-Each consuming module has its own queue (`core.catalog`, `core.engine`, `core.credentials`, `connector.<name>`), with retry queues and a bounded dead-letter queue. Messages are versioned envelopes validated against `contracts`; they carry the data their consumer needs. Access tokens are **never** put in a persisted message or a dead-letter queue: connectors ask for them at the moment they act. Topology, provisioning and rules: [ADR-0008](adr/0008-message-broker.md).
+Each consuming module has its own queue (`core.catalog`, `core.engine`, `core.credentials`, `connector.<name>`), with retry queues and a bounded dead-letter queue. Messages are versioned envelopes validated against `contracts`; they carry the data their consumer needs. Access tokens are **never** put in a persisted message or a dead-letter queue: connectors ask for them at the moment they act. Topology, provisioning and rules: [ADR-0008](adr/0008-message-broker.md). Schemas, one per pattern (`poll.tick.v1`, …): [`packages/contracts/src/messages`](https://github.com/Matt4401/area/tree/main/packages/contracts/src/messages).
 
 Messages that follow a database change (event detected, job result, reaction job) are written to an **outbox table in the same transaction** as the change, then published by a relay that reads the outbox with `FOR UPDATE SKIP LOCKED` ([ADR-0005](adr/0005-orm.md)). A crash between the commit and the publish loses nothing, and consumers skip a message they already processed (inbox).
 
