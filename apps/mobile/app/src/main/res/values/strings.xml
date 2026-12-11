@@ -1,3 +1,70 @@
 <resources>
-    <string name="app_name">AREA</string>
+    <string name="app_name" translatable="false">AREA</string>
+
+    <string name="lang_group">Language</string>
+    <string name="lang_en_name" translatable="false">English</string>
+    <string name="lang_fr_name" translatable="false">Français</string>
+    <string name="lang_en_short" translatable="false">EN</string>
+    <string name="lang_fr_short" translatable="false">FR</string>
+
+    <string name="setup_title_empty">Where is your AREA server?</string>
+    <string name="setup_title_checking">Checking your server</string>
+    <string name="setup_title_unreachable">Server not reachable</string>
+    <string name="setup_title_not_area">Not an AREA server</string>
+    <string name="setup_title_connected">You’re connected</string>
+    <string name="setup_intro">Paste the address your company gave you.</string>
+    <string name="setup_label">Server address</string>
+    <string name="setup_example">Example: https://area.company.com</string>
+    <string name="setup_placeholder" translatable="false">https://area.example.com</string>
+    <string name="setup_locked">Address locked while checking</string>
+    <string name="setup_submit">Check and save</string>
+    <string name="setup_retry">Try again</string>
+    <string name="setup_help_link">Where do I find it?</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="step_reaching">Reaching %1$s</string>
+    <string name="step_confirming">Confirming it is an AREA server</string>
+    <string name="step_saving">Saving the address</string>
+    <string name="step_done">Done</string>
+    <string name="step_active">In progress</string>
+    <string name="step_pending">Waiting</string>
+    <string name="check_progress">Checking server, %1$d percent</string>
+
+    <string name="error_invalid">This isn\'t a valid address. Try something like https://area.example.com.</string>
+    <string name="error_insecure">Only secure addresses are supported. Use one that starts with https://</string>
+    <string name="error_unreachable">This address did not answer as an AREA server.</string>
+    <string name="error_not_area">This address answered, but not as an AREA server.</string>
+    <string name="error_card">Nothing was saved. Check the domain, the port, http or https, and your company VPN.</string>
+
+    <string name="connected_card">Server found</string>
+    <string name="connected_label">SERVER FOUND</string>
+    <string name="connected_version">AREA v%1$s</string>
+    <string name="connected_note">The address is saved on this phone. You can change it later in Settings.</string>
+    <string name="connected_continue">Continue to sign in</string>
+    <string name="connected_other">Use another address</string>
+
+    <string name="settings_eyebrow">SERVER</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_connected">Connected</string>
+    <string name="settings_connected_version">Connected, v%1$s</string>
+    <string name="settings_checked">Checked %1$s</string>
+    <string name="settings_checked_now">Checked just now</string>
+    <string name="settings_change_title">Change server</string>
+    <string name="settings_new_label">New server address</string>
+    <string name="settings_hint">We check it before saving.</string>
+    <string name="settings_warning">Saving a new address signs you out. Your workflows keep running on the server.</string>
+
+    <string name="switch_title">Switch server and sign out?</string>
+    <string name="switch_body">You will be signed out of %1$s and asked to sign in on %2$s. Nothing is deleted on either server.</string>
+    <string name="switch_confirm">Switch and sign out</string>
+
+    <string name="help_title">Where do I find it?</string>
+    <string name="help_body">Ask your administrator for the address of your AREA server. It is the one you type in a browser to open AREA, for example https://area.company.com.</string>
+    <string name="help_close">Got it</string>
+
+    <string name="login_title">Log in</string>
+    <string name="login_server">Server</string>
+    <string name="login_change">Change</string>
+    <string name="login_change_description">Change server</string>
+    <string name="login_unavailable">Signing in is not available yet.</string>
 </resources>
