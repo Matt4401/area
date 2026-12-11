@@ -7,3 +7,6 @@ export * from './messaging.module.ts';
 export * from './options.ts';
 export * from './queues.ts';
 export * from './server.ts';
+export * from './outbox.module.ts';
+export * from './outbox.ts';
+export * from './tables.ts';

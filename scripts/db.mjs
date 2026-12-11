@@ -44,6 +44,14 @@ const kit = (dir, args) => {
   }
 };
 
+// Schemas re-export the outbox tables from @area/messaging (ADR-0008), which
+// drizzle-kit loads from its dist like any runtime import: build it first.
+const build = spawnSync('pnpm', ['--filter', '@area/messaging', 'build'], { stdio: 'inherit' });
+if (build.status !== 0) {
+  console.error('db: building @area/messaging failed');
+  process.exit(build.status ?? 1);
+}
+
 for (const config of configs) {
   const dir = dirname(config);
   console.log(`\ndb: ${dir}`);
