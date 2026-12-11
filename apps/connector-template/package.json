@@ -15,6 +15,9 @@
     "@area/connector-kit": "workspace:*",
     "@area/contracts": "workspace:*",
     "@area/db": "workspace:*",
+    "@area/messaging": "workspace:*",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/microservices": "^12.6.3",
     "drizzle-orm": "catalog:",
     "zod": "^4.6.7"
   },
