@@ -154,7 +154,7 @@ To add a table, a migration or a database, follow [packages/db/README.md](packag
 
 ### Connectors
 
-A connector (one per Service) is a service of its own (ADR-0001, ADR-0006), generated from [`apps/connector-template`](apps/connector-template/). Shared logic lives in [`@area/connector-kit`](packages/connector-kit/): `bootstrapConnector` (Nest on Fastify, validated config, its `DbModule`, `GET /health`, manifest validated at boot) and `migrateConnector`. A connector holds only what is specific to it.
+A connector (one per Service) is a service of its own (ADR-0001, ADR-0006), generated from [`apps/connector-template`](apps/connector-template/). Shared logic lives in [`@area/connector-kit`](packages/connector-kit/): `bootstrapConnector` (Nest on Fastify, validated config, its `DbModule`, its broker client and outbox relay, `GET /health`, manifest validated at boot then published to `core.catalog`, consumer of its queue `connector.<name>`), `TokenClient` and `migrateConnector`. A connector holds only what is specific to it.
 
 ```sh
 pnpm new-connector github
@@ -168,12 +168,13 @@ This command:
 4. Adds the passwords of its database and broker user (`CONNECTOR_GITHUB_DB_OWNER_PASSWORD`, `CONNECTOR_GITHUB_DB_RUNTIME_PASSWORD`, `CONNECTOR_GITHUB_BROKER_PASSWORD`, dev values) to `.env.example`, and to your `.env` if you have one.
 5. Runs `pnpm install` to link the new package.
 
-If any step fails, nothing is left behind: the new folder, `compose.yaml`, `.env.example`, `.env` and `pnpm-lock.yaml` are restored. The generated connector builds, tests and boots with no edit (the pool connects on the first query, so `/health` needs no database):
+If any step fails, nothing is left behind: the new folder, `compose.yaml`, `.env.example`, `.env` and `pnpm-lock.yaml` are restored. The generated connector builds, tests and boots with no edit. The pool and the broker client connect in the background, so it starts without PostgreSQL or RabbitMQ; `/health` then answers `503 {"status":"degraded"}` until the broker is reachable:
 
 ```sh
 pnpm --filter "@area/connector-github..." build
 pnpm --filter @area/connector-github test
 CONNECTOR_GITHUB_DATABASE_URL=postgres://connector_github_runtime:dev-connector-github-runtime@localhost:5432/connector_github \
+CONNECTOR_GITHUB_BROKER_URL=amqp://connector-github:dev-connector-github-broker@localhost:5672/area \
   pnpm --filter @area/connector-github start    # GET http://localhost:3000/health
 ```
 
@@ -194,10 +195,19 @@ Then edit, in the new folder only:
 | `src/env.ts`         | Add the connector's variables to `connectorBaseEnv` with `.extend()`.                       |
 | `src/db/schema.ts`   | Declare its tables, then `pnpm db:generate -- --name <change>` ([packages/db](packages/db/README.md#add-a-table-and-a-migration)). Inject the database with `@InjectDb(db.name)`. |
 | `src/connector.ts`   | Add the connector's Nest modules to `imports`.                                              |
+| `src/jobs.consumer.ts` | Handle its poll ticks and REAction jobs (see below).                                      |
 | `README.md`          | List the variables you added.                                                               |
 | `examples/`          | Sketches of an Action and a REAction. Delete them once they are implemented (#36, #37).     |
 
-Commit the new folder, `compose.yaml`, `.env.example` and `pnpm-lock.yaml` together. Not covered yet: the broker (#26) and publishing the manifest to the catalogue (#29).
+Commit the new folder, `compose.yaml`, `.env.example` and `pnpm-lock.yaml` together. Not covered yet: storing the published manifest in the catalogue (#29).
+
+#### Messages
+
+A connector talks to core through RabbitMQ only ([ADR-0008](apps/docs/src/adr/0008-message-broker.md), [`@area/messaging`](packages/messaging/README.md)); every message is a versioned envelope checked against its schema in `@area/contracts`, on send and on receipt.
+
+- **Receive**: `src/jobs.consumer.ts` handles `poll.tick.v1` and `reaction.job.v1` from `connector.<name>` with `@OnMessage(QUEUE, pattern)`. Returning acks the message. Throwing a `MessageFailure` with `retryable: true` (or any unexpected error) sends it through the retry queues, then to the dead-letter queue; `retryable: false` sends it to the dead-letter queue at once.
+- **Send**: a message that follows a database change (`event.detected.v1`, `job.result.v1` to `core.engine`) is written with `enqueue(tx, queue, message)` in the same transaction as the change, and wrap the processing in `handleOnce(tx, message, ...)` so a redelivered job runs once. The kit runs the outbox relay; the outbox and inbox tables come from the line in `src/db/schema.ts`, keep it.
+- **Tokens**: `TokenClient.forUser(userId)` asks `core.credentials` for an access token when the connector acts. Use it for the call and drop it: never store it nor put it in a message.
 
 `pnpm remove-connector github` deletes `apps/connector-github`, its `include:` line, its block in `.env.example` and `.env`, then runs `pnpm install`. The rest of the workspace still builds. Its database is left in PostgreSQL and its broker user and queues in RabbitMQ, never dropped.
 
@@ -206,7 +216,7 @@ To change the template, edit [`apps/connector-template`](apps/connector-template
 1. Invalid names are refused and nothing is written.
 2. `demo` is scaffolded with no template name left, its passwords are in `.env.example` and `docker compose config` accepts it (when Docker is installed).
 3. `demo` builds, lints, typechecks and tests.
-4. `demo` boots and `GET /health` returns `200`; its migrate entrypoint refuses to run without its owner URL.
+4. `demo` boots and `GET /health` returns `503 degraded` without a broker; its migrate entrypoint refuses to run without its owner URL.
 5. `demo` is removed, and `compose.yaml` and `.env.example` are back to what they were.
 6. The workspace still builds and typechecks.
 

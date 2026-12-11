@@ -21,7 +21,17 @@ export default mergeConfig(nodePreset, {
       '@area/config': src('config'),
       '@area/contracts': src('contracts'),
       '@area/db': src('db'),
+      // Before @area/messaging, which would otherwise match it as a prefix.
+      '@area/messaging/tables': fileURLToPath(
+        new URL('../../packages/messaging/src/tables.ts', import.meta.url),
+      ),
+      '@area/messaging': src('messaging'),
     },
   },
-  test: { env: databaseUrls, hookTimeout: 120_000, testTimeout: 30_000 },
+  test: {
+    // Unreachable too: the broker client connects in the background.
+    env: { ...databaseUrls, CORE_BROKER_URL: 'amqp://core:unused@127.0.0.1:1/area' },
+    hookTimeout: 120_000,
+    testTimeout: 30_000,
+  },
 });

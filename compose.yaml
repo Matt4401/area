@@ -72,11 +72,15 @@ services:
     depends_on:
       core-migrate:
         condition: service_completed_successfully
+      # Its queues and broker user exist before it consumes (ADR-0008).
+      broker-bootstrap:
+        condition: service_completed_successfully
     environment:
       IDENTITY_DATABASE_URL: postgres://identity_runtime:${IDENTITY_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/identity
       CREDENTIALS_DATABASE_URL: postgres://credentials_runtime:${CREDENTIALS_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/credentials
       WORKFLOW_DATABASE_URL: postgres://workflow_runtime:${WORKFLOW_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/workflow
       ENGINE_DATABASE_URL: postgres://engine_runtime:${ENGINE_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/engine
+      CORE_BROKER_URL: amqp://core:${CORE_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
     tmpfs:
       - /tmp
     networks: [edge, data]

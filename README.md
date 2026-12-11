@@ -71,13 +71,15 @@ The language follows the browser on the first visit (French if the browser is in
 
 | Module | Owns |
 |---|---|
-| `gateway` | HTTP entry of the API (today `GET /api/ping`, typed by `HealthResponse` from `@area/contracts`) |
+| `gateway` | HTTP entry of the API (today `GET /api/ping`, liveness, and `GET /api/health`, `503 degraded` while the broker is unreachable; both typed by `HealthResponse` from `@area/contracts`) |
 | `identity` | Users, local and OIDC authentication |
 | `credentials` | Delegated credentials (OAuth 2.0 tokens) |
 | `workflow` | Workflow model and save-time validation |
 | `catalog` | Services, Actions, REActions and `about.json` |
 | `scheduler` | Hooks and polling |
 | `engine` | Workflow runs |
+
+`catalog`, `engine` and `credentials` each consume their own RabbitMQ queue (`core.catalog`, `core.engine`, `core.credentials`) with [`@area/messaging`](packages/messaging/README.md) (ADR-0008). For now they only log the manifests, events and job results they receive (the engine through its inbox), and answer every token request with `not_connected`.
 
 The API description is served by core itself: <http://localhost:3000/api/openapi.json> (OpenAPI) and <http://localhost:3000/api/docs> ([Scalar](apps/docs/src/adr/0018-api-reference-ui.md) API reference, served by core, no CDN), generated from the Zod schemas of `@area/contracts` ([ADR-0017](apps/docs/src/adr/0017-openapi-generation-from-zod-contracts.md)). A test in `apps/core` fails when a real response disagrees with the spec.
 

@@ -82,9 +82,13 @@ services:
     depends_on:
       connector-template-migrate:
         condition: service_completed_successfully
+      # Its queue and broker user exist before it consumes (ADR-0008).
+      connector-template-broker-bootstrap:
+        condition: service_completed_successfully
     tmpfs:
       - /tmp
     environment:
       LOG_LEVEL: ${CONNECTOR_TEMPLATE_LOG_LEVEL:-log}
       CONNECTOR_TEMPLATE_DATABASE_URL: postgres://connector_template_runtime:${CONNECTOR_TEMPLATE_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/connector_template
+      CONNECTOR_TEMPLATE_BROKER_URL: amqp://connector-template:${CONNECTOR_TEMPLATE_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
     networks: [data]
