@@ -10,7 +10,19 @@ http:
       middlewares: [security-headers@file, edge-rate-limit@file]
       service: web
 
+    core:
+      rule: 'PathPrefix(`/api`)'
+      # Above the SPA catch-all (priority 1).
+      priority: 100
+      entryPoints: [web, websecure]
+      middlewares: [security-headers@file, edge-rate-limit@file]
+      service: core
+
   services:
+    core:
+      loadBalancer:
+        servers:
+          - url: 'http://core:3000'
     web:
       loadBalancer:
         servers:

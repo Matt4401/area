@@ -80,14 +80,6 @@ services:
     tmpfs:
       - /tmp
     networks: [edge, data]
-    labels:
-      traefik.enable: 'true'
-      traefik.http.routers.core.rule: 'PathPrefix(`/api`)'
-      # Above the SPA catch-all (priority 1).
-      traefik.http.routers.core.priority: '100'
-      traefik.http.routers.core.entrypoints: 'web,websecure'
-      traefik.http.routers.core.middlewares: 'security-headers@file,edge-rate-limit@file'
-      traefik.http.services.core.loadbalancer.server.port: '3000'
 
   # One PostgreSQL instance, one database and two roles per service (ADR-0004).
   # Never published on the host: see compose.dev.yaml for local access.
