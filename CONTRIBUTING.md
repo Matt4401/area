@@ -131,6 +131,8 @@ pnpm remove-connector <name>  # delete it, its compose include and its env block
 pnpm test:scaffold  # slow end-to-end check of the connector template
 ```
 
+After changing an endpoint or a contract schema, run `pnpm --filter @area/core test -u` and commit `apps/core/openapi.json`; CI fails if it is stale.
+
 To add a table, a migration or a database, follow [packages/db/README.md](packages/db/README.md#add-a-table-and-a-migration).
 
 `build`, `lint`, `typecheck` and `test` run with `pnpm -r`, which orders packages by their workspace dependencies. `format` runs once from the root. Shared configs are workspace packages; each package extends them and defines its own `build`, `lint`, `test` and `typecheck` scripts. Only Prettier stays at the root (`prettier.config.js`).
