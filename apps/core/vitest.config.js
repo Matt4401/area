@@ -15,6 +15,13 @@ const databaseUrls = Object.fromEntries(
   ]),
 );
 
+// Identity keys required by coreEnv. Obviously fake values; never reuse them anywhere.
+const identity = {
+  BETTER_AUTH_SECRET: 'test-only-secret-test-only-secret-0123',
+  BETTER_AUTH_URL: 'http://localhost',
+  WEB_ORIGIN: 'http://localhost',
+};
+
 export default mergeConfig(nodePreset, {
   resolve: {
     alias: {
@@ -30,7 +37,7 @@ export default mergeConfig(nodePreset, {
   },
   test: {
     // Unreachable too: the broker client connects in the background.
-    env: { ...databaseUrls, CORE_BROKER_URL: 'amqp://core:unused@127.0.0.1:1/area' },
+    env: { ...databaseUrls, CORE_BROKER_URL: 'amqp://core:unused@127.0.0.1:1/area', ...identity },
     hookTimeout: 120_000,
     testTimeout: 30_000,
   },

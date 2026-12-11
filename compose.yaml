@@ -83,6 +83,12 @@ services:
       CATALOG_DATABASE_URL: postgres://catalog_runtime:${CATALOG_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/catalog
       ENGINE_DATABASE_URL: postgres://engine_runtime:${ENGINE_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/engine
       CORE_BROKER_URL: amqp://core:${CORE_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
+      # Authentication (identity module, ADR-0021). Web and API share one origin behind Traefik.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?see .env.example}
+      BETTER_AUTH_URL: ${PUBLIC_URL:-http://localhost}
+      WEB_ORIGIN: ${PUBLIC_URL:-http://localhost}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     tmpfs:
       - /tmp
     networks: [edge, data]
