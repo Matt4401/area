@@ -113,11 +113,11 @@ try {
     throw new Error('scaffold failed');
   }
   const leftovers = filesUnder(appDir(NAME)).filter((file) =>
-    /connector[-_]template|CONNECTOR_TEMPLATE/.test(readFileSync(file, 'utf8')),
+    /connector[-_.]template|CONNECTOR_TEMPLATE/.test(readFileSync(file, 'utf8')),
   );
   check(`no template name left (${leftovers.join(', ') || 'none'})`, leftovers.length === 0);
   check(
-    '.env.example lists its database passwords',
+    '.env.example lists its database and broker passwords',
     readFileSync(envExampleFile, 'utf8').includes(envBlock(NAME).join('\n')),
   );
   check('compose.yaml includes it and is valid', composeValid());
