@@ -65,10 +65,26 @@ jobs:
       - uses: $/.github/actions/setup
       - run: pnpm build
 
+  smoke:
+    name: smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: $/.github/actions/setup
+      # .env.example alone must be enough to start the stack: no repository secret.
+      - run: cp .env.example .env
+      # --keep: the script tears the stack down on failure, which would empty the logs below.
+      - run: pnpm compose:smoke --keep
+      - name: Show the stack state
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color
+
   ci:
     name: ci
     if: always()
-    needs: [format, lint, typecheck, test, build]
+    needs: [format, lint, typecheck, test, build, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
