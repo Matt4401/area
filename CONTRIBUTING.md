@@ -229,6 +229,17 @@ The CI pipeline runs this command (#63).
 
 Protection rules on `main` are described in [Repository rules](apps/docs/src/project-management/repository-rules.md).
 
+### Imports in `core`
+
+Modules import each other through the alias, never with `../` ([ADR-0019](apps/docs/src/adr/0019-core-module-imports-use-a-package-json-imports-alias.md)):
+
+```ts
+import { OrdersService } from '#modules/orders/orders.service.ts'; // other module
+import { helper } from './helper.ts'; // same directory or below
+```
+
+A module never imports another module's `*.repository` or `*.schema`: call its service. `pnpm lint` enforces both.
+
 ## 7. Before you push
 
 ```sh
