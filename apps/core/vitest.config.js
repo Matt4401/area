@@ -15,6 +15,13 @@ const databaseUrls = Object.fromEntries(
   ]),
 );
 
+// Identity keys required by coreEnv. Obviously fake values; never reuse them anywhere.
+const identity = {
+  BETTER_AUTH_SECRET: 'test-only-secret-test-only-secret-0123',
+  BETTER_AUTH_URL: 'http://localhost',
+  WEB_ORIGIN: 'http://localhost',
+};
+
 export default mergeConfig(nodePreset, {
   resolve: {
     alias: {
@@ -23,5 +30,5 @@ export default mergeConfig(nodePreset, {
       '@area/db': src('db'),
     },
   },
-  test: { env: databaseUrls, hookTimeout: 120_000, testTimeout: 30_000 },
+  test: { env: { ...databaseUrls, ...identity }, hookTimeout: 120_000, testTimeout: 30_000 },
 });

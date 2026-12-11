@@ -32,7 +32,7 @@ A reverse proxy is **not** the `gateway` of [ADR-0001](0001-service-granularity.
 Serving the web client and the API from **one origin** also matters:
 
 - no CORS between the web client and the API (the CORS allow list of [ADR-0002](0002-backend-framework.md) shrinks to nothing for the web client);
-- session cookies can be `SameSite=Strict` and `Secure`;
+- session cookies can be `SameSite=Strict` and `Secure` (amended by [ADR-0019](0019-authentication-with-better-auth.md): `Lax`, so the cookie survives the OAuth callback redirects);
 - OAuth and OIDC redirect URIs are on one stable public URL, which SEC-AUTH needs for its exact redirect allow list;
 - the mobile app's configurable server address ([ADR-0007](0007-android-client.md)) is one base URL.
 
