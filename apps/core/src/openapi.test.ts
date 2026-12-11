@@ -35,6 +35,13 @@ test('the real responses match the OpenAPI spec', async () => {
   }
 });
 
+// The committed copy makes a contract change visible in review. Vitest refuses to write
+// snapshots in CI, so any drift fails there; after an endpoint change run `pnpm --filter @area/core test -u`.
+test('the committed openapi.json matches the served spec', async () => {
+  const res = await app.inject({ method: 'GET', url: '/api/openapi.json' });
+  await expect(JSON.stringify(res.json(), null, 2) + '\n').toMatchFileSnapshot('../openapi.json');
+});
+
 test('a body that disagrees with the spec is rejected (the check is not vacuous)', async () => {
   const spec = (await app.inject({ method: 'GET', url: '/api/openapi.json' })).json<Spec>();
   const ajv = new Ajv({ strict: false });
