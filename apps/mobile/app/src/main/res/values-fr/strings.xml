@@ -1,0 +1,63 @@
+<resources>
+    <string name="lang_group">Langue</string>
+
+    <string name="setup_title_empty">Où est votre serveur AREA ?</string>
+    <string name="setup_title_checking">Vérification de votre serveur</string>
+    <string name="setup_title_unreachable">Serveur injoignable</string>
+    <string name="setup_title_not_area">Ce n’est pas un serveur AREA</string>
+    <string name="setup_title_connected">Vous êtes connecté</string>
+    <string name="setup_intro">Collez l’adresse donnée par votre entreprise.</string>
+    <string name="setup_label">Adresse du serveur</string>
+    <string name="setup_example">Exemple : https://area.entreprise.fr</string>
+    <string name="setup_locked">Adresse verrouillée pendant la vérification</string>
+    <string name="setup_submit">Vérifier et enregistrer</string>
+    <string name="setup_retry">Réessayer</string>
+    <string name="setup_help_link">Où la trouver ?</string>
+    <string name="cancel">Annuler</string>
+
+    <string name="step_reaching">Connexion à %1$s</string>
+    <string name="step_confirming">Vérification qu’il s’agit d’un serveur AREA</string>
+    <string name="step_saving">Enregistrement de l’adresse</string>
+    <string name="step_done">Terminé</string>
+    <string name="step_active">En cours</string>
+    <string name="step_pending">En attente</string>
+    <string name="check_progress">Vérification du serveur, %1$d pour cent</string>
+
+    <string name="error_invalid">Cette adresse n\'est pas valide. Essayez par exemple https://area.exemple.fr.</string>
+    <string name="error_insecure">Seules les adresses sécurisées sont prises en charge. Utilisez une adresse commençant par https://</string>
+    <string name="error_unreachable">Cette adresse n’a pas répondu comme un serveur AREA.</string>
+    <string name="error_not_area">Cette adresse a répondu, mais pas comme un serveur AREA.</string>
+    <string name="error_card">Rien n’a été enregistré. Vérifiez le domaine, le port, http ou https, et le VPN de votre entreprise.</string>
+
+    <string name="connected_card">Serveur trouvé</string>
+    <string name="connected_label">SERVEUR TROUVÉ</string>
+    <string name="connected_version">AREA v%1$s</string>
+    <string name="connected_note">L’adresse est enregistrée sur ce téléphone. Vous pourrez la modifier plus tard dans les paramètres.</string>
+    <string name="connected_continue">Continuer vers la connexion</string>
+    <string name="connected_other">Utiliser une autre adresse</string>
+
+    <string name="settings_eyebrow">SERVEUR</string>
+    <string name="settings_back">Retour</string>
+    <string name="settings_connected">Connecté</string>
+    <string name="settings_connected_version">Connecté, v%1$s</string>
+    <string name="settings_checked">Vérifié %1$s</string>
+    <string name="settings_checked_now">Vérifié à l’instant</string>
+    <string name="settings_change_title">Changer de serveur</string>
+    <string name="settings_new_label">Nouvelle adresse du serveur</string>
+    <string name="settings_hint">Nous la vérifions avant de l’enregistrer.</string>
+    <string name="settings_warning">Enregistrer une nouvelle adresse vous déconnecte. Vos workflows continuent de tourner sur le serveur.</string>
+
+    <string name="switch_title">Changer de serveur et se déconnecter ?</string>
+    <string name="switch_body">Vous serez déconnecté de %1$s et invité à vous connecter sur %2$s. Rien n’est supprimé sur l’un ni l’autre serveur.</string>
+    <string name="switch_confirm">Changer et se déconnecter</string>
+
+    <string name="help_title">Où la trouver ?</string>
+    <string name="help_body">Demandez à votre administrateur l’adresse de votre serveur AREA. C’est celle que vous saisissez dans un navigateur pour ouvrir AREA, par exemple https://area.entreprise.fr.</string>
+    <string name="help_close">Compris</string>
+
+    <string name="login_title">Connexion</string>
+    <string name="login_server">Serveur</string>
+    <string name="login_change">Modifier</string>
+    <string name="login_change_description">Changer de serveur</string>
+    <string name="login_unavailable">La connexion n\'est pas encore disponible.</string>
+</resources>
