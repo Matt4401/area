@@ -50,9 +50,9 @@ flowchart LR
 | Job result     | connector → `engine`        | Event                  | Run id, node id, status, published keys     |
 | Token request  | connector → `credentials`   | RPC (request / reply)  | User id, service → short-lived access token |
 
-Access tokens are **never** put in a persisted message or a dead-letter queue. Connectors ask for them at the moment they act.
+Each consuming module has its own queue (`core.catalog`, `core.engine`, `core.credentials`, `connector.<name>`), with retry queues and a bounded dead-letter queue. Messages are versioned envelopes validated against `contracts`; they carry the data their consumer needs. Access tokens are **never** put in a persisted message or a dead-letter queue: connectors ask for them at the moment they act. Topology, provisioning and rules: [ADR-0008](adr/0008-message-broker.md).
 
-Events that follow a database change (event detected, job result) are written to an **outbox table in the same transaction** as the change, then published by a relay that reads the outbox with `FOR UPDATE SKIP LOCKED` ([ADR-0005](adr/0005-orm.md)). A crash between the commit and the publish loses nothing.
+Messages that follow a database change (event detected, job result, reaction job) are written to an **outbox table in the same transaction** as the change, then published by a relay that reads the outbox with `FOR UPDATE SKIP LOCKED` ([ADR-0005](adr/0005-orm.md)). A crash between the commit and the publish loses nothing, and consumers skip a message they already processed (inbox).
 
 ## Data and migrations
 
