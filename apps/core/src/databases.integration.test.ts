@@ -12,6 +12,7 @@ const IMAGE = 'postgres:18.7-alpine3.24'; // same tag as compose.yaml
 const bootstrapScript = fileURLToPath(
   new URL('../../../infra/postgres/bootstrap.sh', import.meta.url),
 );
+const sqlDir = fileURLToPath(new URL('../../../infra/postgres/sql', import.meta.url));
 const databases = ['identity', 'credentials', 'workflow', 'engine'];
 
 let pg: StartedPostgreSqlContainer;
@@ -21,6 +22,8 @@ const url = (role: string, database: string) =>
 beforeAll(async () => {
   pg = await new PostgreSqlContainer(IMAGE)
     .withCopyFilesToContainer([{ source: bootstrapScript, target: '/bootstrap.sh' }])
+    // bootstrap.sh reads its SQL files from ./sql next to itself.
+    .withCopyDirectoriesToContainer([{ source: sqlDir, target: '/sql' }])
     .start();
   const passwords = Object.fromEntries(
     databases.flatMap((db) => [
