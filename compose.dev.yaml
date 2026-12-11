@@ -5,3 +5,10 @@ services:
   postgres:
     ports:
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    networks: [data, dev]
+
+networks:
+  # Docker publishes no port of a container that is only on an internal
+  # network (data): this one exists just to carry the loopback ports.
+  dev:
+    name: area_dev
