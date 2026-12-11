@@ -78,6 +78,8 @@ Requirements from the subject that weigh on the choice:
 | Build          | Gradle, run in the `apk-builder` container      | One command, reproducible APK                          |
 | Min SDK        | API 31 ([ADR-0013](0013-android-min-sdk.md))    | Fewer compat paths; coverage trade-off in the ADR      |
 
+> **Google login amended by [ADR-0019](0019-authentication-with-better-auth.md):** "Sign in with Google" goes through **Credential Manager**, which returns a Google ID token that `core` verifies. AppAuth stays the choice for other OAuth flows in a browser.
+
 ### Rules
 
 | Topic          | Rule                                                                                                      |
