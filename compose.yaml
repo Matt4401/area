@@ -77,6 +77,12 @@ services:
       CREDENTIALS_DATABASE_URL: postgres://credentials_runtime:${CREDENTIALS_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/credentials
       WORKFLOW_DATABASE_URL: postgres://workflow_runtime:${WORKFLOW_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/workflow
       ENGINE_DATABASE_URL: postgres://engine_runtime:${ENGINE_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/engine
+      # Authentication (identity module, ADR-0019). Web and API share one origin behind Traefik.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?see .env.example}
+      BETTER_AUTH_URL: ${PUBLIC_URL:-http://localhost}
+      WEB_ORIGIN: ${PUBLIC_URL:-http://localhost}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     tmpfs:
       - /tmp
     networks: [edge, data]

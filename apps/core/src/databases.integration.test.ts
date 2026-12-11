@@ -66,6 +66,9 @@ test('each stateful module reaches its own database with its own role', async ()
       );
       expect(rows[0], name).toEqual({ db: name, role: `${name}_runtime` });
     }
+    // identity mounts Better Auth's OAuth callback on the real Fastify instance at init.
+    const callback = await app.inject({ url: '/api/auth/callback/google?state=forged' });
+    expect(callback.statusCode).toBe(302);
   } finally {
     await app.close();
   }
