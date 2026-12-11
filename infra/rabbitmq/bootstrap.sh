@@ -8,7 +8,9 @@
 #                  configure  none: services never declare anything
 #                  write      the default exchange only (publish by queue name)
 #                  read       its own work queues and direct reply-to
-#   per queue    <q>                  durable work queue
+#   per queue    <q>                  durable work queue; a message rejected
+#                                     without requeue (no handler, oversized)
+#                                     dead-letters to <q>.dlq
 #                <q>.retry.1..n      no consumer; a TTL then a dead-letter route
 #                                     back to <q> (one per retry delay)
 #                <q>.dlq             dead-letter queue, bounded (max length, TTL)
@@ -107,6 +109,7 @@ for user in $AREA_BROKER_USERS; do
     case $q in *.retry.* | *.dlq) fail "'$q' is a reserved queue name" ;; esac
 
     api PUT "/api/queues/$VHOST/$q" '{"durable":true,"auto_delete":false,"arguments":{}}'
+    policy "$q" "{\"dead-letter-exchange\":\"\",\"dead-letter-routing-key\":\"$q.dlq\"}"
     n=0
     for delay in $RETRY_DELAYS; do
       n=$((n + 1))
