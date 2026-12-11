@@ -1,0 +1,97 @@
+import { z } from 'zod';
+import { connectorManifest } from '../catalog/about.js';
+import { envelope, keyValues } from './envelope.js';
+
+// The six MVP message flows (apps/docs/src/mvp.md#message-flows, ADR-0008).
+// Payloads are strict: an unknown field is a validation error, which keeps
+// fields such as an access token out of every persisted message. Only the
+// token reply carries one, and it travels over direct reply-to, never stored.
+
+const id = z.uuid();
+/** Identifier of an Action or a REAction, e.g. `github.issue_opened`. */
+const capability = z.string().regex(/^[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*$/);
+/** A reaction node of a workflow graph (#104). */
+const nodeId = z.string().regex(/^node_\d+$/);
+
+/** connector → catalog, at every startup. */
+export const manifestV1 = envelope('manifest', 1, z.strictObject(connectorManifest.shape));
+
+/** scheduler → connector: poll one trigger now. The cursor stays in the connector's database (#32). */
+export const pollTickV1 = envelope(
+  'poll.tick',
+  1,
+  z.strictObject({
+    triggerId: id,
+    userId: id,
+    action: capability,
+    params: keyValues,
+  }),
+);
+
+/** connector → engine: a new occurrence of a trigger's Action, deduplicated by `eventKey`. */
+export const eventDetectedV1 = envelope(
+  'event.detected',
+  1,
+  z.strictObject({
+    triggerId: id,
+    eventKey: z.string().min(1),
+    data: keyValues,
+  }),
+);
+
+/** engine → connector: run one REAction. `runId + nodeId` is its idempotency key. */
+export const reactionJobV1 = envelope(
+  'reaction.job',
+  1,
+  z.strictObject({
+    runId: id,
+    nodeId,
+    userId: id,
+    reaction: capability,
+    params: keyValues,
+  }),
+);
+
+/** Why a job failed: a short code and message only, no stack trace (ADR-0008). */
+export const jobError = z.strictObject({
+  code: z.string().regex(/^[a-z][a-z0-9_]*$/),
+  message: z.string().max(500),
+  retryable: z.boolean(),
+});
+
+/** connector → engine: outcome of a reaction job. */
+export const jobResultV1 = envelope(
+  'job.result',
+  1,
+  z.discriminatedUnion('status', [
+    z.strictObject({ runId: id, nodeId, status: z.literal('succeeded'), data: keyValues }),
+    z.strictObject({ runId: id, nodeId, status: z.literal('failed'), error: jobError }),
+  ]),
+);
+
+/** connector → credentials (RPC): a short-lived access token for this user and service. */
+export const tokenRequestV1 = envelope(
+  'token.request',
+  1,
+  z.strictObject({
+    userId: id,
+    service: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  }),
+);
+
+/** credentials → connector: the RPC reply. Never persisted: direct reply-to only. */
+export const tokenReplyV1 = envelope(
+  'token.reply',
+  1,
+  z.discriminatedUnion('status', [
+    z.strictObject({
+      status: z.literal('ok'),
+      accessToken: z.string().min(1),
+      expiresAt: z.iso.datetime(),
+    }),
+    z.strictObject({
+      status: z.literal('error'),
+      code: z.enum(['not_connected', 'refresh_failed', 'revoked']),
+    }),
+  ]),
+);

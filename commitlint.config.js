@@ -18,6 +18,7 @@ export const scopes = [
   'db', // schema, migrations
   'config', // packages/config: validated environment per service
   'connectors', // packages/connector-kit, apps/connector-template, scaffold scripts
+  'messaging', // broker topology, message contracts, @area/messaging
   // Documentation
   'docs', // documentation site itself (apps/docs: config, theme, scripts)
   'adr',
