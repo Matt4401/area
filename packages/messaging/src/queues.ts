@@ -21,3 +21,12 @@ export const DEFAULT_RETRIES = 3;
  * queue are registered on that queue's server only.
  */
 export const queueTransport = (queue: string) => Symbol.for(`area.messaging.queue:${queue}`);
+/** The work queue of a connector (ADR-0008): poll ticks and reaction jobs for it. */
+export const connectorQueue = (name: string) => `connector.${name}`;
+
+/** Queues of core the connectors publish to. */
+export const CORE_QUEUES = {
+  catalog: 'core.catalog',
+  engine: 'core.engine',
+  credentials: 'core.credentials',
+} as const;

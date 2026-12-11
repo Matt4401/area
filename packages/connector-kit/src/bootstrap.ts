@@ -5,16 +5,25 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { ConfigService, createConfigModule, type ServiceConfigOptions } from '@area/config';
 import { type ConnectorManifest, connectorManifest } from '@area/contracts';
 import { DbModule, type DbModuleOptions } from '@area/db';
+import {
+  brokerEnv,
+  CORE_QUEUES,
+  connectorQueue,
+  consumeQueues,
+  MessagingClient,
+  MessagingModule,
+  OutboxModule,
+} from '@area/messaging';
 import type { ConnectorEnvSchema } from './env.ts';
 import { HealthController } from './health.controller.ts';
-
-/** Injection token of the connector's validated manifest. */
-export const CONNECTOR_MANIFEST = Symbol('CONNECTOR_MANIFEST');
+import { CONNECTOR_MANIFEST } from './manifest.token.ts';
+import { TokenClient } from './token.client.ts';
 
 /**
  * The connector's own database (ADR-0004): `name` is the `@InjectDb(name)`
  * connection, `envPrefix` the prefix of its variables (`dbEnv(envPrefix)` must
- * be in `env`).
+ * be in `env`). The same prefix names its broker URL, `<envPrefix>_BROKER_URL`,
+ * which the kit adds to `env` itself.
  */
 export type ConnectorDb = DbModuleOptions;
 
@@ -44,16 +53,21 @@ export async function createConnectorApp(
   options: ConnectorOptions,
 ): Promise<NestFastifyApplication> {
   const manifest = connectorManifest.parse(options.manifest);
+  const { envPrefix } = options.db;
   const root: DynamicModule = {
     module: ConnectorAppModule,
+    global: true,
     imports: [
-      await createConfigModule(options.env, options.config),
+      await createConfigModule(options.env.extend(brokerEnv(envPrefix)), options.config),
       DbModule.forRoot(options.db),
+      // ADR-0008: talks to core through RabbitMQ only; its outbox is in its own database.
+      MessagingModule.forRoot({ envPrefix }),
+      OutboxModule.forRoot({ db: options.db.name }),
       ...(options.imports ?? []),
     ],
     controllers: [HealthController],
-    providers: [{ provide: CONNECTOR_MANIFEST, useValue: manifest }],
-    exports: [CONNECTOR_MANIFEST],
+    providers: [{ provide: CONNECTOR_MANIFEST, useValue: manifest }, TokenClient],
+    exports: [CONNECTOR_MANIFEST, TokenClient],
   };
   const app = await NestFactory.create<NestFastifyApplication>(root, new FastifyAdapter(), {
     abortOnError: false,
@@ -63,16 +77,34 @@ export async function createConnectorApp(
   app.useLogger(LEVELS.slice(0, LEVELS.indexOf(level) + 1));
   app.flushLogs();
   app.enableShutdownHooks();
+  consumeQueues(app, envPrefix, [{ queue: connectorQueue(manifest.name) }]);
   return app;
 }
 
-/** The whole `main.ts` of a connector: builds the app and listens on `PORT`. */
+/**
+ * The whole `main.ts` of a connector: builds the app, listens on `PORT`, then
+ * consumes its queue `connector.<name>` and publishes its manifest to
+ * `catalog`. HTTP comes first, so `/health` answers `degraded` while the
+ * broker is not reachable yet.
+ */
 export async function bootstrapConnector(
   options: ConnectorOptions,
 ): Promise<NestFastifyApplication> {
   const app = await createConnectorApp(options);
+  const logger = new Logger('Connector');
+  const { name } = options.manifest;
   const port = app.get(ConfigService).get<number>('PORT') ?? 3000;
   await app.listen(port, '0.0.0.0');
-  new Logger('Connector').log(`connector ${options.manifest.name} ready on port ${port}`);
+  logger.log(`connector ${name} listening on port ${port}`);
+
+  await app.startAllMicroservices();
+  await app.get(MessagingClient).publish(CORE_QUEUES.catalog, {
+    id: crypto.randomUUID(),
+    type: 'manifest',
+    version: 1,
+    occurredAt: new Date().toISOString(),
+    payload: app.get<ConnectorManifest>(CONNECTOR_MANIFEST),
+  });
+  logger.log(`connector ${name} ready: consuming ${connectorQueue(name)}, manifest published`);
   return app;
 }
