@@ -76,10 +76,10 @@ Messages that follow a database change (event detected, job result, reaction job
 | Register (local)           | ✅  | —      | Username, email, password (hashed)                               |
 | Confirm account by email   | ✅  | —      | Real SMTP provider; credentials only from environment variables |
 | Log in (local)             | ✅  | ✅     |                                                                  |
-| Log in with Google (OIDC)  | ✅  | ✅     | Mobile uses AppAuth with PKCE and a custom redirect scheme      |
+| Log in with Google (OIDC)  | ✅  | ✅     | Mobile uses Credential Manager; `core` verifies the ID token     |
 | Connect GitHub (OAuth2)    | ✅  | —      | Tokens stored encrypted by `credentials`, refreshed when needed |
 
-OIDC answers *who the user is*. OAuth2 answers *what AREA may do on GitHub for them*. They are stored separately (`identity` vs `credentials`).
+OIDC answers *who the user is*. OAuth2 answers *what AREA may do on GitHub for them*. They are stored separately (`identity` vs `credentials`). Accounts, sessions and Google login use Better Auth ([ADR-0021](adr/0021-authentication-with-better-auth.md)).
 
 ## Hooks
 
