@@ -23,6 +23,7 @@ COPY apps/core/package.json apps/core/
 COPY packages/config/package.json packages/config/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/db/package.json packages/db/
+COPY packages/messaging/package.json packages/messaging/
 COPY packages/tsconfig/package.json packages/tsconfig/
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/vitest-config/package.json packages/vitest-config/
@@ -33,6 +34,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 COPY . .
 # The runtime entry of the workspace packages is dist: build them before core.
 RUN pnpm --filter @area/contracts --filter @area/config --filter @area/db build \
+    && pnpm --filter @area/messaging build \
     && pnpm --filter @area/core build \
     && pnpm --filter @area/core deploy --legacy --prod /out
 

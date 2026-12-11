@@ -13,6 +13,12 @@ test('GET /api/ping answers with the HealthResponse contract', async () => {
   expect(healthResponse.parse(res.json())).toEqual({ status: 'ok' });
 });
 
+test('GET /api/health reports the broker it cannot reach as degraded', async () => {
+  const res = await app.inject({ method: 'GET', url: '/api/health' });
+  expect(res.statusCode).toBe(503);
+  expect(healthResponse.parse(res.json())).toEqual({ status: 'degraded' });
+});
+
 test('the API lives under /api only', async () => {
   expect((await app.inject({ method: 'GET', url: '/ping' })).statusCode).toBe(404);
 });

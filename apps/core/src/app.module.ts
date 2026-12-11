@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { createConfigModule } from '@area/config';
+import { MessagingModule } from '@area/messaging';
 import { coreEnv } from './env.ts';
 import { CatalogModule } from './modules/catalog/catalog.module.ts';
 import { CredentialsModule } from './modules/credentials/credentials.module.ts';
@@ -25,7 +26,11 @@ export class AppModule {
   static async forRoot() {
     return {
       module: AppModule,
-      imports: [await createConfigModule(coreEnv), ...CORE_MODULES],
+      imports: [
+        await createConfigModule(coreEnv),
+        MessagingModule.forRoot({ envPrefix: 'CORE' }),
+        ...CORE_MODULES,
+      ],
     };
   }
 }
