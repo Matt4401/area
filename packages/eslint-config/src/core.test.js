@@ -6,7 +6,7 @@ import { expect, test } from 'vitest';
 import { coreBoundaries } from './core.js';
 
 const modules = mkdtempSync(path.join(tmpdir(), 'modules-'));
-for (const m of ['users', 'orders']) mkdirSync(path.join(modules, m));
+for (const m of ['users', 'orders', 'identity', 'workflow']) mkdirSync(path.join(modules, m));
 
 const lint = async (code, file = 'modules/users/users.service.ts') => {
   const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: coreBoundaries(modules) });
@@ -41,4 +41,20 @@ test('files outside modules: no repository/schema, no ./modules, no ../', async 
   expect(await lint("import { x } from '#modules/users/users.repository.ts';", root)).toEqual(bad);
   expect(await lint("import { x } from './modules/users/users.service.ts';", root)).toEqual(bad);
   expect(await lint("import { x } from '#modules/users/users.module.ts';", root)).toEqual([]);
+});
+
+test.each(['modules/workflow/workflow.service.ts', 'create-app.ts'])(
+  'forbids better-auth outside the identity module (%s)',
+  async (file) => {
+    expect(await lint("import { betterAuth } from 'better-auth';", file)).toEqual(bad);
+    expect(await lint("import { jwt } from 'better-auth/plugins/jwt';", file)).toEqual(bad);
+  },
+);
+
+test('allows better-auth inside the identity module, which keeps the module boundaries', async () => {
+  const file = 'modules/identity/auth.ts';
+  expect(await lint("import { betterAuth } from 'better-auth';", file)).toEqual([]);
+  expect(await lint("import { s } from '#modules/workflow/workflow.schema.ts';", file)).toEqual(
+    bad,
+  );
 });

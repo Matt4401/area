@@ -9,6 +9,14 @@ const forbidden = (exclude) => ({
   regex: `^#modules/${exclude ? `(?!${exclude}/)` : ''}[^/]+/.*\\.(repository|schema)(\\.ts|\\.js)?$`,
   message: messageFor,
 });
+// Authentication ADR: only the identity module talks to Better Auth, so it can be extracted
+// into its own service. Everything else gets the current user from @area/auth-kit.
+const betterAuth = {
+  group: ['better-auth', 'better-auth/*'],
+  message: 'Only the identity module may import better-auth; use @area/auth-kit.',
+};
+// Flat config: a later block's `no-restricted-imports` replaces an earlier one, so each block
+// lists every pattern that applies to its files.
 const block = (files, patterns) => ({
   files,
   rules: { 'no-restricted-imports': ['error', { patterns }] },
@@ -23,10 +31,16 @@ export const coreBoundaries = (modulesDir) => [
       parent,
       { group: ['./modules/**'], message: 'Use the #modules/<name>/... alias.' },
       forbidden(),
+      betterAuth,
     ],
   ),
   // Later blocks win: one per module, generated from the directory listing.
   ...readdirSync(modulesDir, { withFileTypes: true })
     .filter((d) => d.isDirectory())
-    .map(({ name }) => block([`**/modules/${name}/**/*.ts`], [parent, forbidden(name)])),
+    .map(({ name }) =>
+      block(
+        [`**/modules/${name}/**/*.ts`],
+        name === 'identity' ? [parent, forbidden(name)] : [parent, forbidden(name), betterAuth],
+      ),
+    ),
 ];
