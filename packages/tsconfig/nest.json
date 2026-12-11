@@ -4,6 +4,8 @@
     "types": ["node"],
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    // package.json `imports` resolve to src for type-checking; Node resolves them to dist at runtime.
+    "customConditions": ["@area/source"]
   }
 }
