@@ -1,0 +1,23 @@
+// Queue names and headers shared with infra/rabbitmq/bootstrap.sh (ADR-0008).
+
+/** Retry queue `n` (1-based) of a work queue; its TTL dead-letters back to it. */
+export const retryQueue = (queue: string, n: number) => `${queue}.retry.${n}`;
+/** Dead-letter queue of a work queue. */
+export const deadLetterQueue = (queue: string) => `${queue}.dlq`;
+
+/** Retries already made for a message (absent on its first delivery). */
+export const ATTEMPT_HEADER = 'x-area-attempt';
+/** Why a message was dead-lettered: a short code and message, never a stack trace. */
+export const ERROR_CODE_HEADER = 'x-area-error-code';
+export const ERROR_MESSAGE_HEADER = 'x-area-error-message';
+/** Work queue a dead letter came from. */
+export const QUEUE_HEADER = 'x-area-queue';
+
+/** Number of retry queues `broker-bootstrap` declares by default (BROKER_RETRY_DELAYS_MS). */
+export const DEFAULT_RETRIES = 3;
+
+/**
+ * Nest transport id of the server consuming `queue`: handlers declared for a
+ * queue are registered on that queue's server only.
+ */
+export const queueTransport = (queue: string) => Symbol.for(`area.messaging.queue:${queue}`);

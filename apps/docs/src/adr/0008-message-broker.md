@@ -109,6 +109,7 @@ Every work queue `<q>` comes with:
 
 - `<q>.retry.1` to `<q>.retry.3`: no consumer, a message TTL that grows per attempt, and a dead-letter route back to `<q>`;
 - `<q>.dlq`: the dead-letter queue, with `x-max-length` and a message TTL from config, overflow `drop-head`.
+- a policy on `<q>` itself that dead-letters to `<q>.dlq` any message rejected without requeue (no handler for its pattern, oversized), so the transport never drops one silently.
 
 Everything lives on one vhost, `area`. Producers publish to the default exchange with the target queue as routing key, which is what the RMQ transport does.
 

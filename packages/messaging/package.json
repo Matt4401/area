@@ -1,0 +1,43 @@
+{
+  "name": "@area/messaging",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@area/config": "workspace:*",
+    "@area/contracts": "workspace:*",
+    "@nestjs/microservices": "^12.6.3",
+    "amqp-connection-manager": "^5.0.1",
+    "amqplib": "^2.4.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@area/eslint-config": "workspace:*",
+    "@area/tsconfig": "workspace:*",
+    "@area/vitest-config": "workspace:*",
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-fastify": "^12.6.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "testcontainers": "^12.2.2",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "rxjs": "^7.8.2"
+  }
+}
