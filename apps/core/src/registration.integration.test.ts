@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { type Db, getDbToken, runMigrations } from '@area/db';
 import { ConsoleLogger } from '@nestjs/common';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { CronExpression, SchedulerRegistry } from '@nestjs/schedule';
 import { Test } from '@nestjs/testing';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { sql } from 'drizzle-orm';
@@ -13,6 +14,10 @@ import { SignJWT } from 'jose';
 import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { AppModule } from './app.module.ts';
+import {
+  PURGE_JOB,
+  UnconfirmedAccountsPurge,
+} from '#modules/identity/unconfirmed-accounts.purge.ts';
 
 // An app-level test: it reads identity's table with SQL, not through the module's schema,
 // which only identity may import (ADR-0006).
@@ -287,6 +292,49 @@ describe('rate limits', () => {
     expect(statuses).toEqual([202, 202, 202, 429]);
     const limited = await post('/api/auth/confirm/resend', { email: 'pia@example.test' });
     expect(limited.json()).toMatchObject({ status: 429, code: 'too_many_requests' });
+  });
+});
+
+describe('purge of unconfirmed accounts', () => {
+  const age = (email: string, hours: number) =>
+    db.execute(
+      sql`update "user" set created_at = ${new Date(Date.now() - hours * 3600_000)} where email = ${email}`,
+    );
+  const exists = async (email: string) => (await usersByEmail(email)).length === 1;
+
+  test('runs hourly as a registered cron job', () => {
+    const job = app.get(SchedulerRegistry).getCronJob(PURGE_JOB);
+    expect(job.cronTime.source).toBe(CronExpression.EVERY_HOUR);
+  });
+
+  test('deletes accounts unconfirmed after 24 h, keeps confirmed and recent ones', async () => {
+    await register('quinn');
+    await register('rosa');
+    await register('sam');
+    await post('/api/auth/confirm', { token: await tokenFor('rosa@example.test') });
+    await age('quinn@example.test', 25);
+    await age('rosa@example.test', 25);
+    await age('sam@example.test', 23);
+
+    expect(await app.get(UnconfirmedAccountsPurge).purge()).toBeGreaterThanOrEqual(1);
+    expect(await exists('quinn@example.test')).toBe(false);
+    expect(await exists('rosa@example.test')).toBe(true);
+    expect(await exists('sam@example.test')).toBe(true);
+  });
+
+  test('frees the email and the username: they can register again', async () => {
+    await register('tess');
+    await age('tess@example.test', 25);
+    expect((await register('tess2', { email: 'tess@example.test' })).statusCode).toBe(202);
+    expect(await mailsTo('tess@example.test')).toHaveLength(1); // squatted: no mail
+
+    await app.get(UnconfirmedAccountsPurge).purge();
+    expect((await register('tess')).statusCode).toBe(202);
+    expect(await mailsTo('tess@example.test')).toHaveLength(2);
+    expect(
+      (await post('/api/auth/confirm', { token: await tokenFor('tess@example.test') })).statusCode,
+    ).toBe(204);
+    expect(await loginStatus('tess')).toBe(200);
   });
 });
 
