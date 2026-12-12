@@ -41,6 +41,8 @@
     <string name="settings_connected">Connecté</string>
     <string name="settings_connected_version">Connecté, v%1$s</string>
     <string name="settings_checked">Vérifié %1$s</string>
+    <string name="settings_refresh">Actualiser l’état du serveur</string>
+    <string name="settings_refresh_failed">Serveur injoignable</string>
     <string name="settings_checked_now">Vérifié à l’instant</string>
     <string name="settings_change_title">Changer de serveur</string>
     <string name="settings_new_label">Nouvelle adresse du serveur</string>

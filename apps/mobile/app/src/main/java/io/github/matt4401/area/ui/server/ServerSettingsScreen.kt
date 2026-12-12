@@ -2,6 +2,15 @@ package io.github.matt4401.area.ui.server
 
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,7 +52,7 @@ fun ServerSettingsScreen(viewModel: ServerSetupViewModel, server: SavedServer, o
         return
     }
     ServerSettingsContent(
-        server, state, viewModel::onInput, viewModel::submit, viewModel::confirmSwitch, viewModel::dismissSwitch, viewModel::cancel, onClose,
+        server, state, viewModel::onInput, viewModel::submit, viewModel::confirmSwitch, viewModel::dismissSwitch, viewModel::cancel, viewModel::refresh, onClose,
     )
 }
 
@@ -56,6 +65,7 @@ fun ServerSettingsContent(
     onConfirmSwitch: () -> Unit,
     onDismissSwitch: () -> Unit,
     onCancel: () -> Unit,
+    onRefresh: () -> Unit,
     onClose: () -> Unit,
 ) {
     val failure = state.error?.takeIf { it.isNetwork }
@@ -69,17 +79,27 @@ fun ServerSettingsContent(
         },
         sheetTop = { compact ->
             if (!compact && !state.checking) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Chip(
                         text = server.version?.let { stringResource(R.string.settings_connected_version, it) }
                             ?: stringResource(R.string.settings_connected),
                         dot = true,
                     )
                     Text(
-                        checkedAgo(server.checkedAt),
+                        if (state.refreshFailed) stringResource(R.string.settings_refresh_failed) else checkedAgo(server.checkedAt),
+                        Modifier.weight(1f).semantics { if (state.refreshFailed) liveRegion = LiveRegionMode.Polite },
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (state.refreshFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    val turn = rememberInfiniteTransition(label = "refresh")
+                        .animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "spin")
+                    IconButton(onClick = onRefresh, enabled = !state.refreshing) {
+                        Icon(
+                            AreaIcons.Retry,
+                            contentDescription = stringResource(R.string.settings_refresh),
+                            Modifier.graphicsLayer { if (state.refreshing) rotationZ = turn.value },
+                        )
+                    }
                 }
                 Text(
                     stringResource(R.string.settings_change_title),
@@ -102,8 +122,8 @@ fun ServerSettingsContent(
             val step = state.step
             if (step != null) {
                 CheckProgress(step, host = state.input.trim().substringAfter("://").trimEnd('/'))
-            } else if (compact && !LocalTwoPane.current) {
-                // Keyboard up: no room for the card; the field already carries the error text.
+            } else if (compact && LocalTwoPane.current) {
+                // Keyboard up on a short two-pane layout: no room for the card; the field already carries the error text.
             } else if (failure != null) {
                 MessageCard(stringResource(R.string.error_card), AreaIcons.ErrorCircle, scheme.errorContainer, scheme.onErrorContainer, Modifier.padding(top = 16.dp), live = true)
             } else {
@@ -132,7 +152,7 @@ fun ServerSettingsContent(
 
 @Composable
 private fun checkedAgo(checkedAt: Long): String {
-    val now = remember { System.currentTimeMillis() }
+    val now = remember(checkedAt) { System.currentTimeMillis() }
     if (now - checkedAt < DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.settings_checked_now)
     val relative = DateUtils.getRelativeTimeSpanString(checkedAt, now, DateUtils.MINUTE_IN_MILLIS).toString()
     return stringResource(R.string.settings_checked, relative)

@@ -35,6 +35,9 @@ data class ServerSetupState(
     val connected: SavedServer? = null,
     /** Change mode only: the new origin waiting for the user to confirm the sign-out. */
     val pendingSwitch: String? = null,
+    /** Settings only: re-checking the saved server. */
+    val refreshing: Boolean = false,
+    val refreshFailed: Boolean = false,
 ) {
     val checking: Boolean get() = step != null
     val canSubmit: Boolean get() = input.isNotBlank() && !checking
@@ -81,6 +84,21 @@ class ServerSetupViewModel(
     }
 
     fun dismissSwitch() = _state.update { it.copy(pendingSwitch = null) }
+
+    /** Re-checks the saved server and updates its version and "checked" time. */
+    fun refresh() {
+        val saved = current ?: return
+        if (_state.value.refreshing) return
+        _state.update { it.copy(refreshing = true, refreshFailed = false) }
+        viewModelScope.launch {
+            val started = System.nanoTime()
+            val result = checker.check(saved.origin)
+            // Keep the spinner visible long enough to read, whatever the server's speed.
+            delay((minStepMs - (System.nanoTime() - started) / 1_000_000).coerceAtLeast(0))
+            if (result is CheckResult.Ok) repository.save(SavedServer(saved.origin, result.version, clock()))
+            _state.update { it.copy(refreshing = false, refreshFailed = result !is CheckResult.Ok) }
+        }
+    }
 
     fun cancel() {
         job?.cancel()
