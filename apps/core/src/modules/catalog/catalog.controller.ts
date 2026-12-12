@@ -1,5 +1,6 @@
 import { Controller, Get, Logger, NotFoundException, Param, Res } from '@nestjs/common';
 import { ApiNotFoundResponse, ApiOkResponse, ApiProduces, ApiTags } from '@nestjs/swagger';
+import { Public } from '@area/auth-kit';
 import { type AboutJson, aboutJson, aboutService } from '@area/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { CatalogReader } from './catalog.reader.ts';
@@ -23,7 +24,11 @@ interface Reply {
   header(name: string, value: string): Reply;
 }
 
-/** Service discovery for the clients (ADR-0020, apps/docs/src/reference/about-json.md). */
+/**
+ * Service discovery for the clients (ADR-0020, apps/docs/src/reference/about-json.md). No session:
+ * the catalogue is the same for everyone, and icons load through `<img>`, which sends no Bearer.
+ */
+@Public()
 @ApiTags('Catalog')
 @Controller()
 export class CatalogController {
