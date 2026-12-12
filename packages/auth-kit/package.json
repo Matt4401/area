@@ -1,0 +1,29 @@
+{
+  "name": "@area/auth-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@area/eslint-config": "workspace:*",
+    "@area/tsconfig": "workspace:*",
+    "@area/vitest-config": "workspace:*",
+    "@nestjs/platform-fastify": "^12.6.3",
+    "@nestjs/testing": "^12.6.3",
+    "eslint": "^10.16.0",
+    "vitest": "^5.1.2"
+  }
+}
