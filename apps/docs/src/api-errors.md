@@ -30,11 +30,14 @@ The schema lives in [`@area/contracts`](https://github.com/Matt4401/area/blob/ma
 | :---------------------- | :----: | :----------------------------------------------------------------------- |
 | `validation_failed`     |  400   | Body, query or params do not match the endpoint's schema                 |
 | `bad_request`           |  400   | The body is not valid JSON                                               |
+| `confirmation_expired` | 400 | Confirm: the link is older than 24 h. Offer a resend |
+| `confirmation_invalid` | 400 | Confirm: the token is malformed, tampered with or for an account that no longer exists |
 | `unauthorized`          |  401   | No valid session on a route that needs one                               |
 | `invalid_credentials`   |  401   | Login: wrong identifier or password, whichever it was                    |
 | `email_not_confirmed`   |  403   | Login: the account exists but its email is not confirmed yet             |
 | `foreign_origin`        |  403   | An unsafe request (`POST`, `PUT`, `PATCH`, `DELETE`) from another site   |
 | `not_found`             |  404   | Unknown route or resource                                                |
+| `username_taken` | 409 | Register: another account has this username, whatever its case |
 | `too_many_requests`     |  429   | Rate limit reached: wait and retry                                       |
 | `internal_server_error` |  500   | A bug on our side. The body says nothing more; the server logs the error |
 | `service_unavailable`   |  503   | A feature that needs configuration the server lacks (e.g. Google sign-in) |
