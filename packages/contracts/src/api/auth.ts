@@ -23,6 +23,39 @@ export type SessionTokenResponse = z.infer<typeof sessionTokenResponse>;
 
 /** Better Auth's default `maxPasswordLength`: longer input is refused before any hashing. */
 const PASSWORD_MAX = 128;
+/** Better Auth's default `minPasswordLength`. */
+const PASSWORD_MIN = 8;
+
+/** Languages of the product (MVP: French and English): mails and clients. */
+export const locale = z.enum(['en', 'fr']);
+export type Locale = z.infer<typeof locale>;
+
+/** `POST /api/auth/register`: a new local account, unconfirmed until its email is. */
+export const registerRequest = z.object({
+  username: z
+    .string()
+    .trim()
+    .min(3)
+    .max(30)
+    .regex(/^[a-zA-Z0-9_.]+$/, 'Letters, digits, `_` and `.` only')
+    .describe('Unique, case-insensitive. Shown as typed'),
+  email: z.email().max(320),
+  password: z.string().min(PASSWORD_MIN).max(PASSWORD_MAX),
+  locale: locale.describe('Language of the confirmation mail and later mails'),
+});
+export type RegisterRequest = z.infer<typeof registerRequest>;
+
+/** `POST /api/auth/confirm`: the token from the confirmation mail's link. */
+export const confirmRequest = z.object({
+  token: z.string().min(1).max(4096),
+});
+export type ConfirmRequest = z.infer<typeof confirmRequest>;
+
+/** `POST /api/auth/confirm/resend`: a new confirmation mail, if the account needs one. */
+export const resendConfirmationRequest = z.object({
+  email: z.email().max(320),
+});
+export type ResendConfirmationRequest = z.infer<typeof resendConfirmationRequest>;
 
 /** `POST /api/auth/login`: email or username, and which client asks (cookie or Bearer). */
 export const loginRequest = z.object({
