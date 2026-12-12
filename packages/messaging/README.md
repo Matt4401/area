@@ -48,6 +48,8 @@ What happens to a delivery:
 
 Handlers must be idempotent: a redelivered message can run twice. Requests are never retried; their caller gets the error.
 
+**Who sent it.** `MessagingClient.publish` sets the AMQP `user-id` to the service's broker user, which RabbitMQ checks against the connection. `messaging.publisherOf(ctx.getMessage())` (with `@Ctx() ctx: RmqContext`) returns that verified user, also after a retry: the service republishes as itself and keeps the original in `x-area-publisher`, which is trusted only on a message the service sent itself. It is `undefined` for a message published without `user-id`.
+
 ## Send a message
 
 ```ts

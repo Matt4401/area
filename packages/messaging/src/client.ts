@@ -3,6 +3,7 @@ import { Logger, type OnModuleDestroy } from '@nestjs/common';
 import { ClientRMQ } from '@nestjs/microservices';
 import amqp, { type AmqpConnectionManager, type ChannelWrapper } from 'amqp-connection-manager';
 import { firstValueFrom, timeout } from 'rxjs';
+import { PUBLISHER_HEADER } from './queues.ts';
 
 /** Pattern a message travels on: `<type>.v<version>`. */
 export const patternOf = (message: { type: string; version: number }) =>
@@ -24,11 +25,14 @@ export class MessagingClient implements OnModuleDestroy {
   private readonly connection: AmqpConnectionManager;
   private readonly channel: ChannelWrapper;
   private readonly requestClients = new Map<string, ClientRMQ>();
+  /** This service's broker user, from its URL. */
+  readonly user: string;
 
   constructor(
     private readonly url: string,
     private readonly options: { requestTimeoutMs: number; publishTimeoutMs: number },
   ) {
+    this.user = decodeURIComponent(new URL(url).username);
     this.connection = amqp.connect([url]);
     this.connection.on('disconnect', ({ err }) => this.logger.warn(`broker: ${err?.message}`));
     // Confirm channel: publish() resolves once the broker has the message.
@@ -50,7 +54,25 @@ export class MessagingClient implements OnModuleDestroy {
       persistent: true,
       contentType: 'application/json',
       messageId: message.id,
+      // RabbitMQ refuses a user-id that is not the connection's user, so
+      // consumers can trust it: see publisherOf.
+      userId: this.user,
     });
+  }
+
+  /**
+   * Broker user that published `message`, as RabbitMQ verified it, or
+   * undefined when the publisher did not set it. A message this service moved
+   * to a retry queue carries the original publisher in a header, trusted only
+   * because RabbitMQ verified that this service sent it.
+   */
+  publisherOf(message: {
+    properties?: { userId?: unknown; headers?: Record<string, unknown> };
+  }): string | undefined {
+    const { userId, headers } = message.properties ?? {};
+    if (userId !== this.user) return typeof userId === 'string' ? userId : undefined;
+    const original = headers?.[PUBLISHER_HEADER];
+    return typeof original === 'string' ? original : this.user;
   }
 
   /**

@@ -11,6 +11,7 @@ import { Reflector } from '@nestjs/core';
 import { RmqContext, RpcException } from '@nestjs/microservices';
 import type { ConfirmChannel, ConsumeMessage, Options } from 'amqplib';
 import { catchError, EMPTY, from, mergeMap, type Observable, tap, throwError } from 'rxjs';
+import { MessagingClient } from './client.ts';
 import { MessageFailure } from './failure.ts';
 import { MESSAGING_OPTIONS, type MessagingOptions } from './options.ts';
 import {
@@ -19,6 +20,7 @@ import {
   deadLetterQueue,
   ERROR_CODE_HEADER,
   ERROR_MESSAGE_HEADER,
+  PUBLISHER_HEADER,
   QUEUE_HEADER,
   retryQueue,
 } from './queues.ts';
@@ -44,6 +46,7 @@ export class DeliveryInterceptor implements NestInterceptor {
 
   constructor(
     private readonly reflector: Reflector,
+    private readonly client: MessagingClient,
     @Inject(MESSAGING_OPTIONS) options: MessagingOptions,
   ) {
     this.retries = options.retries ?? DEFAULT_RETRIES;
@@ -90,6 +93,10 @@ export class DeliveryInterceptor implements NestInterceptor {
   private async fail(delivery: Delivery, failure: MessageFailure): Promise<void> {
     const { queue, message, channel, isRequest } = delivery;
     const headers = { ...message.properties.headers };
+    // Republished as this service: keep who sent it first (publisherOf).
+    const publisher = this.client.publisherOf(message);
+    if (publisher === undefined) delete headers[PUBLISHER_HEADER];
+    else headers[PUBLISHER_HEADER] = publisher;
     const attempt = Number(headers[ATTEMPT_HEADER] ?? 0);
     const retry = failure.retryable && !isRequest && attempt < this.retries;
 
@@ -110,6 +117,7 @@ export class DeliveryInterceptor implements NestInterceptor {
         contentType: message.properties.contentType,
         messageId: message.properties.messageId,
         persistent: true,
+        userId: this.client.user,
         headers,
       });
     } catch (err) {

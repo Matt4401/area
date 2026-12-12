@@ -14,8 +14,8 @@ export interface TestBroker {
   url(user: string, password: string): string;
   /** Reads (and removes) every message of a queue, as the administrator. */
   drain(queue: string): Promise<amqp.GetMessage[]>;
-  /** Publishes a raw body to a queue, as the administrator. */
-  publishRaw(queue: string, body: unknown): Promise<void>;
+  /** Publishes a raw body to a queue, as the administrator (`area-admin`). */
+  publishRaw(queue: string, body: unknown, options?: amqp.Options.Publish): Promise<void>;
   stop(): Promise<void>;
 }
 
@@ -77,12 +77,14 @@ export async function startBroker(options: {
         await conn.close();
       }
     },
-    async publishRaw(queue, body) {
+    async publishRaw(queue, body, options = {}) {
       const conn = await admin();
       try {
         const ch = await conn.createConfirmChannel();
-        ch.sendToQueue(queue, Buffer.from(JSON.stringify(body)), { persistent: true });
-        await ch.waitForConfirms();
+        // A refused publish closes the channel; waitForConfirms alone never settles then.
+        const closed = new Promise<never>((_, reject) => ch.once('error', reject));
+        ch.sendToQueue(queue, Buffer.from(JSON.stringify(body)), { persistent: true, ...options });
+        await Promise.race([ch.waitForConfirms(), closed]);
       } finally {
         await conn.close();
       }
