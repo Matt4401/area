@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@area/config';
 import type { ConnectorManifest, NodeDescriptor } from '@area/contracts';
-import { CatalogRepository } from './catalog.repository.ts';
+import { iconUrl } from './catalog.icons.ts';
+import { CatalogRepository, type StoredService } from './catalog.repository.ts';
 
 export interface CatalogService {
-  readonly manifest: ConnectorManifest;
+  /** Without its icon: see `iconUrl`. */
+  readonly manifest: Omit<ConnectorManifest, 'icon'>;
+  /** Where core serves its sanitized icon, or null. */
+  readonly iconUrl: string | null;
   readonly available: boolean;
   readonly lastSeenAt: Date;
 }
@@ -48,12 +52,16 @@ export class CatalogReader {
     return row !== undefined && this.toService(row, now).available;
   }
 
-  private toService(
-    row: { manifest: ConnectorManifest; lastSeenAt: Date },
-    now: Date,
-  ): CatalogService {
+  /** A service's sanitized icon, if `hash` is its current one. */
+  async icon(service: string, hash: string): Promise<string | undefined> {
+    const row = await this.repository.byName(service);
+    return row?.iconHash === hash ? (row.iconSvg ?? undefined) : undefined;
+  }
+
+  private toService(row: StoredService, now: Date): CatalogService {
     return {
       manifest: row.manifest,
+      iconUrl: row.iconHash === null ? null : iconUrl(row.name, row.iconHash),
       lastSeenAt: row.lastSeenAt,
       available: now.getTime() - row.lastSeenAt.getTime() <= this.unavailableAfterMs,
     };

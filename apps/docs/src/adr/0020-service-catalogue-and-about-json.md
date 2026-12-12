@@ -97,7 +97,7 @@ The workflow module reads the catalogue through a read-only `CatalogReader` serv
 
 ### Icons
 
-An SVG from a connector can carry scripts. `core` sanitizes it on receipt with an allow-list of elements and attributes (no `script`, no event handler, no `foreignObject`, no external reference) and serves it at `/api/catalog/icons/<service>.<hash>.svg` with `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'` and an immutable cache. A Material icon name was rejected because it cannot show a service's own logo, and a PNG because it blurs at large sizes.
+An SVG from a connector can carry scripts. `core` sanitizes it on receipt with an allow-list of elements and attributes (no `script`, no event handler, no `foreignObject`, no external reference) and serves it at `/api/catalog/icons/<service>.<hash>.svg` with `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`, `X-Content-Type-Options: nosniff` and an immutable cache. A Material icon name was rejected because it cannot show a service's own logo, and a PNG because it blurs at large sizes.
 
 ### Documentation
 
