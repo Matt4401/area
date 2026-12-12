@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AuthKitModule } from '@area/auth-kit';
 import { createConfigModule } from '@area/config';
 import { MessagingModule } from '@area/messaging';
@@ -34,6 +35,8 @@ export class AppModule {
       imports: [
         await createConfigModule(coreEnv),
         MessagingModule.forRoot({ envPrefix: 'CORE' }),
+        // In-process cron jobs (@Cron), e.g. identity's purge of unconfirmed accounts.
+        ScheduleModule.forRoot(),
         ...CORE_MODULES,
         // Every route needs a session unless @Public() (ADR-0021). The adapter comes from
         // identity; once identity is its own service, the JWT adapter (#131) replaces it here.

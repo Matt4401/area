@@ -15,6 +15,7 @@ import { toMailLocale } from '#modules/identity/mail/confirmation-mail.ts';
 import { ConfirmationMailer } from '#modules/identity/mail/confirmation-mailer.ts';
 import { RegistrationController } from './registration.controller.ts';
 import { SessionAuthenticator } from './session.authenticator.ts';
+import { UnconfirmedAccountsPurge } from './unconfirmed-accounts.purge.ts';
 import { Users } from './users.ts';
 
 type VerificationMailer = AuthOptions['sendVerificationEmail'];
@@ -33,6 +34,7 @@ const optional = <K extends string>(key: K, value: string | undefined) =>
   providers: [
     Users,
     SessionAuthenticator,
+    UnconfirmedAccountsPurge,
     {
       provide: ConfirmationMailer,
       inject: [ConfigService],
