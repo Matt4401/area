@@ -22,4 +22,8 @@ export const coreEnv = z
   .refine((env) => !env.GOOGLE_CLIENT_ID === !env.GOOGLE_CLIENT_SECRET, {
     message: 'Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither',
     path: ['GOOGLE_CLIENT_SECRET'],
+  })
+  .refine((env) => !env.SMTP_USER === !env.SMTP_PASSWORD, {
+    message: 'Set both SMTP_USER and SMTP_PASSWORD, or neither',
+    path: ['SMTP_PASSWORD'],
   });

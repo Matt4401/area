@@ -13,7 +13,7 @@ const startupError = () =>
     (e: unknown) => e as EnvValidationError,
   );
 
-test.each(['BETTER_AUTH_SECRET', 'BETTER_AUTH_URL', 'WEB_ORIGIN'])(
+test.each(['BETTER_AUTH_SECRET', 'BETTER_AUTH_URL', 'WEB_ORIGIN', 'SMTP_HOST', 'MAIL_FROM'])(
   'core refuses to start without %s',
   async (key) => {
     vi.stubEnv(key, '');
@@ -39,4 +39,21 @@ test('core refuses half a Google configuration', async () => {
   const error = await startupError();
   expect(error).toBeInstanceOf(EnvValidationError);
   expect(error.problems).toEqual([{ key: 'GOOGLE_CLIENT_SECRET', reason: 'missing' }]);
+});
+
+test('core refuses an SMTP login without its password, without echoing the user', async () => {
+  vi.stubEnv('SMTP_USER', 'smtp-login@example.test');
+  const error = await startupError();
+  expect(error).toBeInstanceOf(EnvValidationError);
+  expect(error.problems).toEqual([{ key: 'SMTP_PASSWORD', reason: 'missing' }]);
+  expect(error.message).not.toContain('smtp-login');
+});
+
+test('core refuses an SMTP_SECURE that is not a boolean', async () => {
+  vi.stubEnv('SMTP_SECURE', 'maybe');
+  const error = await startupError();
+  expect(error).toBeInstanceOf(EnvValidationError);
+  expect(error.problems).toEqual([
+    { key: 'SMTP_SECURE', reason: expect.stringMatching(/^invalid/) },
+  ]);
 });
