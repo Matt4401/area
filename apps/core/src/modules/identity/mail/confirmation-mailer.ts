@@ -5,7 +5,7 @@ import { confirmationLink, confirmationMail, type MailLocale } from './confirmat
 export interface SmtpOptions {
   readonly host: string;
   readonly port: number;
-  /** TLS from the first byte (465). Otherwise STARTTLS when the server offers it. */
+  /** TLS from the first byte (465). Otherwise STARTTLS, mandatory when there is a login. */
   readonly secure: boolean;
   readonly user?: string;
   readonly password?: string;
@@ -37,13 +37,17 @@ export class ConfirmationMailer implements OnModuleDestroy {
   private readonly transport: Transporter;
 
   constructor(private readonly options: SmtpOptions) {
+    const auth =
+      options.user && options.password ? { user: options.user, pass: options.password } : undefined;
     this.transport = createTransport({
       host: options.host,
       port: options.port,
       secure: options.secure,
-      ...(options.user && options.password
-        ? { auth: { user: options.user, pass: options.password } }
-        : {}),
+      ...(auth ? { auth } : {}),
+      // Credentials only over TLS: without `secure`, STARTTLS is mandatory as soon as there is a
+      // login, so a server (or a man in the middle) that does not offer it gets no password.
+      // Without a login (Mailpit), plain SMTP stays allowed.
+      requireTLS: auth !== undefined && !options.secure,
       // Fail fast: the sign-up response does not wait for the mail, but a hung SMTP server
       // must not pile up sockets.
       connectionTimeout: 10_000,
