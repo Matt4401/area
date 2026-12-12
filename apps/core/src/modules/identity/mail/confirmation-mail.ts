@@ -1,8 +1,9 @@
 import { EMAIL_VERIFICATION_TTL_S } from '#modules/identity/auth.ts';
+import { locale, type Locale } from '@area/contracts';
 
-/** Languages of the product (MVP: French and English). */
-export const MAIL_LOCALES = ['en', 'fr'] as const;
-export type MailLocale = (typeof MAIL_LOCALES)[number];
+/** The product's languages (`@area/contracts`): every one has a mail. */
+export const MAIL_LOCALES = locale.options;
+export type MailLocale = Locale;
 
 /** The user's language when it is one we write in, English otherwise. */
 export const toMailLocale = (value: unknown): MailLocale =>

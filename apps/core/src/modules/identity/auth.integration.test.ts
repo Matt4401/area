@@ -3,7 +3,7 @@
 import { fileURLToPath } from 'node:url';
 import { type Db, runMigrations } from '@area/db';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import Fastify from 'fastify';
 import {
@@ -30,6 +30,8 @@ let db: Db & { $client: { end(): Promise<void> } };
 let auth: Auth;
 /** Confirmation tokens captured from the mailer, by email. */
 const mailbox = new Map<string, string>();
+/** Locale each confirmation mail was sent in. */
+const locales = new Map<string, string | undefined>();
 /** Every signed session token a test handled, checked against the logs at the end. */
 const issued = new Set<string>();
 /** Everything written to the console or stdout/stderr while this file runs. */
@@ -96,8 +98,9 @@ beforeAll(async () => {
         }
       },
     },
-    sendVerificationEmail: async ({ email, token }) => {
+    sendVerificationEmail: async ({ email, token, locale }) => {
       mailbox.set(email, token);
+      locales.set(email, locale);
     },
   });
 });
@@ -161,6 +164,24 @@ describe('local accounts', () => {
     });
     expect(byEmail.user.id).toBe(id);
     expect(byUsername?.user.id).toBe(id);
+  });
+
+  test('stores the locale given at sign-up and sends the mail in it, English by default', async () => {
+    const email = 'locale-fr@example.test';
+    const { user } = await auth.api.signUpEmail({
+      body: { email, password: PASSWORD, name: 'fr', username: 'locale_fr', locale: 'fr' },
+    });
+    const { email: plain, id } = await register('locale_default');
+    expect(locales.get(email)).toBe('fr');
+    expect(locales.get(plain)).toBe('en');
+    const rows = await db
+      .select({ id: schema.user.id, locale: schema.user.locale })
+      .from(schema.user)
+      .where(inArray(schema.user.id, [user.id, id]));
+    expect(Object.fromEntries(rows.map((r) => [r.id, r.locale]))).toEqual({
+      [user.id]: 'fr',
+      [id]: 'en',
+    });
   });
 
   test('rejects a tampered confirmation token', async () => {

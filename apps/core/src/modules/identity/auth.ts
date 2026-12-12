@@ -28,7 +28,7 @@ export interface AuthOptions {
   /** Origin of the web client, the only trusted origin for cookie requests. */
   readonly webOrigin: string;
   readonly google?: GoogleOptions;
-  /** `locale` is the user's stored language, when there is one (#125). */
+  /** `locale`: the user's stored language (the `locale` additional field). */
   readonly sendVerificationEmail: (data: {
     email: string;
     token: string;
@@ -52,6 +52,12 @@ export function createAuth(options: AuthOptions) {
       // Lax, not Strict: the OAuth callbacks from google.com (and github.com, #28) are
       // top-level cross-site navigations and must carry the session cookie.
       defaultCookieAttributes: { httpOnly: true, sameSite: 'lax' },
+    },
+    user: {
+      additionalFields: {
+        // Set by the register endpoint, read when sending mail. Validated by the contract first.
+        locale: { type: 'string', required: false, defaultValue: 'en', input: true },
+      },
     },
     emailAndPassword: { enabled: true, requireEmailVerification: true },
     emailVerification: {
