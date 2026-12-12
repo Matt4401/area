@@ -13,6 +13,7 @@ import { AUTH, VERIFICATION_MAILER } from './identity.tokens.ts';
 import { LOGIN_THROTTLING } from './login-throttling.ts';
 import { toMailLocale } from '#modules/identity/mail/confirmation-mail.ts';
 import { ConfirmationMailer } from '#modules/identity/mail/confirmation-mailer.ts';
+import { RegistrationController } from './registration.controller.ts';
 import { SessionAuthenticator } from './session.authenticator.ts';
 import { Users } from './users.ts';
 
@@ -26,7 +27,7 @@ const optional = <K extends string>(key: K, value: string | undefined) =>
     DbModule.forRoot({ name: 'identity', envPrefix: 'IDENTITY' }),
     ThrottlerModule.forRoot(LOGIN_THROTTLING),
   ],
-  controllers: [AuthController, GoogleIdTokenController],
+  controllers: [AuthController, GoogleIdTokenController, RegistrationController],
   // The auth-kit adapter: AppModule hands it to AuthKitModule. Nothing else leaves identity.
   exports: [SessionAuthenticator],
   providers: [
