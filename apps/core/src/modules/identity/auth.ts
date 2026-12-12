@@ -28,7 +28,12 @@ export interface AuthOptions {
   /** Origin of the web client, the only trusted origin for cookie requests. */
   readonly webOrigin: string;
   readonly google?: GoogleOptions;
-  readonly sendVerificationEmail: (data: { email: string; token: string }) => Promise<void>;
+  /** `locale` is the user's stored language, when there is one (#125). */
+  readonly sendVerificationEmail: (data: {
+    email: string;
+    token: string;
+    locale?: string;
+  }) => Promise<void>;
 }
 
 export function createAuth(options: AuthOptions) {
@@ -53,7 +58,11 @@ export function createAuth(options: AuthOptions) {
       sendOnSignUp: true,
       expiresIn: EMAIL_VERIFICATION_TTL_S,
       sendVerificationEmail: ({ user, token }) =>
-        sendVerificationEmail({ email: user.email, token }),
+        sendVerificationEmail({
+          email: user.email,
+          token,
+          locale: (user as { locale?: string }).locale,
+        }),
     },
     account: {
       // Google tokens are never needed (identity only), but Better Auth stores them: encrypt.

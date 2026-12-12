@@ -1,4 +1,4 @@
-import { Inject, Logger, Module, type OnModuleInit } from '@nestjs/common';
+import { Inject, Module, type OnModuleInit } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import type { FastifyAdapter } from '@nestjs/platform-fastify';
 import type { FastifyInstance } from 'fastify';
@@ -11,12 +11,15 @@ import { AuthController } from './auth.controller.ts';
 import { GoogleIdTokenController } from './google-id-token.controller.ts';
 import { AUTH, VERIFICATION_MAILER } from './identity.tokens.ts';
 import { LOGIN_THROTTLING } from './login-throttling.ts';
+import { toMailLocale } from '#modules/identity/mail/confirmation-mail.ts';
+import { ConfirmationMailer } from '#modules/identity/mail/confirmation-mailer.ts';
 import { SessionAuthenticator } from './session.authenticator.ts';
 import { Users } from './users.ts';
 
 type VerificationMailer = AuthOptions['sendVerificationEmail'];
 
-const logger = new Logger('IdentityModule');
+const optional = <K extends string>(key: K, value: string | undefined) =>
+  value ? ({ [key]: value } as Record<K, string>) : {};
 
 @Module({
   imports: [
@@ -30,11 +33,26 @@ const logger = new Logger('IdentityModule');
     Users,
     SessionAuthenticator,
     {
+      provide: ConfirmationMailer,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        new ConfirmationMailer({
+          host: config.getOrThrow<string>('SMTP_HOST'),
+          port: config.getOrThrow<number>('SMTP_PORT'),
+          secure: config.getOrThrow<boolean>('SMTP_SECURE'),
+          ...optional('user', config.get<string>('SMTP_USER')),
+          ...optional('password', config.get<string>('SMTP_PASSWORD')),
+          from: config.getOrThrow<string>('MAIL_FROM'),
+          webOrigin: config.getOrThrow<string>('WEB_ORIGIN'),
+        }),
+    },
+    {
       provide: VERIFICATION_MAILER,
-      // Placeholder until the SMTP mailer lands (#119): logs the send, never the token.
-      useValue: (async () => {
-        logger.warn('No mailer configured: confirmation mail not sent');
-      }) satisfies VerificationMailer,
+      inject: [ConfirmationMailer],
+      useFactory:
+        (mailer: ConfirmationMailer): VerificationMailer =>
+        ({ email, token, locale }) =>
+          mailer.send({ email, token, locale: toMailLocale(locale) }),
     },
     {
       provide: AUTH,
