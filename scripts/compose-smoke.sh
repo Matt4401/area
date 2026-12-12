@@ -46,7 +46,7 @@ echo "Starting the stack"
 if ! $keep; then trap 'docker compose down >/dev/null 2>&1' EXIT; fi
 # `up --wait` counts a one-shot service that exited 0 as a failure: start the
 # long-running services with --wait, then the one-shots, and check their exit code.
-one_shots=(db-bootstrap)
+one_shots=(db-bootstrap broker-bootstrap)
 mapfile -t long_running < <(docker compose config --services | grep -vxF -f <(printf '%s\n' "${one_shots[@]}"))
 up_log=$(mktemp)
 if ! docker compose up --build --wait --quiet-pull "${long_running[@]}" >"$up_log" 2>&1 ||
@@ -91,7 +91,7 @@ check "Traefik ping answers on the internal port" grep -q OK <<<"$(body "$intern
 check "dashboard port is bound to loopback only" \
   grep -q '^127.0.0.1:' <<<"$(docker compose port traefik 8080)"
 check "public /dashboard/ is the SPA, not Traefik" grep -q 'id="app"' <<<"$(body "$http/dashboard/")"
-for svc in web core postgres; do
+for svc in web core postgres rabbitmq; do
   check "$svc publishes no host port" bash -c '! grep -q -- "->" <<<"$1"' _ \
     "$(docker compose ps "$svc" --format '{{.Ports}}')"
 done
@@ -114,6 +114,22 @@ check "identity_runtime cannot connect to credentials" \
   psql -h 127.0.0.1 -U identity_runtime -d credentials -Atqc 'select 1'
 check "Traefik cannot reach PostgreSQL (data network only)" \
   bash -c '! docker compose exec -T traefik wget -q -T 2 -O- http://postgres:5432'
+
+echo "Broker"
+rabbitmqctl() { docker compose exec -T rabbitmq rabbitmqctl -q "$@"; }
+check "broker-bootstrap provisioned the broker and exited 0" \
+  grep -q '^0$' <<<"$(docker compose ps -a --format '{{.ExitCode}}' broker-bootstrap)"
+check "broker-bootstrap is idempotent (second run exits 0)" \
+  docker compose run --rm --no-deps broker-bootstrap
+check "guest cannot log in" bash -c '! docker compose exec -T rabbitmq rabbitmqctl -q authenticate_user guest guest'
+core_perms=$(rabbitmqctl list_user_permissions -p area core 2>/dev/null || true)
+check "core reads its own queues, configures nothing" \
+  grep -qF $'^$\t^amq\\.default$\t^(amq\\.rabbitmq\\.reply-to|core\\.catalog|core\\.engine|core\\.credentials)$' <<<"$core_perms"
+queues=$(rabbitmqctl list_queues -p area name policy)
+for q in core.catalog core.engine core.credentials; do
+  check "$q has 3 retry queues and a bounded DLQ" bash -c \
+    '[[ $(grep -cE "^$1\\.(retry\\.[123]|dlq)\s+$1\\." <<<"$2") == 4 ]]' _ "$q" "$queues"
+done
 
 echo "Access log"
 curl -s -o /dev/null "$http/callback?code=SMOKE-SECRET-CODE" || true

@@ -1,4 +1,5 @@
 import { dbEnv } from '@area/db';
+import { brokerEnv } from '@area/messaging';
 import { z } from 'zod';
 
 export const coreEnv = z.object({
@@ -8,4 +9,6 @@ export const coreEnv = z.object({
   ...dbEnv('CREDENTIALS'),
   ...dbEnv('WORKFLOW'),
   ...dbEnv('ENGINE'),
+  // ADR-0008: one broker user for core, one queue per consuming module.
+  ...brokerEnv('CORE'),
 });

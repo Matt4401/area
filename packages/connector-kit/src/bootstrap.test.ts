@@ -3,9 +3,12 @@ import { EnvValidationError } from '@area/config';
 import type { ConnectorManifest } from '@area/contracts';
 import { dbEnv, getDbToken } from '@area/db';
 import { z } from 'zod';
-import { CONNECTOR_MANIFEST, type ConnectorOptions, createConnectorApp } from './bootstrap.ts';
+import { type ConnectorOptions, createConnectorApp } from './bootstrap.ts';
+import { CONNECTOR_MANIFEST } from './manifest.token.ts';
 import { connectorBaseEnv } from './env.ts';
 import { migrateConnector } from './migrate.ts';
+import { TokenClient } from './token.client.ts';
+import { MessagingClient } from '@area/messaging';
 
 const manifest: ConnectorManifest = { schemaVersion: 1, name: 'demo', actions: [], reactions: [] };
 const db = { name: 'connector_demo', envPrefix: 'CONNECTOR_DEMO' } as const;
@@ -17,35 +20,52 @@ const options: ConnectorOptions = {
 };
 // No PostgreSQL here: the pool connects on the first query, not at boot.
 const url = 'postgres://connector_demo_runtime:pw@localhost:5432/connector_demo';
+// Unreachable on purpose: the broker client connects in the background.
+const brokerUrl = 'amqp://connector-demo:pw@127.0.0.1:1/area';
+
+const stubRuntimeEnv = () => {
+  vi.stubEnv('CONNECTOR_DEMO_DATABASE_URL', url);
+  vi.stubEnv('CONNECTOR_DEMO_BROKER_URL', brokerUrl);
+  vi.stubEnv('LOG_LEVEL', 'error');
+};
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
 describe('createConnectorApp', () => {
-  test('serves GET /health, registers its database and exposes the manifest', async () => {
-    vi.stubEnv('CONNECTOR_DEMO_DATABASE_URL', url);
-    vi.stubEnv('LOG_LEVEL', 'error');
+  test('serves GET /health, registers its database, broker client and manifest', async () => {
+    stubRuntimeEnv();
     const app = await createConnectorApp(options);
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
 
+    // No RabbitMQ here: the health probe says so.
     const res = await app.inject({ method: 'GET', url: '/health' });
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ status: 'ok' });
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toEqual({ status: 'degraded' });
     expect(app.get(CONNECTOR_MANIFEST)).toEqual(manifest);
     expect(app.get(getDbToken('connector_demo'))).toBeDefined();
+    expect(app.get(MessagingClient).isConnected()).toBe(false);
+    expect(app.get(TokenClient)).toBeDefined();
 
     await app.close();
   });
 
+  test('refuses to start without its broker URL', async () => {
+    stubRuntimeEnv();
+    vi.stubEnv('CONNECTOR_DEMO_BROKER_URL', undefined);
+    await expect(createConnectorApp(options)).rejects.toThrow(EnvValidationError);
+  });
+
   test('refuses to start with an invalid manifest', async () => {
-    vi.stubEnv('CONNECTOR_DEMO_DATABASE_URL', url);
+    stubRuntimeEnv();
     const bad = { ...manifest, name: '' };
     await expect(createConnectorApp({ ...options, manifest: bad })).rejects.toThrow(z.ZodError);
   });
 
   test('refuses to start without its database URL', async () => {
+    stubRuntimeEnv();
     vi.stubEnv('CONNECTOR_DEMO_DATABASE_URL', undefined);
     await expect(createConnectorApp(options)).rejects.toThrow(EnvValidationError);
   });

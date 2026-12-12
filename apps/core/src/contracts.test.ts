@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest';
-import { type PingMessage, pingMessage } from '@area/contracts';
+import { type Message, parseMessage } from '@area/contracts';
 
 test('core side parses a contract message', () => {
-  const msg: PingMessage = {
-    schemaVersion: 1,
+  const msg: Message<'token.request.v1'> = {
     id: crypto.randomUUID(),
-    sentAt: new Date().toISOString(),
+    type: 'token.request',
+    version: 1,
+    occurredAt: new Date().toISOString(),
+    payload: { userId: crypto.randomUUID(), service: 'github' },
   };
-  expect(pingMessage.parse(msg)).toEqual(msg);
+  expect(parseMessage('token.request.v1', msg)).toEqual({ ok: true, message: msg });
 });

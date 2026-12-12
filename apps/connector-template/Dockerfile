@@ -24,6 +24,7 @@ COPY packages/config/package.json packages/config/
 COPY packages/connector-kit/package.json packages/connector-kit/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/db/package.json packages/db/
+COPY packages/messaging/package.json packages/messaging/
 COPY packages/tsconfig/package.json packages/tsconfig/
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/vitest-config/package.json packages/vitest-config/

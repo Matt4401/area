@@ -58,13 +58,15 @@ async function boots(dir) {
       PORT: String(port),
       // No PostgreSQL needed: the pool connects on the first query.
       CONNECTOR_DEMO_DATABASE_URL: `postgres://connector_${NAME}_runtime:pw@localhost:5432/connector_${NAME}`,
+      // No RabbitMQ either: unreachable on purpose, so /health says degraded.
+      CONNECTOR_DEMO_BROKER_URL: `amqp://connector-${NAME}:pw@127.0.0.1:1/area`,
     },
   });
   try {
     for (let i = 0; i < 40; i += 1) {
       try {
         const res = await fetch(`http://127.0.0.1:${port}/health`);
-        if (res.status === 200 && (await res.json()).status === 'ok') return true;
+        if (res.status === 503 && (await res.json()).status === 'degraded') return true;
       } catch {
         // not listening yet
       }
@@ -113,11 +115,11 @@ try {
     throw new Error('scaffold failed');
   }
   const leftovers = filesUnder(appDir(NAME)).filter((file) =>
-    /connector[-_]template|CONNECTOR_TEMPLATE/.test(readFileSync(file, 'utf8')),
+    /connector[-_.]template|CONNECTOR_TEMPLATE/.test(readFileSync(file, 'utf8')),
   );
   check(`no template name left (${leftovers.join(', ') || 'none'})`, leftovers.length === 0);
   check(
-    '.env.example lists its database passwords',
+    '.env.example lists its database and broker passwords',
     readFileSync(envExampleFile, 'utf8').includes(envBlock(NAME).join('\n')),
   );
   check('compose.yaml includes it and is valid', composeValid());
@@ -129,7 +131,7 @@ try {
   }
 
   step('Generated app boots and answers GET /health');
-  check('GET /health returns 200 ok', await boots(appDir(NAME)));
+  check('GET /health returns 503 degraded without a broker', await boots(appDir(NAME)));
   const migrate = spawnSync(process.execPath, ['dist/migrate.js'], {
     cwd: appDir(NAME),
     encoding: 'utf8',

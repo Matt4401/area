@@ -52,7 +52,7 @@ The code is released under the [MIT licence](LICENSE).
 | [apps/web/](apps/web/) | Web client (Vue 3 + Vite, Tailwind CSS, vue-i18n in French and English) |
 | [apps/docs/](apps/docs/) | Documentation site (VitePress): ADRs, MVP scope |
 | [apps/connector-template/](apps/connector-template/) | Source of every connector, copied by `pnpm new-connector <name>`; never deployed. See [CONTRIBUTING.md](CONTRIBUTING.md#connectors) |
-| [packages/](packages/) | Shared libraries (`@area/*`): `contracts` holds the types and Zod schemas shared by core, connectors and web; [`config`](packages/config/) validates each service's configuration; [`db`](packages/db/) connects a service to its PostgreSQL databases and runs their migrations; [`connector-kit`](packages/connector-kit/) boots and migrates a connector; shared TypeScript, ESLint and Vitest config; `placeholder` only proves the pipeline |
+| [packages/](packages/) | Shared libraries (`@area/*`): `contracts` holds the types and Zod schemas shared by core, connectors and web; [`config`](packages/config/) validates each service's configuration; [`db`](packages/db/) connects a service to its PostgreSQL databases and runs their migrations; [`messaging`](packages/messaging/) sends and consumes RabbitMQ messages (acks, retries, dead letters); [`connector-kit`](packages/connector-kit/) boots and migrates a connector; shared TypeScript, ESLint and Vitest config; `placeholder` only proves the pipeline |
 
 ## Web client
 
@@ -71,13 +71,15 @@ The language follows the browser on the first visit (French if the browser is in
 
 | Module | Owns |
 |---|---|
-| `gateway` | HTTP entry of the API (today `GET /api/ping`, typed by `HealthResponse` from `@area/contracts`) |
+| `gateway` | HTTP entry of the API (today `GET /api/ping`, liveness, and `GET /api/health`, `503 degraded` while the broker is unreachable; both typed by `HealthResponse` from `@area/contracts`) |
 | `identity` | Users, local and OIDC authentication |
 | `credentials` | Delegated credentials (OAuth 2.0 tokens) |
 | `workflow` | Workflow model and save-time validation |
 | `catalog` | Services, Actions, REActions and `about.json` |
 | `scheduler` | Hooks and polling |
 | `engine` | Workflow runs |
+
+`catalog`, `engine` and `credentials` each consume their own RabbitMQ queue (`core.catalog`, `core.engine`, `core.credentials`) with [`@area/messaging`](packages/messaging/README.md) (ADR-0008). For now they only log the manifests, events and job results they receive (the engine through its inbox), and answer every token request with `not_connected`.
 
 The API description is served by core itself: <http://localhost:3000/api/openapi.json> (OpenAPI) and <http://localhost:3000/api/docs> ([Scalar](apps/docs/src/adr/0018-api-reference-ui.md) API reference, served by core, no CDN), generated from the Zod schemas of `@area/contracts` ([ADR-0017](apps/docs/src/adr/0017-openapi-generation-from-zod-contracts.md)). A test in `apps/core` fails when a real response disagrees with the spec.
 
@@ -145,7 +147,8 @@ Ports and HSTS are set in `.env` (see [.env.example](.env.example)). Change `HTT
 How it fits together ([ADR-0012](apps/docs/src/adr/0012-reverse-proxy.md)):
 
 - **Traefik** ([infra/traefik/](infra/traefik/)) is the only container with published ports. Public routes are declared in [infra/traefik/dynamic/routes.yml](infra/traefik/dynamic/routes.yml) (file provider, [ADR-0016](apps/docs/src/adr/0016-compose-routing-without-the-docker-socket.md)). Shared middlewares (`security-headers`, `edge-rate-limit`) are in [infra/traefik/dynamic/middlewares.yml](infra/traefik/dynamic/middlewares.yml).
-- No Docker socket and no host folder mount, because the hosting provider allows neither: Traefik's config and the db-bootstrap scripts are baked into images ([infra/traefik/Dockerfile](infra/traefik/Dockerfile), [infra/postgres/Dockerfile](infra/postgres/Dockerfile)). After editing them, run `docker compose up --build`. Deployment on Mikoshi: see [the deployment doc](apps/docs/src/deployment.md).
+- No Docker socket and no host folder mount, because the hosting provider allows neither: Traefik's config and the db-bootstrap and broker-bootstrap scripts are baked into images ([infra/traefik/Dockerfile](infra/traefik/Dockerfile), [infra/postgres/Dockerfile](infra/postgres/Dockerfile), [infra/rabbitmq/Dockerfile](infra/rabbitmq/Dockerfile)). After editing them, run `docker compose up --build`. Deployment on Mikoshi: see [the deployment doc](apps/docs/src/deployment.md).
 - **PostgreSQL** ([ADR-0004](apps/docs/src/adr/0004-persistence.md)) is never published and sits on the internal `data` network. The one-shot **db-bootstrap** service ([infra/postgres/bootstrap.sh](infra/postgres/bootstrap.sh)) creates one database and two roles per service (`<db>_owner` for migrations, `<db>_runtime` for the app) on every `up`, then exits 0. To reach PostgreSQL from the host (psql, Drizzle Studio), add [compose.dev.yaml](compose.dev.yaml): `docker compose -f compose.yaml -f compose.dev.yaml up -d` binds it to `127.0.0.1:${POSTGRES_PORT}`. Services use it through [`@area/db`](packages/db/), see [its README](packages/db/README.md#add-a-table-and-a-migration).
+- **RabbitMQ** ([ADR-0008](apps/docs/src/adr/0008-message-broker.md)) carries every exchange between core and connectors. It is never published, sits on the `data` network and has no `guest` user. The one-shot **broker-bootstrap** service ([infra/rabbitmq/bootstrap.sh](infra/rabbitmq/bootstrap.sh)) creates the `area` vhost, one broker user per service with read access to its own queues only, and each work queue with its retry queues and bounded dead-letter queue, on every `up`, then exits 0. Connectors provision their own user and queue from their `compose.yaml`. With [compose.dev.yaml](compose.dev.yaml), AMQP and the management UI are bound to `127.0.0.1:${RABBITMQ_PORT}` and `127.0.0.1:${RABBITMQ_MANAGEMENT_PORT}`.
 - The **web** image ([apps/web/Dockerfile](apps/web/Dockerfile), built from the repository root) builds the Vite bundle, then serves it with unprivileged nginx on port 8080. Unknown paths return `index.html` (SPA fallback), hashed `/assets/` are cached for a year, and the CSP is set there ([apps/web/docker/](apps/web/docker/)).
 - The **core** image ([apps/core/Dockerfile](apps/core/Dockerfile), built from the repository root) builds `@area/contracts`, `@area/config` and `@area/db` before core, then ships only the production dependencies, as the unprivileged `node` user on a read-only filesystem. Traefik routes `/api` to it without rewriting the path.

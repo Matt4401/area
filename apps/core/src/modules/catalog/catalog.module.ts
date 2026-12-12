@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CatalogConsumer } from './catalog.consumer.ts';
 
-@Module({})
+@Module({ controllers: [CatalogConsumer] })
 export class CatalogModule {}

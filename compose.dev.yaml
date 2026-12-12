@@ -1,7 +1,20 @@
-# Local development only: publishes PostgreSQL on the loopback interface, for
-# psql or Drizzle Studio. Never use it on a shared host (ADR-0004).
+# Local development only: publishes PostgreSQL (psql, Drizzle Studio) and
+# RabbitMQ (AMQP, management UI) on the loopback interface. Never use it on a
+# shared host (ADR-0004).
 # Usage: docker compose -f compose.yaml -f compose.dev.yaml up
 services:
   postgres:
     ports:
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    networks: [data, dev]
+  rabbitmq:
+    ports:
+      - '127.0.0.1:${RABBITMQ_PORT:-5672}:5672'
+      - '127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672'
+    networks: [data, dev]
+
+networks:
+  # Docker publishes no port of a container that is only on an internal
+  # network (data): this one exists just to carry the loopback ports.
+  dev:
+    name: area_dev
