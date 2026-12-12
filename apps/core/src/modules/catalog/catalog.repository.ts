@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ConnectorManifest } from '@area/contracts';
 import { type Db, type DbTransaction, InjectDb } from '@area/db';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, lt, sql } from 'drizzle-orm';
 import { services } from './catalog.schema.ts';
 
 export type StoredService = typeof services.$inferSelect;
@@ -31,6 +31,16 @@ export class CatalogRepository {
       })
       .returning({ name: services.name });
     return saved.length > 0;
+  }
+
+  /** Records that `name` is alive; returns false for a service with no manifest yet. */
+  async touch(name: string, at: Date): Promise<boolean> {
+    const touched = await this.db
+      .update(services)
+      .set({ lastSeenAt: at })
+      .where(and(eq(services.name, name), lt(services.lastSeenAt, at)))
+      .returning({ name: services.name });
+    return touched.length > 0 || (await this.byName(name)) !== undefined;
   }
 
   async all(): Promise<StoredService[]> {

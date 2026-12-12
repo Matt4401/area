@@ -2,14 +2,14 @@
 // migrations: what it stores from the manifests connectors publish (ADR-0020).
 import 'reflect-metadata';
 import { fileURLToPath } from 'node:url';
-import type { ConnectorManifest, Message } from '@area/contracts';
+import { type ConnectorManifest, type Message, UNAVAILABLE_AFTER_MS } from '@area/contracts';
 import { runMigrations } from '@area/db';
 import { MessageFailure } from '@area/messaging';
 import type { RmqContext } from '@nestjs/microservices';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { CatalogConsumer } from '#modules/catalog/catalog.consumer.ts';
-import { CatalogReader, UNAVAILABLE_AFTER_MS } from '#modules/catalog/catalog.reader.ts';
+import { CatalogReader } from '#modules/catalog/catalog.reader.ts';
 import { createApp } from './create-app.ts';
 
 const IMAGE = 'postgres:18.7-alpine3.24'; // same tag as compose.yaml
@@ -151,5 +151,46 @@ test('a service not heard from for three heartbeats is unavailable, and stays li
     expect(await reader.isAvailable('unknown')).toBe(false);
     const quiet = (await reader.services(later)).find((s) => s.manifest.name === 'quiet');
     expect(quiet).toMatchObject({ available: false });
+  });
+});
+
+const heartbeat = (name: string, at: Date): Message<'connector.heartbeat.v1'> => ({
+  id: crypto.randomUUID(),
+  type: 'connector.heartbeat',
+  version: 1,
+  occurredAt: at.toISOString(),
+  payload: { name, version: '1.0.0' },
+});
+
+test('heartbeats keep a service available; a stale or foreign one changes nothing', async () => {
+  await withApp(async (consumer, reader) => {
+    const t0 = new Date();
+    const after = (ms: number) => new Date(t0.getTime() + ms);
+    await consumer.onManifest(message(manifest('beating', ['a']), t0), from('connector-beating'));
+    // The manifest was received now: its lastSeenAt is the receipt time, close to t0.
+
+    // Beats every 30 s keep it available well past the first window.
+    for (const ms of [30_000, 60_000, 90_000, 120_000]) {
+      await consumer.onHeartbeat(heartbeat('beating', after(ms)), from('connector-beating'));
+    }
+    expect(await reader.isAvailable('beating', after(200_000))).toBe(true);
+    expect(await reader.isAvailable('beating', after(120_000 + UNAVAILABLE_AFTER_MS + 1))).toBe(
+      false,
+    );
+
+    // An old heartbeat delivered late does not move lastSeenAt back.
+    await consumer.onHeartbeat(heartbeat('beating', after(1_000)), from('connector-beating'));
+    expect(await reader.isAvailable('beating', after(200_000))).toBe(true);
+
+    // Another connector cannot keep it alive.
+    const error = await consumer
+      .onHeartbeat(heartbeat('beating', after(500_000)), from('connector-other'))
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: 'forbidden_publisher' });
+    expect(await reader.isAvailable('beating', after(500_000))).toBe(false);
+
+    // A heartbeat before any manifest stores nothing.
+    await consumer.onHeartbeat(heartbeat('ghost', t0), from('connector-ghost'));
+    expect(await reader.isAvailable('ghost')).toBe(false);
   });
 });
