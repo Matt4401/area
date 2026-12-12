@@ -2,7 +2,7 @@ import { runMigrations } from '@area/db';
 
 // Run by the `core-migrate` Compose service before core starts. Paths are relative to the
 // working directory (the package root), where the Dockerfile keeps the migrations.
-const databases = ['identity', 'credentials', 'workflow', 'engine'];
+const databases = ['identity', 'credentials', 'workflow', 'catalog', 'engine'];
 await runMigrations(
   databases.map((name) => ({
     name,

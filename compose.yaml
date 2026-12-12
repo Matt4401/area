@@ -58,6 +58,7 @@ services:
       IDENTITY_MIGRATION_DATABASE_URL: postgres://identity_owner:${IDENTITY_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/identity
       CREDENTIALS_MIGRATION_DATABASE_URL: postgres://credentials_owner:${CREDENTIALS_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/credentials
       WORKFLOW_MIGRATION_DATABASE_URL: postgres://workflow_owner:${WORKFLOW_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/workflow
+      CATALOG_MIGRATION_DATABASE_URL: postgres://catalog_owner:${CATALOG_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/catalog
       ENGINE_MIGRATION_DATABASE_URL: postgres://engine_owner:${ENGINE_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/engine
     networks: [data]
 
@@ -79,6 +80,7 @@ services:
       IDENTITY_DATABASE_URL: postgres://identity_runtime:${IDENTITY_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/identity
       CREDENTIALS_DATABASE_URL: postgres://credentials_runtime:${CREDENTIALS_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/credentials
       WORKFLOW_DATABASE_URL: postgres://workflow_runtime:${WORKFLOW_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/workflow
+      CATALOG_DATABASE_URL: postgres://catalog_runtime:${CATALOG_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/catalog
       ENGINE_DATABASE_URL: postgres://engine_runtime:${ENGINE_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/engine
       CORE_BROKER_URL: amqp://core:${CORE_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
     tmpfs:
@@ -132,7 +134,7 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
       # core databases only. connector_github and connector_discord are not
       # created here: the connector template creates and initialises them later.
-      AREA_DATABASES: identity credentials workflow scheduler engine run_records
+      AREA_DATABASES: identity credentials workflow catalog scheduler engine run_records
     networks: [data]
 
   # Message broker between core and connectors (ADR-0008). Never published on

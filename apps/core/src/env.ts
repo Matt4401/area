@@ -8,6 +8,7 @@ export const coreEnv = z.object({
   ...dbEnv('IDENTITY'),
   ...dbEnv('CREDENTIALS'),
   ...dbEnv('WORKFLOW'),
+  ...dbEnv('CATALOG'),
   ...dbEnv('ENGINE'),
   // ADR-0008: one broker user for core, one queue per consuming module.
   ...brokerEnv('CORE'),

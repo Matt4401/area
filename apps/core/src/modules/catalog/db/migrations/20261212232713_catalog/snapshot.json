@@ -1,0 +1,209 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "373badcf-38ef-40e5-b53e-6fde934ed0cf",
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "processed_messages"],
+      "writes": [
+        "s|tbl|public.processed_messages",
+        "n|tbl|public.processed_messages",
+        "e|tbl|public.processed_messages",
+        "n|rel|public.processed_messages",
+        "n|type|public.processed_messages",
+        "n|rel|public.processed_messages_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "services"],
+      "writes": [
+        "s|tbl|public.services",
+        "n|tbl|public.services",
+        "e|tbl|public.services",
+        "n|rel|public.services",
+        "n|type|public.services",
+        "n|rel|public.services_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "processed_messages",
+        "processed_messages_processed_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.processed_messages_processed_at_idx",
+        "n|idx|public.processed_messages_processed_at_idx",
+        "e|idx|public.processed_messages_processed_at_idx",
+        "n|rel|public.processed_messages_processed_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.processed_messages",
+        "n|sch|public",
+        "n|col|public.processed_messages.processed_at"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "processed_messages",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "services",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "table": "processed_messages",
+      "name": "message_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "processed_messages",
+      "name": "processed_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "services",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "services",
+      "name": "version",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "services",
+      "name": "manifest",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "services",
+      "name": "published_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "services",
+      "name": "received_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "services",
+      "name": "last_seen_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "processed_messages",
+      "name": "processed_messages_processed_at_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "processed_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "processed_messages",
+      "name": "processed_messages_pkey",
+      "columns": ["message_id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "services",
+      "name": "services_pkey",
+      "columns": ["name"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ const bootstrapScript = fileURLToPath(
   new URL('../../../infra/postgres/bootstrap.sh', import.meta.url),
 );
 const sqlDir = fileURLToPath(new URL('../../../infra/postgres/sql', import.meta.url));
-const databases = ['identity', 'credentials', 'workflow', 'engine'];
+const databases = ['identity', 'credentials', 'workflow', 'catalog', 'engine'];
 
 let pg: StartedPostgreSqlContainer;
 const url = (role: string, database: string) =>
