@@ -115,7 +115,9 @@ try {
     throw new Error('scaffold failed');
   }
   const leftovers = filesUnder(appDir(NAME)).filter((file) =>
-    /connector[-_.]template|CONNECTOR_TEMPLATE/.test(readFileSync(file, 'utf8')),
+    /connector[-_.]template|CONNECTOR_TEMPLATE|name: 'template'|en: 'Template'/.test(
+      readFileSync(file, 'utf8'),
+    ),
   );
   check(`no template name left (${leftovers.join(', ') || 'none'})`, leftovers.length === 0);
   check(

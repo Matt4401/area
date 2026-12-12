@@ -14,7 +14,7 @@ const capability = z.string().regex(/^[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*$/);
 const nodeId = z.string().regex(/^node_\d+$/);
 
 /** connector → catalog, at every startup. */
-export const manifestV1 = envelope('manifest', 1, z.strictObject(connectorManifest.shape));
+export const manifestV1 = envelope('manifest', 1, connectorManifest);
 
 /** scheduler → connector: poll one trigger now. The cursor stays in the connector's database (#32). */
 export const pollTickV1 = envelope(

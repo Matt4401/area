@@ -30,12 +30,17 @@ const target = appDir(name);
 if (exists(target)) fail(`apps/connector-${name} already exists`);
 
 const snake = name.replaceAll('-', '_');
+const title = name
+  .split('-')
+  .map((word) => word[0].toUpperCase() + word.slice(1))
+  .join(' ');
 const replacements = [
   ['connector-template', `connector-${name}`],
   ['connector_template', `connector_${snake}`],
   ['CONNECTOR_TEMPLATE', `CONNECTOR_${snake.toUpperCase()}`],
   ['connector.template', `connector.${name}`], // its broker queue
   ["name: 'template'", `name: '${name}'`],
+  ["displayName: { en: 'Template' }", `displayName: { en: '${title}' }`], // its manifest
 ];
 const SKIP = new Set(['node_modules', 'dist', 'coverage', '.turbo']);
 

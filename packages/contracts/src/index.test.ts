@@ -3,7 +3,7 @@ import { aboutJson, healthResponse, messages } from './index.js';
 
 test('bad payloads are rejected', () => {
   expect(healthResponse.safeParse({ status: 'down' }).success).toBe(false);
-  expect(aboutJson.safeParse({ schemaVersion: 1 }).success).toBe(false);
+  expect(aboutJson.safeParse({ schemaVersion: 1, services: [] }).success).toBe(false);
 });
 
 test('every message pattern is <type>.v<version> of its envelope', () => {

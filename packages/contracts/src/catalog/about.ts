@@ -1,16 +1,30 @@
 import { z } from 'zod';
+import { checkService, serviceFields } from './manifest.js';
 
-// Placeholder about.json shape; real one comes with the catalogue epic.
-export const connectorManifest = z.object({
-  schemaVersion: z.literal(1),
-  name: z.string().min(1),
-  actions: z.array(z.string()),
-  reactions: z.array(z.string()),
-});
-export type ConnectorManifest = z.infer<typeof connectorManifest>;
+export * from './manifest.js';
 
-export const aboutJson = z.object({
+/**
+ * A service in about.json: its manifest, with the icon replaced by the URL
+ * core serves it at, and its availability (ADR-0020).
+ */
+export const aboutService = z
+  .strictObject({
+    ...serviceFields,
+    /** Sanitized icon served by core, or null when the manifest has none. */
+    iconUrl: z.string().startsWith('/api/').nullable(),
+    /** False when the connector missed three heartbeat intervals. */
+    available: z.boolean(),
+    /** Last manifest or heartbeat received. */
+    lastSeenAt: z.iso.datetime(),
+  })
+  .superRefine(checkService);
+export type AboutService = z.infer<typeof aboutService>;
+
+/** `GET /api/about.json`: every Service, Action and REAction the clients may offer. */
+export const aboutJson = z.strictObject({
   schemaVersion: z.literal(1),
-  services: z.array(connectorManifest),
+  generatedAt: z.iso.datetime(),
+  /** Sorted by `name`. */
+  services: z.array(aboutService),
 });
 export type AboutJson = z.infer<typeof aboutJson>;

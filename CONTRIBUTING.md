@@ -193,7 +193,7 @@ Then edit, in the new folder only:
 
 | File                 | What to do                                                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------- |
-| `src/manifest.ts`    | Declare the Actions and REActions (typed `ConnectorManifest`, validated at boot).           |
+| `src/manifest.ts`    | Describe the Service and declare its Actions and REActions, with their parameters and outputs (typed `ConnectorManifest`, validated at boot, see the [about.json reference](apps/docs/src/reference/about-json.md)). |
 | `src/env.ts`         | Add the connector's variables to `connectorBaseEnv` with `.extend()`.                       |
 | `src/db/schema.ts`   | Declare its tables, then `pnpm db:generate -- --name <change>` ([packages/db](packages/db/README.md#add-a-table-and-a-migration)). Inject the database with `@InjectDb(db.name)`. |
 | `src/connector.ts`   | Add the connector's Nest modules to `imports`.                                              |
