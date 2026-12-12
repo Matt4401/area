@@ -8,6 +8,7 @@ import { type Auth, type AuthOptions, createAuth } from './auth.ts';
 import { mountOAuthCallback } from './auth-callback.ts';
 import { GoogleIdTokenController } from './google-id-token.controller.ts';
 import { AUTH, VERIFICATION_MAILER } from './identity.tokens.ts';
+import { SessionAuthenticator } from './session.authenticator.ts';
 
 type VerificationMailer = AuthOptions['sendVerificationEmail'];
 
@@ -16,7 +17,10 @@ const logger = new Logger('IdentityModule');
 @Module({
   imports: [DbModule.forRoot({ name: 'identity', envPrefix: 'IDENTITY' })],
   controllers: [GoogleIdTokenController],
+  // The auth-kit adapter: AppModule hands it to AuthKitModule. Nothing else leaves identity.
+  exports: [SessionAuthenticator],
   providers: [
+    SessionAuthenticator,
     {
       provide: VERIFICATION_MAILER,
       // Placeholder until the SMTP mailer lands (#119): logs the send, never the token.

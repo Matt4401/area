@@ -20,6 +20,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Public } from '@area/auth-kit';
 import { googleIdTokenSignInRequest, sessionTokenResponse } from '@area/contracts';
 import { APIError } from 'better-auth/api';
 import { createZodDto, ZodValidationPipe } from 'nestjs-zod';
@@ -42,6 +43,7 @@ const REJECTED_TOKEN = new Set([
  * answers with a Bearer session. Same account linking rules as the web flow.
  */
 @ApiTags('auth')
+@Public()
 @Controller('auth/google')
 export class GoogleIdTokenController {
   constructor(@Inject(AUTH) private readonly auth: Auth) {}
