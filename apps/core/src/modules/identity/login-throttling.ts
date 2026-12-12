@@ -1,0 +1,28 @@
+import type { ThrottlerOptions } from '@nestjs/throttler';
+
+const MINUTE = 60_000;
+
+/** Lower-cased, trimmed login identifier: `Ada@Example.test` and `ada@example.test` share a budget. */
+const identifierOf = (req: Record<string, unknown>) => {
+  const body = req.body as { identifier?: unknown } | undefined;
+  return typeof body?.identifier === 'string' ? body.identifier.trim().toLowerCase() : '';
+};
+
+/**
+ * Limits on the login route (SEC-AUTH, ADR-0019): Better Auth's own limiter lives in its HTTP
+ * router, which our controllers bypass. Two budgets, both must hold:
+ * - per client IP (Fastify's `request.ip`, the address Traefik saw), against one client trying
+ *   many accounts;
+ * - per account, against many clients guessing one account's password.
+ * In memory: fine for one core instance, a shared store is needed once core scales out.
+ */
+export const LOGIN_THROTTLERS: ThrottlerOptions[] = [
+  { name: 'ip', ttl: MINUTE, limit: 20 },
+  {
+    name: 'account',
+    ttl: 15 * MINUTE,
+    limit: 10,
+    getTracker: (req) => `account:${identifierOf(req)}`,
+    skipIf: (context) => identifierOf(context.switchToHttp().getRequest()) === '',
+  },
+];

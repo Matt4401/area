@@ -19,7 +19,10 @@ const SCALAR_BUNDLE = new URL('../assets/scalar.js', import.meta.url);
 export async function createApp(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
     await AppModule.forRoot(),
-    new FastifyAdapter(),
+    // One proxy hop (Traefik): request.ip is the client address Traefik appended to
+    // X-Forwarded-For, not Traefik's own, so per-IP rate limits see real clients. A client
+    // cannot spoof it: entries it sends itself sit before Traefik's.
+    new FastifyAdapter({ trustProxy: (_address, hop) => hop < 1 }),
   );
   app.setGlobalPrefix(API_PREFIX);
   const document = cleanupOpenApiDoc(

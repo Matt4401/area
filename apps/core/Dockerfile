@@ -20,6 +20,7 @@ RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 # Install from the manifests only, so this layer stays cached until a dependency changes.
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/core/package.json apps/core/
+COPY packages/auth-kit/package.json packages/auth-kit/
 COPY packages/config/package.json packages/config/
 COPY packages/contracts/package.json packages/contracts/
 COPY packages/db/package.json packages/db/
@@ -32,7 +33,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 COPY . .
 # The runtime entry of the workspace packages is dist: build them before core.
-RUN pnpm --filter @area/contracts --filter @area/config --filter @area/db build \
+RUN pnpm --filter @area/contracts --filter @area/config --filter @area/db --filter @area/auth-kit build \
     && pnpm --filter @area/core build \
     && pnpm --filter @area/core deploy --legacy --prod /out
 

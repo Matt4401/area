@@ -9,8 +9,10 @@ import {
   Post,
   ServiceUnavailableException,
   UnauthorizedException,
+  UseGuards,
   UsePipes,
 } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -20,6 +22,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Public } from '@area/auth-kit';
 import { googleIdTokenSignInRequest, sessionTokenResponse } from '@area/contracts';
 import { APIError } from 'better-auth/api';
 import { createZodDto, ZodValidationPipe } from 'nestjs-zod';
@@ -42,12 +45,15 @@ const REJECTED_TOKEN = new Set([
  * answers with a Bearer session. Same account linking rules as the web flow.
  */
 @ApiTags('auth')
+@Public()
 @Controller('auth/google')
 export class GoogleIdTokenController {
   constructor(@Inject(AUTH) private readonly auth: Auth) {}
 
   @Post('id-token')
   @HttpCode(200)
+  // Per client IP only: there is no identifier before the token is verified.
+  @UseGuards(ThrottlerGuard)
   // Until #117 registers the pipe globally.
   @UsePipes(ZodValidationPipe)
   @ApiOkResponse({ type: SessionTokenDto, description: 'Signed in; no cookie is set' })

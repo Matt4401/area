@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { type Db, runMigrations } from '@area/db';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -23,6 +24,7 @@ import { type AuthOptions, createAuth } from './auth.ts';
 import { GoogleIdTokenController } from './google-id-token.controller.ts';
 import * as schema from './identity.schema.ts';
 import { AUTH } from './identity.tokens.ts';
+import { LOGIN_THROTTLERS } from './login-throttling.ts';
 
 const IMAGE = 'postgres:18.7-alpine3.24'; // same tag as compose.yaml
 const BASE_URL = 'http://localhost';
@@ -53,6 +55,7 @@ const authOptions = (google: AuthOptions['google']): AuthOptions => ({
 
 async function appWith(instance: ReturnType<typeof createAuth>) {
   const moduleRef = await Test.createTestingModule({
+    imports: [ThrottlerModule.forRoot({ throttlers: LOGIN_THROTTLERS })],
     controllers: [GoogleIdTokenController],
     providers: [{ provide: AUTH, useValue: instance }],
   }).compile();
