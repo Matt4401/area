@@ -1,8 +1,9 @@
 import { Controller, Get, Logger, NotFoundException, Param, Res } from '@nestjs/common';
-import { ApiNotFoundResponse, ApiOkResponse, ApiProduces, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiProduces, ApiTags } from '@nestjs/swagger';
 import { Public } from '@area/auth-kit';
 import { type AboutJson, aboutJson, aboutService } from '@area/contracts';
 import { createZodDto } from 'nestjs-zod';
+import { ApiProblems } from '#modules/gateway/http/api-problems.decorator.ts';
 import { CatalogReader } from './catalog.reader.ts';
 
 // The Zod schema stays in @area/contracts; the class only lets Swagger see it.
@@ -59,7 +60,7 @@ export class CatalogController {
   @Get('catalog/icons/:file')
   @ApiProduces('image/svg+xml')
   @ApiOkResponse({ description: 'The sanitized SVG icon of a service' })
-  @ApiNotFoundResponse({ description: 'No such service, or not its current icon' })
+  @ApiProblems({ 404: '`not_found`: no such service, or not its current icon' })
   async icon(
     @Param('file') file: string,
     @Res({ passthrough: true }) reply: Reply,

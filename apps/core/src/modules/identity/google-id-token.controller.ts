@@ -12,19 +12,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import {
-  ApiBadRequestResponse,
-  ApiConflictResponse,
-  ApiForbiddenResponse,
-  ApiOkResponse,
-  ApiServiceUnavailableResponse,
-  ApiTags,
-  ApiUnauthorizedResponse,
-} from '@nestjs/swagger';
+import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Public } from '@area/auth-kit';
 import { googleIdTokenSignInRequest, sessionTokenResponse } from '@area/contracts';
 import { APIError } from 'better-auth/api';
 import { createZodDto } from 'nestjs-zod';
+import { ApiProblems } from '#modules/gateway/http/api-problems.decorator.ts';
 import type { Auth } from './auth.ts';
 import { AUTH } from './identity.tokens.ts';
 
@@ -54,15 +47,14 @@ export class GoogleIdTokenController {
   // Per client IP only: there is no identifier before the token is verified.
   @UseGuards(ThrottlerGuard)
   @ApiOkResponse({ type: SessionTokenDto, description: 'Signed in; no cookie is set' })
-  @ApiBadRequestResponse({ description: 'Malformed body' })
-  @ApiUnauthorizedResponse({
-    description: 'Invalid, expired or foreign ID token, or a nonce that does not match',
+  @ApiProblems({
+    400: '`validation_failed`',
+    401: '`unauthorized`: invalid, expired or foreign ID token, or a nonce that does not match',
+    403: '`forbidden`: Google has not verified this email. `foreign_origin`: cross-site',
+    409: '`conflict`: an unconfirmed local account uses this email: confirm it, or wait 24 h',
+    429: '`too_many_requests`: too many attempts from this client',
+    503: '`service_unavailable`: Google sign-in is not configured',
   })
-  @ApiForbiddenResponse({ description: 'Google has not verified this email address' })
-  @ApiConflictResponse({
-    description: 'An unconfirmed local account uses this email: confirm it, or wait 24 h',
-  })
-  @ApiServiceUnavailableResponse({ description: 'Google sign-in is not configured' })
   async signIn(
     @Body() { idToken, nonce }: GoogleIdTokenSignInDto,
     @Headers() headers: Record<string, string | undefined>,

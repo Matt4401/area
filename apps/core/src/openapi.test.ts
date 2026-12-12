@@ -1,8 +1,10 @@
 import 'reflect-metadata';
+import { problemDetails } from '@area/contracts';
 import { Ajv } from 'ajv';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { CatalogReader } from '#modules/catalog/catalog.reader.ts';
 import { createApp } from './create-app.ts';
+import { PROBLEM_JSON } from '#modules/gateway/http/problem-details.filter.ts';
 
 // No database here: about.json is checked against the spec with one service of every kind.
 vi.spyOn(CatalogReader.prototype, 'services').mockResolvedValue([
@@ -54,6 +56,10 @@ const app = await createApp();
 beforeAll(() => app.init().then(() => app.getHttpAdapter().getInstance().ready()));
 afterAll(() => app.close());
 
+interface ErrorResponse {
+  content?: Record<string, { schema?: unknown }>;
+}
+
 interface Spec {
   paths: Record<string, { get?: { responses: Record<string, unknown> } }>;
 }
@@ -63,8 +69,8 @@ const pointer = (path: string) => path.replaceAll('~', '~0').replaceAll('/', '~1
 // The contract between clients and server: every GET without parameters that the spec
 // documents must answer with a status it documents, and a body that validates against the
 // schema documented for that status (e.g. /api/health is 503 here: no broker in tests). A GET
-// that documents a 401 needs a session: without one it must answer 401 (its 200 body is checked
-// by the module's own integration tests).
+// that documents a 401 needs a session: without one it must answer its documented 401 body (its
+// 200 body is checked by the module's own integration tests).
 test('the real responses match the OpenAPI spec', async () => {
   const res = await app.inject({ method: 'GET', url: '/api/openapi.json' });
   expect(res.statusCode).toBe(200);
@@ -77,7 +83,15 @@ test('the real responses match the OpenAPI spec', async () => {
   for (const [path, item] of Object.entries(spec.paths)) {
     if (!item.get || path.includes('{')) continue;
     if ('401' in item.get.responses) {
-      expect((await app.inject({ method: 'GET', url: path })).statusCode, path).toBe(401);
+      const denied = await app.inject({ method: 'GET', url: path });
+      expect(denied.statusCode, path).toBe(401);
+      const validate401 = ajv.getSchema(
+        `spec#/paths/${pointer(path)}/get/responses/401/content/application~1problem+json/schema`,
+      );
+      expect(
+        validate401!(denied.json()),
+        `${path} 401: ${ajv.errorsText(validate401!.errors)}`,
+      ).toBe(true);
       continue;
     }
     const real = await app.inject({ method: 'GET', url: path });
@@ -97,6 +111,36 @@ test('the real responses match the OpenAPI spec', async () => {
 test('the committed openapi.json matches the served spec', async () => {
   const res = await app.inject({ method: 'GET', url: '/api/openapi.json' });
   await expect(JSON.stringify(res.json(), null, 2) + '\n').toMatchFileSnapshot('../openapi.json');
+});
+
+// Not errors: the readiness probe answers its own body when degraded (SYS-HEALTH), and probes
+// read its `status`. It is set by the controller, never thrown, so the filter is not involved.
+const NOT_PROBLEMS = new Set(['get /api/health 503']);
+
+// #117: every documented error response is the shared Problem Details schema, and the schema
+// in the spec matches the one in @area/contracts that the filter serves.
+test('every documented error response is Problem Details', async () => {
+  const spec = (await app.inject({ method: 'GET', url: '/api/openapi.json' })).json<{
+    paths: Record<string, Record<string, { responses: Record<string, ErrorResponse> }>>;
+    components: { schemas: Record<string, { properties?: Record<string, unknown> }> };
+  }>();
+  const errors = Object.entries(spec.paths).flatMap(([path, item]) =>
+    Object.entries(item).flatMap(([method, op]) =>
+      Object.entries(op.responses)
+        .filter(([status]) => Number(status) >= 400)
+        .map(([status, response]) => ({ at: `${method} ${path} ${status}`, response }))
+        .filter(({ at }) => !NOT_PROBLEMS.has(at)),
+    ),
+  );
+  expect(errors.length).toBeGreaterThan(0);
+  for (const { at, response } of errors) {
+    expect(response.content?.[PROBLEM_JSON]?.schema, at).toEqual({
+      $ref: '#/components/schemas/ProblemDetailsDto',
+    });
+  }
+  expect(Object.keys(spec.components.schemas.ProblemDetailsDto?.properties ?? {}).sort()).toEqual(
+    Object.keys(problemDetails.shape).sort(),
+  );
 });
 
 test('a body that disagrees with the spec is rejected (the check is not vacuous)', async () => {
