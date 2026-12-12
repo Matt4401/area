@@ -23,6 +23,7 @@ export default withMermaid(
         { text: 'Requirements', link: '/requirements' },
         { text: 'MVP scope', link: '/mvp' },
         { text: 'Deployment', link: '/deployment' },
+        { text: 'API errors', link: '/api-errors' },
         { text: 'Project management', link: '/project-management/' },
         { text: 'ADRs', link: '/adr/' },
       ],
@@ -30,6 +31,7 @@ export default withMermaid(
         { text: 'Requirements', link: '/requirements' },
         { text: 'MVP scope', link: '/mvp' },
         { text: 'Deployment', link: '/deployment' },
+        { text: 'API errors', link: '/api-errors' },
         {
           text: 'Reference',
           items: [{ text: 'about.json and manifests', link: '/reference/about-json' }],

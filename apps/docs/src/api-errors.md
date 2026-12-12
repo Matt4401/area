@@ -1,0 +1,55 @@
+# API errors
+
+Every error the API returns has the same body, served as `application/problem+json`. It follows [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457), plus a stable `code` and, for invalid requests, an `errors` list.
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "code": "validation_failed",
+  "detail": "The request does not match the documented schema",
+  "errors": [{ "path": "client", "message": "Invalid option: expected one of \"web\"|\"mobile\"" }]
+}
+```
+
+| Field    | Always | Meaning                                                                                  |
+| :------- | :----: | :--------------------------------------------------------------------------------------- |
+| `type`   |   ✅   | Always `about:blank`: the meaning is in `status` and `code`                              |
+| `title`  |   ✅   | HTTP status phrase                                                                       |
+| `status` |   ✅   | Same as the HTTP status code                                                             |
+| `code`   |   ✅   | Stable, `snake_case`. **Clients branch on this**                                         |
+| `detail` |        | English explanation for developers. It may change: never parse it, never show it as is  |
+| `errors` |        | Only with `validation_failed`: one entry per problem, `path` is the dotted field path (empty for the whole body) |
+
+The schema lives in [`@area/contracts`](https://github.com/Matt4401/area/blob/main/packages/contracts/src/api/error.ts) (`problemDetails`) and appears in `/api/openapi.json` as `ProblemDetailsDto`. Each endpoint's documented error responses reference it and list the codes it can return.
+
+## Codes
+
+| Code                    | Status | When                                                                     |
+| :---------------------- | :----: | :----------------------------------------------------------------------- |
+| `validation_failed`     |  400   | Body, query or params do not match the endpoint's schema                 |
+| `bad_request`           |  400   | The body is not valid JSON                                               |
+| `unauthorized`          |  401   | No valid session on a route that needs one                               |
+| `invalid_credentials`   |  401   | Login: wrong identifier or password, whichever it was                    |
+| `email_not_confirmed`   |  403   | Login: the account exists but its email is not confirmed yet             |
+| `foreign_origin`        |  403   | An unsafe request (`POST`, `PUT`, `PATCH`, `DELETE`) from another site   |
+| `not_found`             |  404   | Unknown route or resource                                                |
+| `too_many_requests`     |  429   | Rate limit reached: wait and retry                                       |
+| `internal_server_error` |  500   | A bug on our side. The body says nothing more; the server logs the error |
+| `service_unavailable`   |  503   | A feature that needs configuration the server lacks (e.g. Google sign-in) |
+
+An error thrown without a code gets the status phrase in `snake_case` (`409` → `conflict`). Endpoints document the specific codes they return in the API reference (`/api/docs`).
+
+## In the server
+
+- A global exception filter in `core` ([`problem-details.filter.ts`](https://github.com/Matt4401/area/blob/main/apps/core/src/modules/gateway/http/problem-details.filter.ts)) turns whatever a request throws into this shape. That includes Fastify's own errors and errors thrown by middleware.
+- `ZodValidationPipe` is global: a controller only types its `@Body()` with a Zod DTO ([ADR-0017](./adr/0017-openapi-generation-from-zod-contracts.md)).
+- Throw Nest exceptions with a code when the client can act on it:
+
+  ```ts
+  throw new ForbiddenException({ code: 'email_not_confirmed', message: 'Confirm your email first' });
+  ```
+
+- Document the errors with `@ApiProblems()`, one entry per status with the codes it can carry. The OpenAPI test fails if a documented error response does not use the shared schema.
+- A `500` never carries its message: it may come from a library and contain internals. Only the server log has it.
