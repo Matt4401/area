@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { AuthKitModule } from '@area/auth-kit';
 import { createConfigModule } from '@area/config';
 import { MessagingModule } from '@area/messaging';
@@ -13,6 +13,7 @@ import { IdentityModule } from '#modules/identity/identity.module.ts';
 import { SessionAuthenticator } from '#modules/identity/session.authenticator.ts';
 import { SchedulerModule } from '#modules/scheduler/scheduler.module.ts';
 import { WorkflowModule } from '#modules/workflow/workflow.module.ts';
+import { ZodValidationPipe } from 'nestjs-zod';
 
 // ADR-0006: one module per bounded context, extractable into its own service.
 export const CORE_MODULES = [
@@ -39,7 +40,9 @@ export class AppModule {
         AuthKitModule.forRoot({ imports: [IdentityModule], authenticator: SessionAuthenticator }),
       ],
       providers: [
-        // Every error leaves as Problem Details (#117).
+        // Every body, query and param typed with a Zod DTO is validated (ADR-0017), and every
+        // error leaves as Problem Details (#117).
+        { provide: APP_PIPE, useClass: ZodValidationPipe },
         { provide: APP_FILTER, useClass: ProblemDetailsFilter },
       ],
     };

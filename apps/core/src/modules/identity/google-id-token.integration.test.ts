@@ -4,6 +4,7 @@
 import 'reflect-metadata';
 import { fileURLToPath } from 'node:url';
 import { type Db, runMigrations } from '@area/db';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -19,7 +20,9 @@ import {
   type KeyObject,
   SignJWT,
 } from 'jose';
+import { ZodValidationPipe } from 'nestjs-zod';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { ProblemDetailsFilter } from '#modules/gateway/http/problem-details.filter.ts';
 import { type AuthOptions, createAuth } from './auth.ts';
 import { GoogleIdTokenController } from './google-id-token.controller.ts';
 import * as schema from './identity.schema.ts';
@@ -57,7 +60,12 @@ async function appWith(instance: ReturnType<typeof createAuth>) {
   const moduleRef = await Test.createTestingModule({
     imports: [ThrottlerModule.forRoot({ throttlers: LOGIN_THROTTLERS })],
     controllers: [GoogleIdTokenController],
-    providers: [{ provide: AUTH, useValue: instance }],
+    providers: [
+      { provide: AUTH, useValue: instance },
+      // core's global pipe and filter (AppModule).
+      { provide: APP_PIPE, useClass: ZodValidationPipe },
+      { provide: APP_FILTER, useClass: ProblemDetailsFilter },
+    ],
   }).compile();
   const nest = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter(), {
     logger: false,
@@ -199,9 +207,14 @@ describe('refused', () => {
   });
 
   test.each([[{}], [{ idToken: '' }], [{ idToken: 42 }]])(
-    'a malformed body %j gets 400',
+    'a malformed body %j gets 400 validation_failed',
     async (body) => {
-      expect((await signIn(body)).statusCode).toBe(400);
+      const res = await signIn(body);
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toMatchObject({
+        code: 'validation_failed',
+        errors: [{ path: 'idToken' }],
+      });
     },
   );
 
