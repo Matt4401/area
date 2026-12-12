@@ -25,6 +25,7 @@ const identity = {
 export default mergeConfig(nodePreset, {
   resolve: {
     alias: {
+      '@area/auth-kit': src('auth-kit'),
       '@area/config': src('config'),
       '@area/contracts': src('contracts'),
       '@area/db': src('db'),
