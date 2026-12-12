@@ -1,4 +1,4 @@
-import type { ThrottlerOptions } from '@nestjs/throttler';
+import type { ThrottlerModuleOptions, ThrottlerOptions } from '@nestjs/throttler';
 
 const MINUTE = 60_000;
 
@@ -26,3 +26,9 @@ export const LOGIN_THROTTLERS: ThrottlerOptions[] = [
     skipIf: (context) => identifierOf(context.switchToHttp().getRequest()) === '',
   },
 ];
+
+/** Module options: the limits, and the `detail` of the 429 (default: `ThrottlerException: ...`). */
+export const LOGIN_THROTTLING: ThrottlerModuleOptions = {
+  throttlers: LOGIN_THROTTLERS,
+  errorMessage: 'Too many attempts, try again later',
+};
