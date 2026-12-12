@@ -23,7 +23,6 @@ export class OriginCheckMiddleware implements NestMiddleware {
     const origin = req.headers.origin;
     if (UNSAFE.has(req.method ?? '') && origin !== undefined && origin !== this.webOrigin) {
       throw new ForbiddenException({
-        statusCode: 403,
         code: 'foreign_origin',
         message: 'Cross-site request refused',
       });

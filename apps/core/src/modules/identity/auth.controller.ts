@@ -53,7 +53,6 @@ function credentialHeaders(headers: RawHeaders): globalThis.Headers {
 /** Same answer whether the account exists or not, and whether the password or the name is wrong. */
 const invalidCredentials = () =>
   new UnauthorizedException({
-    statusCode: 401,
     code: 'invalid_credentials',
     message: 'Wrong identifier or password',
   });
@@ -147,7 +146,6 @@ function toLoginError(error: unknown): unknown {
   const code = (error.body as { code?: string } | undefined)?.code;
   if (code === 'EMAIL_NOT_VERIFIED') {
     return new ForbiddenException({
-      statusCode: 403,
       code: 'email_not_confirmed',
       message: 'Confirm your email address before logging in',
     });
