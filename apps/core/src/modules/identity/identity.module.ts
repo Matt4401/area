@@ -6,11 +6,8 @@ import { ConfigService } from '@area/config';
 import { DbModule, type Db, getDbToken } from '@area/db';
 import { type Auth, type AuthOptions, createAuth } from './auth.ts';
 import { mountOAuthCallback } from './auth-callback.ts';
-
-/** Injection token of the Better Auth instance. Never exported outside identity. */
-export const AUTH = Symbol('AUTH');
-/** Injection token of the confirmation mail sender (real SMTP sender: #119). */
-export const VERIFICATION_MAILER = Symbol('VERIFICATION_MAILER');
+import { GoogleIdTokenController } from './google-id-token.controller.ts';
+import { AUTH, VERIFICATION_MAILER } from './identity.tokens.ts';
 
 type VerificationMailer = AuthOptions['sendVerificationEmail'];
 
@@ -18,6 +15,7 @@ const logger = new Logger('IdentityModule');
 
 @Module({
   imports: [DbModule.forRoot({ name: 'identity', envPrefix: 'IDENTITY' })],
+  controllers: [GoogleIdTokenController],
   providers: [
     {
       provide: VERIFICATION_MAILER,

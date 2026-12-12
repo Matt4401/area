@@ -20,6 +20,7 @@ test('the real responses match the OpenAPI spec', async () => {
   expect(res.statusCode).toBe(200);
   const spec = res.json<Spec>();
   expect(Object.keys(spec.paths)).toContain('/api/ping');
+  expect(Object.keys(spec.paths)).toContain('/api/auth/google/id-token');
 
   const ajv = new Ajv({ strict: false });
   ajv.addSchema(spec, 'spec');
