@@ -1,6 +1,6 @@
 # Local development only: publishes PostgreSQL (psql, Drizzle Studio) and
-# RabbitMQ (AMQP, management UI) on the loopback interface. Never use it on a
-# shared host (ADR-0004).
+# RabbitMQ (AMQP, management UI) on the loopback interface, and runs Mailpit to
+# catch outgoing mail. Never use it on a shared host (ADR-0004).
 # Usage: docker compose -f compose.yaml -f compose.dev.yaml up
 services:
   postgres:
@@ -12,6 +12,24 @@ services:
       - '127.0.0.1:${RABBITMQ_PORT:-5672}:5672'
       - '127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672'
     networks: [data, dev]
+
+  # Fake SMTP server (#119): core sends to mailpit:1025 with the .env.example
+  # values, nothing leaves the machine. Read the mail at
+  # http://127.0.0.1:${MAILPIT_PORT}. Messages live in /tmp, lost on restart.
+  mailpit:
+    image: axllent/mailpit:v1.35.0 # same tag as the mailer's integration test
+    restart: unless-stopped
+    user: '65534:65534' # nobody: the image runs as root by default
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    tmpfs:
+      - /tmp
+    ports:
+      - '127.0.0.1:${MAILPIT_PORT:-8025}:8025' # web UI and API, loopback only
+    # edge, not data: data is internal, so it cannot publish the UI port. core
+    # is on edge too and reaches the SMTP port there; 1025 is never published.
+    networks: [edge]
 
 networks:
   # Docker publishes no port of a container that is only on an internal
