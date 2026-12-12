@@ -9,8 +9,10 @@ import {
   Post,
   ServiceUnavailableException,
   UnauthorizedException,
+  UseGuards,
   UsePipes,
 } from '@nestjs/common';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -50,6 +52,8 @@ export class GoogleIdTokenController {
 
   @Post('id-token')
   @HttpCode(200)
+  // Per client IP only: there is no identifier before the token is verified.
+  @UseGuards(ThrottlerGuard)
   // Until #117 registers the pipe globally.
   @UsePipes(ZodValidationPipe)
   @ApiOkResponse({ type: SessionTokenDto, description: 'Signed in; no cookie is set' })

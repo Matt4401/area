@@ -13,8 +13,10 @@ interface Spec {
 
 const pointer = (path: string) => path.replaceAll('~', '~0').replaceAll('/', '~1');
 
-// The contract between clients and server: every GET without parameters that the spec
-// documents must answer with a body that validates against its documented 200 schema.
+// The contract between clients and server: every public GET without parameters that the spec
+// documents must answer with a body that validates against its documented 200 schema. A GET
+// that documents a 401 needs a session: without one it must answer 401 (its 200 body is checked
+// by the module's own integration tests).
 test('the real responses match the OpenAPI spec', async () => {
   const res = await app.inject({ method: 'GET', url: '/api/openapi.json' });
   expect(res.statusCode).toBe(200);
@@ -26,6 +28,10 @@ test('the real responses match the OpenAPI spec', async () => {
   ajv.addSchema(spec, 'spec');
   for (const [path, item] of Object.entries(spec.paths)) {
     if (!item.get || path.includes('{')) continue;
+    if ('401' in item.get.responses) {
+      expect((await app.inject({ method: 'GET', url: path })).statusCode, path).toBe(401);
+      continue;
+    }
     const validate = ajv.getSchema(
       `spec#/paths/${pointer(path)}/get/responses/200/content/application~1json/schema`,
     );

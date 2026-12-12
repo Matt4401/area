@@ -3,23 +3,31 @@ import { HttpAdapterHost } from '@nestjs/core';
 import type { FastifyAdapter } from '@nestjs/platform-fastify';
 import type { FastifyInstance } from 'fastify';
 import { ConfigService } from '@area/config';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { DbModule, type Db, getDbToken } from '@area/db';
 import { type Auth, type AuthOptions, createAuth } from './auth.ts';
 import { mountOAuthCallback } from './auth-callback.ts';
+import { AuthController } from './auth.controller.ts';
 import { GoogleIdTokenController } from './google-id-token.controller.ts';
 import { AUTH, VERIFICATION_MAILER } from './identity.tokens.ts';
+import { LOGIN_THROTTLERS } from './login-throttling.ts';
 import { SessionAuthenticator } from './session.authenticator.ts';
+import { Users } from './users.ts';
 
 type VerificationMailer = AuthOptions['sendVerificationEmail'];
 
 const logger = new Logger('IdentityModule');
 
 @Module({
-  imports: [DbModule.forRoot({ name: 'identity', envPrefix: 'IDENTITY' })],
-  controllers: [GoogleIdTokenController],
+  imports: [
+    DbModule.forRoot({ name: 'identity', envPrefix: 'IDENTITY' }),
+    ThrottlerModule.forRoot({ throttlers: LOGIN_THROTTLERS }),
+  ],
+  controllers: [AuthController, GoogleIdTokenController],
   // The auth-kit adapter: AppModule hands it to AuthKitModule. Nothing else leaves identity.
   exports: [SessionAuthenticator],
   providers: [
+    Users,
     SessionAuthenticator,
     {
       provide: VERIFICATION_MAILER,
