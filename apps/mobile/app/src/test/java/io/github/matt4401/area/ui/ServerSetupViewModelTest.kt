@@ -169,4 +169,32 @@ class ServerSetupViewModelTest {
         assertEquals("https://a.b", repo.currentOrigin)
         assertEquals("a.b", (repo.state.value as AddressState.Set).server.host)
     }
+
+    @Test fun `refresh updates the saved version and checked time`() = runTest(dispatcher) {
+        val store = FakeStore(old)
+        val vm = viewModel(store, current = old)
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(SavedServer(old.origin, "1.4.2", 42L), store.value.value)
+        assertFalse(vm.state.value.refreshing)
+        assertFalse(vm.state.value.refreshFailed)
+    }
+
+    @Test fun `failed refresh keeps the saved server and flags the failure`() = runTest(dispatcher) {
+        val store = FakeStore(old)
+        val vm = viewModel(store, current = old, status = HttpStatusCode.NotFound, body = "")
+        vm.refresh()
+        advanceUntilIdle()
+        assertEquals(old, store.value.value)
+        assertFalse(vm.state.value.refreshing)
+        assertTrue(vm.state.value.refreshFailed)
+    }
+
+    @Test fun `refresh does nothing without a saved server`() = runTest(dispatcher) {
+        val vm = viewModel(FakeStore())
+        vm.refresh()
+        advanceUntilIdle()
+        assertFalse(vm.state.value.refreshing)
+        assertFalse(vm.state.value.refreshFailed)
+    }
 }
