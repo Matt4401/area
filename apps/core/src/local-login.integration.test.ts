@@ -222,9 +222,11 @@ describe('login', () => {
     for (const res of answers) {
       expect(res.statusCode).toBe(401);
       expect(res.json()).toEqual({
-        statusCode: 401,
+        type: 'about:blank',
+        title: 'Unauthorized',
+        status: 401,
         code: 'invalid_credentials',
-        message: 'Wrong identifier or password',
+        detail: 'Wrong identifier or password',
       });
     }
   });

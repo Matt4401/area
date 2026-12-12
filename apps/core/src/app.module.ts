@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
 import { AuthKitModule } from '@area/auth-kit';
 import { createConfigModule } from '@area/config';
 import { MessagingModule } from '@area/messaging';
@@ -7,6 +8,7 @@ import { CatalogModule } from '#modules/catalog/catalog.module.ts';
 import { CredentialsModule } from '#modules/credentials/credentials.module.ts';
 import { EngineModule } from '#modules/engine/engine.module.ts';
 import { GatewayModule } from '#modules/gateway/gateway.module.ts';
+import { ProblemDetailsFilter } from '#modules/gateway/http/problem-details.filter.ts';
 import { IdentityModule } from '#modules/identity/identity.module.ts';
 import { SessionAuthenticator } from '#modules/identity/session.authenticator.ts';
 import { SchedulerModule } from '#modules/scheduler/scheduler.module.ts';
@@ -35,6 +37,10 @@ export class AppModule {
         // Every route needs a session unless @Public() (ADR-0021). The adapter comes from
         // identity; once identity is its own service, the JWT adapter (#131) replaces it here.
         AuthKitModule.forRoot({ imports: [IdentityModule], authenticator: SessionAuthenticator }),
+      ],
+      providers: [
+        // Every error leaves as Problem Details (#117).
+        { provide: APP_FILTER, useClass: ProblemDetailsFilter },
       ],
     };
   }
