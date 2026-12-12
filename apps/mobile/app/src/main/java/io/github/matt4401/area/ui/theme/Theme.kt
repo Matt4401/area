@@ -112,10 +112,10 @@ private fun paletteColorScheme(context: Context, dark: Boolean): ColorScheme {
             outline = c("neutral2_500"), outlineVariant = c("neutral2_200"),
             surfaceDim = c("neutral1_200"), surfaceBright = surface,
             surfaceContainerLowest = c("neutral1_0"),
-            surfaceContainerLow = c("neutral1_50"),
-            surfaceContainer = lerp(c("neutral1_50"), c("neutral1_100"), 0.5f),
-            surfaceContainerHigh = c("neutral1_100"),
-            surfaceContainerHighest = lerp(c("neutral1_100"), c("neutral1_200"), 0.5f),
+            surfaceContainerLow = lerp(surface, c("neutral1_50"), 0.5f),
+            surfaceContainer = lerp(surface, c("neutral1_50"), 0.9f),
+            surfaceContainerHigh = lerp(c("neutral1_50"), c("neutral1_100"), 0.35f),
+            surfaceContainerHighest = lerp(c("neutral1_50"), c("neutral1_100"), 0.8f),
         )
     }
 }
