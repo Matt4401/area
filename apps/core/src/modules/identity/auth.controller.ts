@@ -11,7 +11,6 @@ import {
   Res,
   UnauthorizedException,
   UseGuards,
-  UsePipes,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -27,7 +26,7 @@ import { CurrentUser, type Principal, Public } from '@area/auth-kit';
 import { currentUserResponse, loginRequest, loginResponse } from '@area/contracts';
 import { APIError } from 'better-auth/api';
 import type { FastifyReply } from 'fastify';
-import { createZodDto, ZodValidationPipe } from 'nestjs-zod';
+import { createZodDto } from 'nestjs-zod';
 import type { Auth } from './auth.ts';
 import { AUTH } from './identity.tokens.ts';
 import { Users } from './users.ts';
@@ -82,8 +81,6 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   @UseGuards(ThrottlerGuard)
-  // Until #117 registers the pipe globally.
-  @UsePipes(ZodValidationPipe)
   @ApiOkResponse({ type: LoginResponseDto })
   @ApiBadRequestResponse({ description: 'Malformed body' })
   @ApiUnauthorizedResponse({ description: '`invalid_credentials`, whatever was wrong' })

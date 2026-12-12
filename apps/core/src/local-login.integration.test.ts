@@ -231,8 +231,10 @@ describe('login', () => {
     }
   });
 
-  test('a malformed body gets 400', async () => {
-    expect((await login({ identifier: 'x', password: PASSWORD })).statusCode).toBe(400);
+  test('a malformed body gets 400 validation_failed, naming the missing field', async () => {
+    const res = await login({ identifier: 'x', password: PASSWORD });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ code: 'validation_failed', errors: [{ path: 'client' }] });
   });
 });
 

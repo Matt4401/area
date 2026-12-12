@@ -10,7 +10,6 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
   UseGuards,
-  UsePipes,
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import {
@@ -25,7 +24,7 @@ import {
 import { Public } from '@area/auth-kit';
 import { googleIdTokenSignInRequest, sessionTokenResponse } from '@area/contracts';
 import { APIError } from 'better-auth/api';
-import { createZodDto, ZodValidationPipe } from 'nestjs-zod';
+import { createZodDto } from 'nestjs-zod';
 import type { Auth } from './auth.ts';
 import { AUTH } from './identity.tokens.ts';
 
@@ -54,8 +53,6 @@ export class GoogleIdTokenController {
   @HttpCode(200)
   // Per client IP only: there is no identifier before the token is verified.
   @UseGuards(ThrottlerGuard)
-  // Until #117 registers the pipe globally.
-  @UsePipes(ZodValidationPipe)
   @ApiOkResponse({ type: SessionTokenDto, description: 'Signed in; no cookie is set' })
   @ApiBadRequestResponse({ description: 'Malformed body' })
   @ApiUnauthorizedResponse({
