@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { connectorManifest } from '../catalog/about.js';
+import { connectorManifest, serviceFields } from '../catalog/about.js';
 import { envelope, keyValues } from './envelope.js';
 
 // The six MVP message flows (apps/docs/src/mvp.md#message-flows, ADR-0008).
@@ -15,6 +15,17 @@ const nodeId = z.string().regex(/^node_\d+$/);
 
 /** connector → catalog, at every startup. */
 export const manifestV1 = envelope('manifest', 1, connectorManifest);
+
+/** A connector's heartbeat interval by default; three missed make it unavailable (ADR-0020). */
+export const HEARTBEAT_INTERVAL_MS = 30_000;
+export const UNAVAILABLE_AFTER_MS = 3 * HEARTBEAT_INTERVAL_MS;
+
+/** connector → catalog, every heartbeat interval: it is alive. */
+export const connectorHeartbeatV1 = envelope(
+  'connector.heartbeat',
+  1,
+  z.strictObject({ name: serviceFields.name, version: serviceFields.version }),
+);
 
 /** scheduler → connector: poll one trigger now. The cursor stays in the connector's database (#32). */
 export const pollTickV1 = envelope(

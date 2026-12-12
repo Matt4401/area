@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import {
+  connectorHeartbeatV1,
   eventDetectedV1,
   jobResultV1,
   manifestV1,
@@ -15,6 +16,7 @@ export * from './flows.js';
 /** Every message, by the pattern it travels on (`<type>.v<version>`). */
 export const messages = {
   'manifest.v1': manifestV1,
+  'connector.heartbeat.v1': connectorHeartbeatV1,
   'poll.tick.v1': pollTickV1,
   'event.detected.v1': eventDetectedV1,
   'reaction.job.v1': reactionJobV1,

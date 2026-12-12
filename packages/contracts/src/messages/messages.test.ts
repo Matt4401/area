@@ -37,6 +37,7 @@ const samples: Record<MessagePattern, unknown[]> = {
       reactions: [],
     },
   ],
+  'connector.heartbeat.v1': [{ name: 'github', version: '1.0.0' }],
   'poll.tick.v1': [
     { triggerId: uuid(), userId: uuid(), action: 'github.issue_opened', params: { repo: 'a/b' } },
   ],
