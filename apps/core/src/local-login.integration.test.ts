@@ -6,6 +6,7 @@ import 'reflect-metadata';
 import { fileURLToPath } from 'node:url';
 import { ConfigService } from '@area/config';
 import { type Db, getDbToken, runMigrations } from '@area/db';
+import { ConsoleLogger } from '@nestjs/common';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
@@ -74,6 +75,8 @@ beforeAll(async () => {
   });
 
   const moduleRef = await Test.createTestingModule({ imports: [await AppModule.forRoot()] })
+    // The testing module's default logger prints errors only: the log check needs real output.
+    .setLogger(new ConsoleLogger())
     .overrideProvider(VERIFICATION_MAILER)
     .useValue((async ({ email, token }) => {
       mailbox.set(email, token);
@@ -108,7 +111,7 @@ beforeAll(async () => {
   // Same adapter settings as create-app.ts.
   app = moduleRef.createNestApplication<NestFastifyApplication>(
     new FastifyAdapter({ trustProxy: (_address, hop) => hop < 1 }),
-    { logger: ['error', 'warn'] },
+    { logger: ['log', 'error', 'warn'] },
   );
   app.setGlobalPrefix('api');
   await app.init();
@@ -368,6 +371,8 @@ describe('logs', () => {
   test('never contain a password or a session token', () => {
     expect(secrets.size).toBeGreaterThan(5);
     const output = logged.join('\n');
+    // Not vacuous: Nest's own logs were captured.
+    expect(output).toContain('Mapped {/api/auth/login, POST} route');
     for (const secret of secrets) expect(output).not.toContain(secret);
   });
 });
