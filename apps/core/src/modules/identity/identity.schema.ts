@@ -19,6 +19,9 @@ export const user = pgTable('user', {
   // username plugin: stored lower-cased, `displayUsername` keeps the casing the user typed.
   username: text('username').unique(),
   displayUsername: text('display_username'),
+  // Language of the mails we send (`en` | `fr`), chosen at registration (Better Auth additional
+  // field). Google sign-ups get the default.
+  locale: text('locale').notNull().default('en'),
   ...timestamps,
 });
 
