@@ -53,6 +53,52 @@
         ]
       }
     },
+    "/api/auth/google/id-token": {
+      "post": {
+        "operationId": "GoogleIdTokenController_signIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleIdTokenSignInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in; no cookie is set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTokenDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body"
+          },
+          "401": {
+            "description": "Invalid, expired or foreign ID token, or a nonce that does not match"
+          },
+          "403": {
+            "description": "Google has not verified this email address"
+          },
+          "409": {
+            "description": "An unconfirmed local account uses this email: confirm it, or wait 24 h"
+          },
+          "503": {
+            "description": "Google sign-in is not configured"
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/about.json": {
       "get": {
         "operationId": "CatalogController_about",
@@ -124,6 +170,38 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "GoogleIdTokenSignInDto": {
+        "type": "object",
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192,
+            "description": "Google ID token (JWT) from Credential Manager"
+          },
+          "nonce": {
+            "type": "string",
+            "description": "Nonce given to Credential Manager; when sent, the token must carry it",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "idToken"
+        ]
+      },
+      "SessionTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Session token, sent as `Authorization: Bearer <token>`"
+          }
+        },
+        "required": [
+          "token"
         ]
       },
       "AboutJsonDto": {
