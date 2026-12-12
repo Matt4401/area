@@ -62,7 +62,9 @@ const pointer = (path: string) => path.replaceAll('~', '~0').replaceAll('/', '~1
 
 // The contract between clients and server: every GET without parameters that the spec
 // documents must answer with a status it documents, and a body that validates against the
-// schema documented for that status (e.g. /api/health is 503 here: no broker in tests).
+// schema documented for that status (e.g. /api/health is 503 here: no broker in tests). A GET
+// that documents a 401 needs a session: without one it must answer 401 (its 200 body is checked
+// by the module's own integration tests).
 test('the real responses match the OpenAPI spec', async () => {
   const res = await app.inject({ method: 'GET', url: '/api/openapi.json' });
   expect(res.statusCode).toBe(200);
@@ -74,6 +76,10 @@ test('the real responses match the OpenAPI spec', async () => {
   ajv.addSchema(spec, 'spec');
   for (const [path, item] of Object.entries(spec.paths)) {
     if (!item.get || path.includes('{')) continue;
+    if ('401' in item.get.responses) {
+      expect((await app.inject({ method: 'GET', url: path })).statusCode, path).toBe(401);
+      continue;
+    }
     const real = await app.inject({ method: 'GET', url: path });
     expect(Object.keys(item.get.responses), `${path} documents ${real.statusCode}`).toContain(
       String(real.statusCode),
