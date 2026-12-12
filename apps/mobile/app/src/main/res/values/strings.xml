@@ -48,6 +48,8 @@
     <string name="settings_connected">Connected</string>
     <string name="settings_connected_version">Connected, v%1$s</string>
     <string name="settings_checked">Checked %1$s</string>
+    <string name="settings_refresh">Refresh server status</string>
+    <string name="settings_refresh_failed">Could not reach the server</string>
     <string name="settings_checked_now">Checked just now</string>
     <string name="settings_change_title">Change server</string>
     <string name="settings_new_label">New server address</string>
