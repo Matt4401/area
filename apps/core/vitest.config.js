@@ -20,6 +20,10 @@ const identity = {
   BETTER_AUTH_SECRET: 'test-only-secret-test-only-secret-0123',
   BETTER_AUTH_URL: 'http://localhost',
   WEB_ORIGIN: 'http://localhost',
+  // Unreachable on purpose, like the databases: tests that send mail start a Mailpit container.
+  SMTP_HOST: '127.0.0.1',
+  SMTP_PORT: '1',
+  MAIL_FROM: 'AREA <no-reply@area.test>',
 };
 
 export default mergeConfig(nodePreset, {

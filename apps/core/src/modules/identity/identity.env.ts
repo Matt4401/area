@@ -12,4 +12,14 @@ export const identityEnv = {
   // Google OIDC web client. Both or neither: without them, Google login is disabled.
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  // SMTP server of the confirmation mail: any provider (Brevo, Resend, …), or Mailpit locally.
+  SMTP_HOST: z.string().min(1),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  // true: TLS from the first byte (port 465). false: STARTTLS when the server offers it (587).
+  SMTP_SECURE: z.stringbool().default(false),
+  // Both or neither: Mailpit needs no login, real providers do.
+  SMTP_USER: z.string().min(1).optional(),
+  SMTP_PASSWORD: z.string().min(1).optional(),
+  // Sender of every mail, e.g. `AREA <no-reply@example.com>`.
+  MAIL_FROM: z.string().min(3),
 };

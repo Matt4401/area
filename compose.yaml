@@ -89,6 +89,13 @@ services:
       WEB_ORIGIN: ${PUBLIC_URL:-http://localhost}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # Confirmation mail over SMTP (#119). Locally: Mailpit, from compose.dev.yaml.
+      SMTP_HOST: ${SMTP_HOST:?see .env.example}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:?see .env.example}
     tmpfs:
       - /tmp
     networks: [edge, data]
