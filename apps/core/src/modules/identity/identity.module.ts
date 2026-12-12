@@ -6,6 +6,7 @@ import { ConfigService } from '@area/config';
 import { DbModule, type Db, getDbToken } from '@area/db';
 import { type Auth, type AuthOptions, createAuth } from './auth.ts';
 import { mountOAuthCallback } from './auth-callback.ts';
+import { GoogleIdTokenController } from './google-id-token.controller.ts';
 import { AUTH, VERIFICATION_MAILER } from './identity.tokens.ts';
 
 type VerificationMailer = AuthOptions['sendVerificationEmail'];
@@ -14,6 +15,7 @@ const logger = new Logger('IdentityModule');
 
 @Module({
   imports: [DbModule.forRoot({ name: 'identity', envPrefix: 'IDENTITY' })],
+  controllers: [GoogleIdTokenController],
   providers: [
     {
       provide: VERIFICATION_MAILER,
