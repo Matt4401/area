@@ -4,6 +4,10 @@ import { EMAIL_VERIFICATION_TTL_S } from '#modules/identity/auth.ts';
 export const MAIL_LOCALES = ['en', 'fr'] as const;
 export type MailLocale = (typeof MAIL_LOCALES)[number];
 
+/** The user's language when it is one we write in, English otherwise. */
+export const toMailLocale = (value: unknown): MailLocale =>
+  MAIL_LOCALES.includes(value as MailLocale) ? (value as MailLocale) : 'en';
+
 export interface Mail {
   readonly subject: string;
   readonly text: string;
