@@ -330,15 +330,23 @@ describe('rate limits', () => {
   test('one client IP gets 429 after 20 login attempts in a minute', async () => {
     const headers = { 'x-forwarded-for': '203.0.113.7' };
     const statuses: number[] = [];
+    let limited;
     for (let i = 0; i < 21; i += 1) {
-      const res = await login(
+      limited = await login(
         { identifier: `spray${i}@example.test`, password: PASSWORD, client: 'web' },
         headers,
       );
-      statuses.push(res.statusCode);
+      statuses.push(limited.statusCode);
     }
     expect(statuses.slice(0, 20).every((s) => s === 401)).toBe(true);
     expect(statuses[20]).toBe(429);
+    expect(limited?.json()).toEqual({
+      type: 'about:blank',
+      title: 'Too Many Requests',
+      status: 429,
+      code: 'too_many_requests',
+      detail: 'Too many attempts, try again later',
+    });
   });
 
   test('one account gets 429 after 10 attempts in 15 minutes, from any IP and any case', async () => {

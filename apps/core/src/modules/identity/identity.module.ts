@@ -10,7 +10,7 @@ import { mountOAuthCallback } from './auth-callback.ts';
 import { AuthController } from './auth.controller.ts';
 import { GoogleIdTokenController } from './google-id-token.controller.ts';
 import { AUTH, VERIFICATION_MAILER } from './identity.tokens.ts';
-import { LOGIN_THROTTLERS } from './login-throttling.ts';
+import { LOGIN_THROTTLING } from './login-throttling.ts';
 import { SessionAuthenticator } from './session.authenticator.ts';
 import { Users } from './users.ts';
 
@@ -21,7 +21,7 @@ const logger = new Logger('IdentityModule');
 @Module({
   imports: [
     DbModule.forRoot({ name: 'identity', envPrefix: 'IDENTITY' }),
-    ThrottlerModule.forRoot({ throttlers: LOGIN_THROTTLERS }),
+    ThrottlerModule.forRoot(LOGIN_THROTTLING),
   ],
   controllers: [AuthController, GoogleIdTokenController],
   // The auth-kit adapter: AppModule hands it to AuthKitModule. Nothing else leaves identity.
