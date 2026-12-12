@@ -12,21 +12,14 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ApiBadRequestResponse,
-  ApiForbiddenResponse,
-  ApiNoContentResponse,
-  ApiOkResponse,
-  ApiTags,
-  ApiTooManyRequestsResponse,
-  ApiUnauthorizedResponse,
-} from '@nestjs/swagger';
+import { ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { CurrentUser, type Principal, Public } from '@area/auth-kit';
 import { currentUserResponse, loginRequest, loginResponse } from '@area/contracts';
 import { APIError } from 'better-auth/api';
 import type { FastifyReply } from 'fastify';
 import { createZodDto } from 'nestjs-zod';
+import { ApiProblems } from '#modules/gateway/http/api-problems.decorator.ts';
 import type { Auth } from './auth.ts';
 import { AUTH } from './identity.tokens.ts';
 import { Users } from './users.ts';
@@ -82,11 +75,11 @@ export class AuthController {
   @HttpCode(200)
   @UseGuards(ThrottlerGuard)
   @ApiOkResponse({ type: LoginResponseDto })
-  @ApiBadRequestResponse({ description: 'Malformed body' })
-  @ApiUnauthorizedResponse({ description: '`invalid_credentials`, whatever was wrong' })
-  @ApiForbiddenResponse({ description: '`email_not_confirmed`: the client can offer a resend' })
-  @ApiTooManyRequestsResponse({
-    description: 'Too many attempts from this client or for this account',
+  @ApiProblems({
+    400: '`validation_failed`',
+    401: '`invalid_credentials`, whatever was wrong',
+    403: '`email_not_confirmed`: the client can offer a resend. `foreign_origin`: cross-site',
+    429: '`too_many_requests`: too many attempts from this client or for this account',
   })
   async login(
     @Body() { identifier, password, client }: LoginDto,
@@ -122,7 +115,10 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Session revoked' })
-  @ApiUnauthorizedResponse({ description: 'No valid session' })
+  @ApiProblems({
+    401: '`unauthorized`: no valid session',
+    403: '`foreign_origin`: cross-site request',
+  })
   async logout(
     @Headers() headers: RawHeaders,
     @Res({ passthrough: true }) reply: FastifyReply,
@@ -137,7 +133,7 @@ export class AuthController {
 
   @Get('me')
   @ApiOkResponse({ type: CurrentUserDto })
-  @ApiUnauthorizedResponse({ description: 'No valid session' })
+  @ApiProblems({ 401: '`unauthorized`: no valid session' })
   async me(@CurrentUser() principal: Principal): Promise<CurrentUserDto> {
     const user = await this.users.current(principal.userId);
     // The session outlived its user: should not happen (sessions cascade on delete).

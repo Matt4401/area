@@ -79,16 +79,44 @@
             }
           },
           "400": {
-            "description": "Malformed body"
+            "description": "`validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "`invalid_credentials`, whatever was wrong"
+            "description": "`invalid_credentials`, whatever was wrong",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "`email_not_confirmed`: the client can offer a resend"
+            "description": "`email_not_confirmed`: the client can offer a resend. `foreign_origin`: cross-site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           },
           "429": {
-            "description": "Too many attempts from this client or for this account"
+            "description": "`too_many_requests`: too many attempts from this client or for this account",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -105,7 +133,24 @@
             "description": "Session revoked"
           },
           "401": {
-            "description": "No valid session"
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`foreign_origin`: cross-site request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -129,7 +174,14 @@
             }
           },
           "401": {
-            "description": "No valid session"
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -163,19 +215,64 @@
             }
           },
           "400": {
-            "description": "Malformed body"
+            "description": "`validation_failed`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Invalid, expired or foreign ID token, or a nonce that does not match"
+            "description": "`unauthorized`: invalid, expired or foreign ID token, or a nonce that does not match",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Google has not verified this email address"
+            "description": "`forbidden`: Google has not verified this email. `foreign_origin`: cross-site",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           },
           "409": {
-            "description": "An unconfirmed local account uses this email: confirm it, or wait 24 h"
+            "description": "`conflict`: an unconfirmed local account uses this email: confirm it, or wait 24 h",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_requests`: too many attempts from this client",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Google sign-in is not configured"
+            "description": "`service_unavailable`: Google sign-in is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -222,7 +319,14 @@
             "description": "The sanitized SVG icon of a service"
           },
           "404": {
-            "description": "No such service, or not its current icon"
+            "description": "`not_found`: no such service, or not its current icon",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -254,6 +358,63 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "ProblemDetailsDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Always `about:blank`: the meaning is in `status` and `code`",
+            "enum": [
+              "about:blank"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "HTTP status phrase, e.g. `Unauthorized`"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599,
+            "description": "Same as the HTTP status code"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "Stable machine-readable reason, e.g. `validation_failed`, `invalid_credentials`"
+          },
+          "detail": {
+            "description": "Human-readable explanation, in English; may change, do not parse it",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Only with `code: \"validation_failed\"`: one entry per problem in the request",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "Dotted path of the invalid field; empty for the whole body"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "message"
+              ]
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
         ]
       },
       "LoginDto": {
