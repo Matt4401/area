@@ -105,9 +105,11 @@ Webhooks are out of scope for the MVP: the product runs locally under Compose wi
 
 A condition is one or more rules combined with a single `AND` or `OR`. A rule is `key` + operator + value.
 
-| Operators                                                          |
-| ------------------------------------------------------------------ |
-| `equals`, `not_equals`, `contains`, `not_contains`, `exists`, `greater_than`, `less_than` |
+| Operators                                                                       |
+| ------------------------------------------------------------------------------- |
+| `eq`, `neq`, `contains`, `starts_with`, `gt`, `lt`, `exists`          |
+
+Values are a string, a number or a boolean. The graph, ids and storage rules are in [ADR-0022](adr/0022-workflow-model.md).
 
 There is no expression language. **User input is never evaluated as code.** `{{ }}` substitution only replaces data.
 
