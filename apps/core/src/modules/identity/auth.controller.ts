@@ -75,9 +75,8 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   @ApiOkResponse({ type: LoginResponseDto })
   @ApiProblems({
-    400: '`validation_failed`',
     401: '`invalid_credentials`, whatever was wrong',
-    403: '`email_not_confirmed`: the client can offer a resend. `foreign_origin`: cross-site',
+    403: '`email_not_confirmed`: the client can offer a resend',
     429: '`too_many_requests`: too many attempts from this client or for this account',
   })
   async login(
@@ -114,10 +113,7 @@ export class AuthController {
   @Post('logout')
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Session revoked' })
-  @ApiProblems({
-    401: '`unauthorized`: no valid session',
-    403: '`foreign_origin`: cross-site request',
-  })
+  @ApiProblems({ 401: '`unauthorized`: no valid session' })
   async logout(
     @Headers() headers: RawHeaders,
     @Res({ passthrough: true }) reply: FastifyReply,

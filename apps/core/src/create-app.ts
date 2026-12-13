@@ -7,6 +7,8 @@ import { apiReference } from '@scalar/nestjs-api-reference';
 import { cleanupOpenApiDoc } from 'nestjs-zod';
 import { AppModule } from './app.module.ts';
 import { API_PREFIX } from '#modules/gateway/http/api-prefix.ts';
+import { ProblemDetailsDto } from '#modules/gateway/http/api-problems.decorator.ts';
+import { documentGlobalProblems } from '#modules/gateway/http/global-problems.ts';
 
 // Scalar's browser bundle is served by core itself, never from a CDN: a third-party script on
 // this origin could read anything the page can, and the docs would break offline (demo, CI).
@@ -23,10 +25,13 @@ export async function createApp(): Promise<NestFastifyApplication> {
     new FastifyAdapter({ trustProxy: (_address, hop) => hop < 1 }),
   );
   app.setGlobalPrefix(API_PREFIX);
-  const document = cleanupOpenApiDoc(
-    SwaggerModule.createDocument(
-      app,
-      new DocumentBuilder().setTitle('AREA API').setVersion('0.0.0').build(),
+  const document = documentGlobalProblems(
+    cleanupOpenApiDoc(
+      SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().setTitle('AREA API').setVersion('0.0.0').build(),
+        { extraModels: [ProblemDetailsDto] },
+      ),
     ),
   );
   // Raw routes ignore the global prefix: the spec at /api/openapi.json, Scalar's UI at /api/docs.

@@ -48,9 +48,8 @@ export class GoogleIdTokenController {
   @UseGuards(ThrottlerGuard)
   @ApiOkResponse({ type: SessionTokenDto, description: 'Signed in; no cookie is set' })
   @ApiProblems({
-    400: '`validation_failed`',
     401: '`unauthorized`: invalid, expired or foreign ID token, or a nonce that does not match',
-    403: '`forbidden`: Google has not verified this email. `foreign_origin`: cross-site',
+    403: '`forbidden`: Google has not verified this email',
     409: '`conflict`: an unconfirmed local account uses this email: confirm it, or wait 24 h',
     429: '`too_many_requests`: too many attempts from this client',
     503: '`service_unavailable`: Google sign-in is not configured',

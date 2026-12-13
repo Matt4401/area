@@ -143,6 +143,35 @@ test('every documented error response is Problem Details', async () => {
   );
 });
 
+// Raised by the global pipe and the origin check, documented once by documentGlobalProblems: no
+// route lists them, and none can miss them.
+test('every body documents validation_failed, every unsafe method foreign_origin', async () => {
+  const spec = (await app.inject({ method: 'GET', url: '/api/openapi.json' })).json<{
+    paths: Record<
+      string,
+      Record<string, { requestBody?: unknown; responses: Record<string, { description: string }> }>
+    >;
+  }>();
+  const operations = Object.entries(spec.paths).flatMap(([path, item]) =>
+    Object.entries(item).map(([method, op]) => ({ at: `${method} ${path}`, method, op })),
+  );
+  const unsafe = operations.filter(({ method }) =>
+    ['post', 'put', 'patch', 'delete'].includes(method),
+  );
+  expect(unsafe.length).toBeGreaterThan(0);
+  for (const { at, op } of unsafe) {
+    expect(op.responses['403']?.description, at).toContain('`foreign_origin`');
+  }
+  for (const { at, op } of operations.filter(({ op }) => op.requestBody !== undefined)) {
+    expect(op.responses['400']?.description, at).toContain('`validation_failed`');
+  }
+  // A route's own 403 keeps its code, the global one is appended.
+  expect(spec.paths['/api/auth/login']?.post?.responses['403']?.description).toBe(
+    '`email_not_confirmed`: the client can offer a resend. `foreign_origin`: cross-site request',
+  );
+  expect(spec.paths['/api/auth/me']?.get?.responses['403']).toBeUndefined();
+});
+
 test('a body that disagrees with the spec is rejected (the check is not vacuous)', async () => {
   const spec = (await app.inject({ method: 'GET', url: '/api/openapi.json' })).json<Spec>();
   const ajv = new Ajv({ strict: false });
