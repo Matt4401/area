@@ -15,10 +15,10 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Public } from '@area/auth-kit';
 import { googleIdTokenSignInRequest, sessionTokenResponse } from '@area/contracts';
-import { APIError } from 'better-auth/api';
 import { createZodDto } from 'nestjs-zod';
 import { ApiProblems } from '#modules/gateway/http/api-problems.decorator.ts';
 import type { Auth } from './auth.ts';
+import { betterAuthCode } from './better-auth-error.ts';
 import { AUTH } from './identity.tokens.ts';
 
 class GoogleIdTokenSignInDto extends createZodDto(googleIdTokenSignInRequest) {}
@@ -85,8 +85,7 @@ export class GoogleIdTokenController {
 }
 
 function toHttpError(error: unknown): unknown {
-  if (!(error instanceof APIError)) return error;
-  const code = (error.body as { code?: string } | undefined)?.code;
+  const code = betterAuthCode(error);
   if (code === 'PROVIDER_NOT_FOUND') {
     return new ServiceUnavailableException('Google sign-in is not configured');
   }

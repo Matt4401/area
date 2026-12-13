@@ -21,6 +21,7 @@ import type { FastifyReply } from 'fastify';
 import { createZodDto } from 'nestjs-zod';
 import { ApiProblems } from '#modules/gateway/http/api-problems.decorator.ts';
 import type { Auth } from './auth.ts';
+import { betterAuthCode } from './better-auth-error.ts';
 import { AUTH } from './identity.tokens.ts';
 import { Users } from './users.ts';
 
@@ -139,8 +140,7 @@ export class AuthController {
 
 function toLoginError(error: unknown): unknown {
   if (!(error instanceof APIError)) return error;
-  const code = (error.body as { code?: string } | undefined)?.code;
-  if (code === 'EMAIL_NOT_VERIFIED') {
+  if (betterAuthCode(error) === 'EMAIL_NOT_VERIFIED') {
     return new ForbiddenException({
       code: 'email_not_confirmed',
       message: 'Confirm your email address before logging in',
