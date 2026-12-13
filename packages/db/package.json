@@ -7,6 +7,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./src/testing.ts",
+      "default": "./dist/testing.js"
     }
   },
   "scripts": {
@@ -37,6 +41,12 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "@nestjs/common": "^12.6.3"
+    "@nestjs/common": "^12.6.3",
+    "@testcontainers/postgresql": "^12.2.2"
+  },
+  "peerDependenciesMeta": {
+    "@testcontainers/postgresql": {
+      "optional": true
+    }
   }
 }
