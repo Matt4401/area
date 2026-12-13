@@ -107,7 +107,7 @@ A condition is one or more rules combined with a single `AND` or `OR`. A rule is
 
 | Operators                                                                       |
 | ------------------------------------------------------------------------------- |
-| `eq`, `neq`, `contains`, `starts_with`, `gt`, `lt`, `exists`          |
+| `eq`, `neq`, `contains`, `starts_with`, `gt`, `gte`, `lt`, `lte`, `exists`          |
 
 Values are a string, a number or a boolean. The graph, ids and storage rules are in [ADR-0022](adr/0022-workflow-model.md).
 

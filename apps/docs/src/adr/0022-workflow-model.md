@@ -94,7 +94,7 @@ Alternatives considered: ids derived from position (renumbered when a node is in
 A condition's `params` hold one `join` (`AND` or `OR`) and a list of `rules`. A rule is `key` + `operator` + `value`:
 
 - `key` is a reference path such as `trigger.title`, checked like any other reference.
-- `operator` is one of `eq`, `neq`, `contains`, `starts_with`, `gt`, `lt`, `exists`.
+- `operator` is one of `eq`, `neq`, `contains`, `starts_with`, `gt`, `gte`, `lt`, `lte`, `exists`.
 - `value` is a string, a number or a boolean (not used by `exists`).
 
 Example: "the issue title or one of its labels contains `bug`", the condition of the [demo workflow](0006-mvp-service-split.md#demo-workflow-issue-triage), as the `params` of the condition node:
@@ -112,7 +112,7 @@ Example: "the issue title or one of its labels contains `bug`", the condition of
 - `key` is a reference path like the ones in `{{ }}`, written without the braces. It must point to a key declared by an earlier node.
 - `join` is `AND` (every rule must match) or `OR` (one rule is enough). A single rule still has a `join`.
 - `exists` takes no `value`: `{ "key": "trigger.assignee", "operator": "exists" }`.
-- `gt` and `lt` compare numbers: `{ "key": "trigger.comments", "operator": "gt", "value": 5 }`.
+- `gt`, `gte`, `lt` and `lte` compare numbers (`gte` and `lte` include the value): `{ "key": "trigger.comments", "operator": "gt", "value": 5 }`.
 
 There is **no expression language**: rules joined by a single `AND` or `OR`, and no nesting of groups. Alternatives considered: an expression string (needs a parser and an evaluator, and a path towards evaluating user input as code, which the requirements forbid) and arbitrary AND/OR trees (a recursive schema for a case the MVP does not need).
 
