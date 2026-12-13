@@ -176,14 +176,14 @@ The most sensitive data in AREA lives here: password hashes in `identity` and **
 
 ## Confirmation
 
-- [x] **Isolation**: with `workflow`'s credentials, connecting to `identity`'s database is refused. Proven by `packages/db` integration tests and `pnpm compose:smoke` (#55).
+- [x] **Isolation**: with `workflow`'s credentials, connecting to `identity`'s database is refused. Proven by `packages/db` database tests (`pnpm test:db`) and `pnpm compose:smoke` (#55).
 - [ ] **Split**: move one service to a second instance by changing only its `DATABASE_URL` after dump/restore; its tests still pass.
 - [ ] **Deduplication**: the same third-party event delivered twice creates one row and starts one run.
 - [ ] **Outbox**: kill a service between the commit and the publish; the message is published exactly once after restart.
 - [ ] **Instance failure**: stop PostgreSQL during a run; services report unhealthy, then recover after restart with no lost or duplicated run.
 - [ ] **Connections**: the full stack at its maximum replica count stays below `max_connections`.
 - [ ] **Token at rest**: a `SELECT` on `credentials`' token table returns ciphertext only; changing one byte of it makes decryption fail with an integrity error.
-- [x] **No DDL at runtime**: with a service's runtime role, `DROP TABLE` or `ALTER TABLE` is refused. Proven by `packages/db` integration tests (#55).
+- [x] **No DDL at runtime**: with a service's runtime role, `DROP TABLE` or `ALTER TABLE` is refused. Proven by `packages/db` database tests (`pnpm test:db`) (#55).
 
 ## Related
 

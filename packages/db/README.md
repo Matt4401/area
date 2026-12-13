@@ -150,7 +150,7 @@ Each database keeps its `drizzle.config.ts` and its `migrations/` folder in the 
 | Command | When |
 | --- | --- |
 | `pnpm db:generate [-- --name <name>]` | After changing a schema: writes a SQL migration for each changed database. Review it and commit it. |
-| `pnpm db:check` | In CI: fails if a schema changed without its committed migration. Needs no database. |
+| `pnpm db:check` | In CI (`migrations` job): fails if a schema changed without its committed migration, naming the database's owner. Needs no database. |
 | `runMigrations([...])` | In the app's migrate entrypoint, run by its Compose `*-migrate` service before the app starts. |
 
 ```ts
@@ -188,11 +188,23 @@ Keep tables in schema `public`: the runtime role gets no rights elsewhere.
 
 ## Tests
 
+Tests that need PostgreSQL are named **`*.db.test.ts`**. `pnpm test` excludes them, so it runs without Docker; `pnpm test:db` runs only them (root: every package that declares `test:db`). CI runs them in the `test-db` job, and `pnpm db:check` in the `migrations` job ([ci.md](../../apps/docs/src/project-management/ci.md)).
+
 ```sh
-pnpm --filter @area/db test   # needs Docker
+pnpm test:db                     # every package, needs Docker
+pnpm --filter @area/db test:db   # this package only
 ```
 
-[test/db.integration.test.ts](test/db.integration.test.ts) starts the PostgreSQL image pinned in `compose.base.yaml` with Testcontainers and prepares it with the same `bootstrap.sh`. It checks:
+A package with database tests declares both scripts:
+
+```json
+"test": "vitest run --exclude '**/*.db.test.ts'",
+"test:db": "vitest run .db.test.ts"
+```
+
+Each suite starts the PostgreSQL image pinned in `compose.base.yaml`, prepares it with `infra/postgres` (copy the whole folder: `bootstrap.sh` reads `sql/` next to itself), applies the **committed** migrations, then queries. `apps/core` and `apps/connector-template` (so every generated connector) follow this pattern.
+
+[test/postgres.db.test.ts](test/postgres.db.test.ts) starts the PostgreSQL image pinned in `compose.base.yaml` with Testcontainers and prepares it with the same `bootstrap.sh`. It checks:
 
 - two registrations in one app reach two databases with two roles;
 - a runtime role cannot open another database or run DDL;
