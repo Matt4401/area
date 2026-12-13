@@ -7,7 +7,7 @@ import { mergeConfig } from 'vitest/config';
 const src = (pkg) => fileURLToPath(new URL(`../../packages/${pkg}/src/index.ts`, import.meta.url));
 
 // Unreachable on purpose: the pool connects lazily, so tests that do not query never need
-// PostgreSQL. The integration test overrides these with a real container.
+// PostgreSQL. databases.db.test.ts (`pnpm test:db`) overrides these with a real container.
 const databaseUrls = Object.fromEntries(
   ['IDENTITY', 'CREDENTIALS', 'WORKFLOW', 'CATALOG', 'ENGINE'].map((prefix) => [
     `${prefix}_DATABASE_URL`,
