@@ -16,7 +16,28 @@ const wrap = (pattern: MessagePattern, payload: unknown) => {
 
 // One valid payload per pattern; the test below fails if a pattern has none.
 const samples: Record<MessagePattern, unknown[]> = {
-  'manifest.v1': [{ schemaVersion: 1, name: 'github', actions: ['issue_opened'], reactions: [] }],
+  'manifest.v1': [
+    {
+      schemaVersion: 1,
+      name: 'github',
+      version: '1.0.0',
+      displayName: { en: 'GitHub' },
+      description: { en: 'Issues and pull requests' },
+      color: '#24292f',
+      auth: { type: 'oauth2', scopes: ['repo'] },
+      actions: [
+        {
+          id: 'github.issue_opened',
+          label: { en: 'Issue opened' },
+          description: { en: 'A new issue is opened' },
+          params: [{ key: 'repo', type: 'string', label: { en: 'Repository' } }],
+          outputs: [{ key: 'title', type: 'string', label: { en: 'Title' } }],
+        },
+      ],
+      reactions: [],
+    },
+  ],
+  'connector.heartbeat.v1': [{ name: 'github', version: '1.0.0' }],
   'poll.tick.v1': [
     { triggerId: uuid(), userId: uuid(), action: 'github.issue_opened', params: { repo: 'a/b' } },
   ],

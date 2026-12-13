@@ -43,7 +43,8 @@ flowchart LR
 
 | Flow           | From → to                   | Pattern                | Content                                     |
 | -------------- | --------------------------- | ---------------------- | ------------------------------------------- |
-| Manifest       | connector → `catalog`       | Event, at startup      | Versioned list of Actions and REActions     |
+| Manifest       | connector → `catalog`       | Event, at startup      | Service, its Actions and REActions with their parameters and outputs ([reference](reference/about-json.md)) |
+| Heartbeat      | connector → `catalog`       | Event, every 30 s      | Service name and version, for its availability |
 | Poll tick      | `scheduler` → connector     | Command                | Trigger id, user id, Action, parameters (the cursor stays in the connector) |
 | Event detected | connector → `engine`        | Event                  | Trigger id, event key, published keys       |
 | Reaction job   | `engine` → connector        | Command, acked         | Run id, node id, user id, REAction, resolved parameters |
@@ -149,7 +150,7 @@ French and English on the whole flow, on both clients. Every visible string goes
 - `core` serves the **OpenAPI** description and a browsable UI, generated from the code.
 - It covers every MVP endpoint, error responses included.
 - **CI regenerates the description and fails on any difference**, starting at the MVP.
-- `about.json` exposes Services, Actions and REActions with identifiers, descriptions and parameters, built from connector manifests.
+- `about.json` exposes Services, Actions and REActions with identifiers, descriptions and parameters, built from connector manifests ([reference](reference/about-json.md), [ADR-0020](adr/0020-service-catalogue-and-about-json.md)).
 
 ## Additional features
 

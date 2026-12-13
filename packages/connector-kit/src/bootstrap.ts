@@ -16,6 +16,7 @@ import {
 } from '@area/messaging';
 import type { ConnectorEnvSchema } from './env.ts';
 import { HealthController } from './health.controller.ts';
+import { Heartbeat } from './heartbeat.ts';
 import { CONNECTOR_MANIFEST } from './manifest.token.ts';
 import { TokenClient } from './token.client.ts';
 
@@ -66,7 +67,7 @@ export async function createConnectorApp(
       ...(options.imports ?? []),
     ],
     controllers: [HealthController],
-    providers: [{ provide: CONNECTOR_MANIFEST, useValue: manifest }, TokenClient],
+    providers: [{ provide: CONNECTOR_MANIFEST, useValue: manifest }, TokenClient, Heartbeat],
     exports: [CONNECTOR_MANIFEST, TokenClient],
   };
   const app = await NestFactory.create<NestFastifyApplication>(root, new FastifyAdapter(), {
@@ -105,6 +106,7 @@ export async function bootstrapConnector(
     occurredAt: new Date().toISOString(),
     payload: app.get<ConnectorManifest>(CONNECTOR_MANIFEST),
   });
+  app.get(Heartbeat).start();
   logger.log(`connector ${name} ready: consuming ${connectorQueue(name)}, manifest published`);
   return app;
 }

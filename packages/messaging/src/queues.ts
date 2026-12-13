@@ -10,6 +10,12 @@ export const ATTEMPT_HEADER = 'x-area-attempt';
 /** Why a message was dead-lettered: a short code and message, never a stack trace. */
 export const ERROR_CODE_HEADER = 'x-area-error-code';
 export const ERROR_MESSAGE_HEADER = 'x-area-error-message';
+/**
+ * Original publisher of a message a service moved to a retry or dead-letter
+ * queue. Trusted only when the message itself was published by that service:
+ * see `MessagingClient.publisherOf`.
+ */
+export const PUBLISHER_HEADER = 'x-area-publisher';
 /** Work queue a dead letter came from. */
 export const QUEUE_HEADER = 'x-area-queue';
 

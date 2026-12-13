@@ -31,6 +31,10 @@ export default withMermaid(
         { text: 'MVP scope', link: '/mvp' },
         { text: 'Deployment', link: '/deployment' },
         {
+          text: 'Reference',
+          items: [{ text: 'about.json and manifests', link: '/reference/about-json' }],
+        },
+        {
           text: 'Project management',
           link: '/project-management/',
           items: [

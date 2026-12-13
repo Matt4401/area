@@ -156,7 +156,7 @@ To add a table, a migration or a database, follow [packages/db/README.md](packag
 
 ### Connectors
 
-A connector (one per Service) is a service of its own (ADR-0001, ADR-0006), generated from [`apps/connector-template`](apps/connector-template/). Shared logic lives in [`@area/connector-kit`](packages/connector-kit/): `bootstrapConnector` (Nest on Fastify, validated config, its `DbModule`, its broker client and outbox relay, `GET /health`, manifest validated at boot then published to `core.catalog`, consumer of its queue `connector.<name>`), `TokenClient` and `migrateConnector`. A connector holds only what is specific to it.
+A connector (one per Service) is a service of its own (ADR-0001, ADR-0006), generated from [`apps/connector-template`](apps/connector-template/). Shared logic lives in [`@area/connector-kit`](packages/connector-kit/): `bootstrapConnector` (Nest on Fastify, validated config, its `DbModule`, its broker client and outbox relay, a heartbeat to `core.catalog` every 30 s, `GET /health`, manifest validated at boot then published to `core.catalog`, consumer of its queue `connector.<name>`), `TokenClient` and `migrateConnector`. A connector holds only what is specific to it.
 
 ```sh
 pnpm new-connector github
@@ -193,7 +193,7 @@ Then edit, in the new folder only:
 
 | File                 | What to do                                                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------- |
-| `src/manifest.ts`    | Declare the Actions and REActions (typed `ConnectorManifest`, validated at boot).           |
+| `src/manifest.ts`    | Describe the Service and declare its Actions and REActions, with their parameters and outputs (typed `ConnectorManifest`, validated at boot, see the [about.json reference](apps/docs/src/reference/about-json.md)). |
 | `src/env.ts`         | Add the connector's variables to `connectorBaseEnv` with `.extend()`.                       |
 | `src/db/schema.ts`   | Declare its tables, then `pnpm db:generate -- --name <change>` ([packages/db](packages/db/README.md#add-a-table-and-a-migration)). Inject the database with `@InjectDb(db.name)`. |
 | `src/connector.ts`   | Add the connector's Nest modules to `imports`.                                              |

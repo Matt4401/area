@@ -34,6 +34,7 @@ what is specific to this connector. See [Connectors](../../CONTRIBUTING.md#conne
 | `PORT`                                         | no       | `3000`       | app      |
 | `NODE_ENV`                                     | no       | `production` | app      |
 | `LOG_LEVEL`                                    | no       | `log`        | app      |
+| `HEARTBEAT_INTERVAL_MS`                        | no       | `30000`      | app: how often it tells core it is alive (keep core's `CATALOG_UNAVAILABLE_AFTER_MS` at 3x) |
 
 In Compose, the URLs are built from `CONNECTOR_TEMPLATE_DB_OWNER_PASSWORD`,
 `CONNECTOR_TEMPLATE_DB_RUNTIME_PASSWORD` and `CONNECTOR_TEMPLATE_BROKER_PASSWORD`

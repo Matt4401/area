@@ -79,7 +79,7 @@ The language follows the browser on the first visit (French if the browser is in
 | `scheduler` | Hooks and polling |
 | `engine` | Workflow runs |
 
-`catalog`, `engine` and `credentials` each consume their own RabbitMQ queue (`core.catalog`, `core.engine`, `core.credentials`) with [`@area/messaging`](packages/messaging/README.md) (ADR-0008). For now they only log the manifests, events and job results they receive (the engine through its inbox), and answer every token request with `not_connected`.
+`catalog`, `engine` and `credentials` each consume their own RabbitMQ queue (`core.catalog`, `core.engine`, `core.credentials`) with [`@area/messaging`](packages/messaging/README.md) (ADR-0008). `catalog` stores the last manifest of each connector in its own database, accepted only from that connector's broker user, and exposes it to other modules through `CatalogReader` ([ADR-0020](apps/docs/src/adr/0020-service-catalogue-and-about-json.md)). For now `engine` only logs the events and job results it receives (through its inbox), and `credentials` answers every token request with `not_connected`.
 
 The API description is served by core itself: <http://localhost:3000/api/openapi.json> (OpenAPI) and <http://localhost:3000/api/docs> ([Scalar](apps/docs/src/adr/0018-api-reference-ui.md) API reference, served by core, no CDN), generated from the Zod schemas of `@area/contracts` ([ADR-0017](apps/docs/src/adr/0017-openapi-generation-from-zod-contracts.md)). A test in `apps/core` fails when a real response disagrees with the spec.
 

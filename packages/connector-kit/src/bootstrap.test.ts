@@ -7,10 +7,21 @@ import { type ConnectorOptions, createConnectorApp } from './bootstrap.ts';
 import { CONNECTOR_MANIFEST } from './manifest.token.ts';
 import { connectorBaseEnv } from './env.ts';
 import { migrateConnector } from './migrate.ts';
+import { Heartbeat } from './heartbeat.ts';
 import { TokenClient } from './token.client.ts';
 import { MessagingClient } from '@area/messaging';
 
-const manifest: ConnectorManifest = { schemaVersion: 1, name: 'demo', actions: [], reactions: [] };
+const manifest: ConnectorManifest = {
+  schemaVersion: 1,
+  name: 'demo',
+  version: '0.1.0',
+  displayName: { en: 'Demo' },
+  description: { en: 'A demo service' },
+  color: '#000000',
+  auth: { type: 'none' },
+  actions: [],
+  reactions: [],
+};
 const db = { name: 'connector_demo', envPrefix: 'CONNECTOR_DEMO' } as const;
 const options: ConnectorOptions = {
   manifest,
@@ -50,6 +61,34 @@ describe('createConnectorApp', () => {
     expect(app.get(TokenClient)).toBeDefined();
 
     await app.close();
+  });
+
+  test('publishes a heartbeat with its name and version, and survives a broker outage', async () => {
+    stubRuntimeEnv();
+    vi.stubEnv('HEARTBEAT_INTERVAL_MS', '5000');
+    const app = await createConnectorApp(options);
+    await app.init();
+    const publish = vi.spyOn(app.get(MessagingClient), 'publish').mockResolvedValue();
+
+    await app.get(Heartbeat).beat();
+    expect(publish).toHaveBeenCalledWith(
+      'core.catalog',
+      expect.objectContaining({
+        type: 'connector.heartbeat',
+        version: 1,
+        payload: { name: 'demo', version: '0.1.0' },
+      }),
+    );
+
+    publish.mockRejectedValue(new Error('broker down'));
+    await expect(app.get(Heartbeat).beat()).resolves.toBeUndefined();
+    await app.close();
+  });
+
+  test('refuses a heartbeat interval under one second', async () => {
+    stubRuntimeEnv();
+    vi.stubEnv('HEARTBEAT_INTERVAL_MS', '10');
+    await expect(createConnectorApp(options)).rejects.toThrow(EnvValidationError);
   });
 
   test('refuses to start without its broker URL', async () => {

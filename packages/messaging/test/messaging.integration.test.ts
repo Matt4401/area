@@ -22,6 +22,7 @@ import {
   MessagingModule,
   OnMessage,
   OnRequest,
+  PUBLISHER_HEADER,
   QUEUE_HEADER,
 } from '../src/index.ts';
 import { envelope, startBroker, type TestBroker, until } from './broker.ts';
@@ -35,12 +36,20 @@ let broker: TestBroker;
 
 // --- What the handlers do, set per test -----------------------------------
 
-type Seen = { id: string; at: number; redelivered: boolean; attempt: unknown };
+type Seen = {
+  id: string;
+  at: number;
+  redelivered: boolean;
+  attempt: unknown;
+  publisher: string | undefined;
+};
 let seen: Seen[] = [];
 let onJob: (message: Message<'reaction.job.v1'>) => Promise<void> = async () => {};
 
 @Controller()
 class Handlers {
+  constructor(private readonly client: MessagingClient) {}
+
   @OnMessage(WORK, 'reaction.job.v1')
   async job(@Payload() message: Message<'reaction.job.v1'>, @Ctx() ctx: RmqContext) {
     const { fields, properties } = ctx.getMessage() as amqp.ConsumeMessage;
@@ -49,6 +58,7 @@ class Handlers {
       at: Date.now(),
       redelivered: fields.redelivered,
       attempt: properties.headers?.[ATTEMPT_HEADER],
+      publisher: this.client.publisherOf({ properties }),
     });
     await onJob(message);
   }
@@ -185,6 +195,53 @@ describe('delivery', () => {
       pattern: 'reaction.job.v1',
       data: message,
     });
+  });
+
+  test('the publisher RabbitMQ verified survives a retry', async () => {
+    await startApp();
+    let failed = false;
+    onJob = async () => {
+      if (failed) return;
+      failed = true;
+      throw new MessageFailure('upstream_unavailable', 'try again', { retryable: true });
+    };
+    const message = job();
+    await broker.publishRaw(
+      WORK,
+      { pattern: 'reaction.job.v1', data: message },
+      {
+        userId: 'area-admin',
+      },
+    );
+    await until(() => seen.length === 2);
+    expect(seen.map((s) => s.publisher)).toEqual(['area-admin', 'area-admin']);
+  });
+
+  test('a forged publisher header is ignored, and a forged user-id refused', async () => {
+    await startApp();
+    const message = job();
+    await broker.publishRaw(
+      WORK,
+      { pattern: 'reaction.job.v1', data: message },
+      {
+        userId: 'area-admin',
+        headers: { [PUBLISHER_HEADER]: 'connector-github' },
+      },
+    );
+    await until(() => seen.length === 1);
+    expect(seen[0]?.publisher).toBe('area-admin');
+
+    // RabbitMQ closes the channel of a user-id that is not the connection's user.
+    await expect(
+      broker.publishRaw(WORK, { pattern: 'reaction.job.v1', data: job() }, { userId: 'svc' }),
+    ).rejects.toThrow();
+  });
+
+  test('a message published without a user-id has no publisher', async () => {
+    await startApp();
+    await broker.publishRaw(WORK, { pattern: 'reaction.job.v1', data: job() });
+    await until(() => seen.length === 1);
+    expect(seen[0]?.publisher).toBeUndefined();
   });
 
   test('a permanent failure is dead-lettered at once', async () => {
