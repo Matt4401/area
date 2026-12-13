@@ -1,39 +1,23 @@
 // Against a real PostgreSQL (Testcontainers, ADR-0005), prepared by the same
-// bootstrap script as Docker Compose: two databases, two roles each.
+// bootstrap script as Docker Compose (@area/db/testing): two databases, two roles each.
 import 'reflect-metadata';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createConfigModule } from '@area/config';
 import { Inject, Injectable, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { type Db, DbModule, dbEnv, getDbToken, InjectDb, runMigrations } from '../src/index.ts';
+import { startPostgres, type TestPostgres } from '../src/testing.ts';
 import { notes } from './fixtures/notes/schema.ts';
 
-const IMAGE = 'postgres:18.7-alpine3.24'; // same tag as compose.yaml
-// bootstrap.sh and its sql/ files, mounted at /bootstrap as in compose.yaml.
-const bootstrapDir = fileURLToPath(new URL('../../../infra/postgres', import.meta.url));
 const migrationsFolder = fileURLToPath(new URL('./fixtures/notes/migrations', import.meta.url));
 
-const passwords = {
-  ALPHA_DB_OWNER_PASSWORD: 'alpha-owner-pw',
-  ALPHA_DB_RUNTIME_PASSWORD: 'alpha-runtime-pw',
-  BETA_DB_OWNER_PASSWORD: 'beta-owner-pw',
-  BETA_DB_RUNTIME_PASSWORD: 'beta-runtime-pw',
-};
-
-let pg: StartedPostgreSqlContainer;
-let url: (role: string, password: string, database: string) => string;
+let pg: TestPostgres;
 let env: Record<string, string>;
-
-const bootstrap = () =>
-  pg.exec(['sh', '/bootstrap/bootstrap.sh'], {
-    env: { AREA_DATABASES: 'alpha beta', PGUSER: pg.getUsername(), ...passwords },
-  });
 
 /** Runs `fn` with a one-connection client and closes it. */
 async function withDb<T>(connectionString: string, fn: (db: Db) => Promise<T>): Promise<T> {
@@ -52,19 +36,8 @@ const pgError = (message: RegExp) =>
   });
 
 beforeAll(async () => {
-  pg = await new PostgreSqlContainer(IMAGE)
-    .withCopyDirectoriesToContainer([{ source: bootstrapDir, target: '/bootstrap' }])
-    .start();
-  url = (role, password, database) =>
-    `postgres://${role}:${password}@${pg.getHost()}:${pg.getPort()}/${database}`;
-  env = {
-    ALPHA_DATABASE_URL: url('alpha_runtime', passwords.ALPHA_DB_RUNTIME_PASSWORD, 'alpha'),
-    BETA_DATABASE_URL: url('beta_runtime', passwords.BETA_DB_RUNTIME_PASSWORD, 'beta'),
-    ALPHA_MIGRATION_DATABASE_URL: url('alpha_owner', passwords.ALPHA_DB_OWNER_PASSWORD, 'alpha'),
-    BETA_MIGRATION_DATABASE_URL: url('beta_owner', passwords.BETA_DB_OWNER_PASSWORD, 'beta'),
-  };
-  const first = await bootstrap();
-  expect(first.exitCode, first.output).toBe(0);
+  pg = await startPostgres(['alpha', 'beta']);
+  env = pg.env();
 }, 120_000);
 
 afterAll(async () => {
@@ -74,13 +47,14 @@ afterAll(async () => {
 
 describe('bootstrap', () => {
   test('is idempotent', async () => {
-    const again = await bootstrap();
+    const again = await pg.bootstrap();
     expect(again.exitCode, again.output).toBe(0);
   });
 
   test('a runtime role cannot open another database', async () => {
-    const intruder = url('alpha_runtime', passwords.ALPHA_DB_RUNTIME_PASSWORD, 'beta');
-    await expect(withDb(intruder, (db) => db.execute(sql`select 1`))).rejects.toEqual(
+    const intruder = new URL(pg.url('alpha', 'runtime'));
+    intruder.pathname = '/beta';
+    await expect(withDb(intruder.href, (db) => db.execute(sql`select 1`))).rejects.toEqual(
       pgError(/permission denied for database "beta"/),
     );
   });

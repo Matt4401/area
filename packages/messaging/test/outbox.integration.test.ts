@@ -5,7 +5,7 @@ import 'reflect-metadata';
 import { fileURLToPath } from 'node:url';
 import type { Message } from '@area/contracts';
 import type { Db } from '@area/db';
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { startPostgres, type TestPostgres } from '@area/db/testing';
 import { count, isNull, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
@@ -14,11 +14,10 @@ import { enqueue, handleOnce, MessagingClient, OutboxRelay } from '../src/index.
 import { envelope, startBroker, type TestBroker, until } from './broker.ts';
 import { events, outbox, processedMessages } from './fixtures/service/schema.ts';
 
-const IMAGE = 'postgres:18.7-alpine3.24'; // same tag as compose.yaml
 const migrationsFolder = fileURLToPath(new URL('./fixtures/service/migrations', import.meta.url));
 const QUEUE = 'test.engine';
 
-let pg: StartedPostgreSqlContainer;
+let pg: TestPostgres;
 let broker: TestBroker;
 let db: Db;
 let pool: ReturnType<typeof drizzle>['$client'];
@@ -40,10 +39,10 @@ const ids = (messages: { content: Buffer }[]) =>
 
 beforeAll(async () => {
   [pg, broker] = await Promise.all([
-    new PostgreSqlContainer(IMAGE).start(),
+    startPostgres(), // superuser only: the fixture migration owns its tables
     startBroker({ user: 'svc', password: 'svc-pw', queues: [QUEUE] }),
   ]);
-  const raw = drizzle({ connection: { connectionString: pg.getConnectionUri(), max: 10 } });
+  const raw = drizzle({ connection: { connectionString: pg.superuserUrl, max: 10 } });
   pool = raw.$client;
   db = raw as Db;
   await migrate(db, { migrationsFolder });

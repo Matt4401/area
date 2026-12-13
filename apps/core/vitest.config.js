@@ -36,6 +36,10 @@ export default mergeConfig(nodePreset, {
   resolve: {
     alias: {
       '@area/auth-kit': src('auth-kit'),
+      // Before '@area/db', which would otherwise capture '@area/db/testing'.
+      '@area/db/testing': fileURLToPath(
+        new URL('../../packages/db/src/testing.ts', import.meta.url),
+      ),
       '@area/config': src('config'),
       '@area/contracts': src('contracts'),
       '@area/db': src('db'),
