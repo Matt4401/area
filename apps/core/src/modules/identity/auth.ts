@@ -6,10 +6,11 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { bearer } from 'better-auth/plugins/bearer';
 import { jwt } from 'better-auth/plugins/jwt';
 import { username } from 'better-auth/plugins/username';
+import { API_PREFIX } from '#modules/gateway/http/api-prefix.ts';
 import * as schema from './identity.schema.ts';
 
 /** Public path of every identity route; the module owns it entirely (ADR-0006 extraction). */
-export const AUTH_BASE_PATH = '/api/auth';
+export const AUTH_BASE_PATH = `/${API_PREFIX}/auth`;
 /** Confirmation links stay valid 24 h. */
 export const EMAIL_VERIFICATION_TTL_S = 24 * 60 * 60;
 
