@@ -126,6 +126,12 @@ Validators are **pure functions in `packages/contracts`**, so the web Builder an
   - References: `ref` exists in the catalogue and has the right kind; every parameter is valid for its descriptor; every `{{ node.key }}` points to an **earlier** node and to a key that node **declares**. A reference to an unknown node or an undeclared key is an error, never ignored.
 - An **enabled workflow refuses an invalid save** with `422` ([ADR-0017](0017-openapi-generation-from-zod-contracts.md) problem details).
 
+Alternatives considered:
+
+- **Validators inside `core` only**: the Builder would learn of an error after a round trip and the rules would be written twice if a client wanted instant feedback. Rejected: the functions are pure, so sharing them costs nothing.
+- **Fetching the catalogue inside the validator**: couples the rules to the catalogue module and makes them hard to test. Rejected: the catalogue is a parameter.
+- **Rejecting every invalid save, drafts included**: a user could never save work in progress. Rejected: drafts check the schema only.
+
 What happens when a declared key has no value at run time belongs to the engine ([#31](https://github.com/Matt4401/area/issues/31)) and is described in the [MVP runtime semantics](../mvp.md#runtime-semantics).
 
 ### Storage and API
@@ -135,6 +141,14 @@ What happens when a declared key has no value at run time belongs to the engine 
 - `version` is an integer checked on `PUT`: a stale `version` answers `409`, so two editors never overwrite each other silently.
 - Deletion is a **soft delete**.
 - A workflow owned by someone else answers **`404`**, never `403`, so ids do not reveal what exists.
+
+Alternatives considered:
+
+- **Derive `status` on read**: no stale value, but every list revalidates every graph against the catalogue. Rejected: the stored value is refreshed on each save and each enable. A catalogue change that invalidates a stored workflow is handled by the workflow epics ([ADR-0020](0020-service-catalogue-and-about-json.md)).
+- **One `status` that also says enabled** (`draft`, `valid`, `enabled`): fewer columns, but disabling loses whether the workflow was valid. Rejected: validity and activation are independent.
+- **Last write wins instead of `version`**: simpler, but two tabs silently overwrite each other. Rejected.
+- **Hard delete**: breaks run history that points to the workflow. Rejected.
+- **`403` for another user's workflow**: confirms the id exists. Rejected for `404`.
 
 ### Example
 
