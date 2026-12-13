@@ -299,7 +299,7 @@
             "description": "Check your inbox: the confirmation link is valid 24 h"
           },
           "400": {
-            "description": "`validation_failed`. `validation_failed`: one `errors[]` entry per invalid field",
+            "description": "`validation_failed`: one `errors[]` entry per invalid field",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -309,7 +309,7 @@
             }
           },
           "403": {
-            "description": "`foreign_origin`: cross-site request. `foreign_origin`: cross-site request",
+            "description": "`foreign_origin`: cross-site request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -363,7 +363,7 @@
             "description": "Account confirmed: the user can log in"
           },
           "400": {
-            "description": "`confirmation_expired` (offer a resend) or `confirmation_invalid`, or `validation_failed`. `validation_failed`: one `errors[]` entry per invalid field",
+            "description": "`confirmation_expired` (offer a resend) or `confirmation_invalid`. `validation_failed`: one `errors[]` entry per invalid field",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -373,7 +373,7 @@
             }
           },
           "403": {
-            "description": "`foreign_origin`: cross-site request. `foreign_origin`: cross-site request",
+            "description": "`foreign_origin`: cross-site request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -417,7 +417,7 @@
             "description": "If this address needs confirming, a new link is on its way"
           },
           "400": {
-            "description": "`validation_failed`. `validation_failed`: one `errors[]` entry per invalid field",
+            "description": "`validation_failed`: one `errors[]` entry per invalid field",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -427,7 +427,7 @@
             }
           },
           "403": {
-            "description": "`foreign_origin`: cross-site request. `foreign_origin`: cross-site request",
+            "description": "`foreign_origin`: cross-site request",
             "content": {
               "application/problem+json": {
                 "schema": {

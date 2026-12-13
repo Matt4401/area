@@ -17,15 +17,13 @@ import { APIError } from 'better-auth/api';
 import { createZodDto } from 'nestjs-zod';
 import { ApiProblems } from '#modules/gateway/http/api-problems.decorator.ts';
 import type { Auth } from './auth.ts';
+import { betterAuthCode } from './better-auth-error.ts';
 import { AUTH } from './identity.tokens.ts';
 import { MAIL_SENDING_LIMITS } from './login-throttling.ts';
 
 class RegisterDto extends createZodDto(registerRequest) {}
 class ConfirmDto extends createZodDto(confirmRequest) {}
 class ResendConfirmationDto extends createZodDto(resendConfirmationRequest) {}
-
-const codeOf = (error: unknown) =>
-  error instanceof APIError ? (error.body as { code?: string } | undefined)?.code : undefined;
 
 const MAIL_LIMITED = '`too_many_requests`: too many attempts from this client or for this address';
 
@@ -51,19 +49,14 @@ export class RegistrationController {
   @HttpCode(202)
   @Throttle(MAIL_SENDING_LIMITS)
   @ApiAcceptedResponse({ description: 'Check your inbox: the confirmation link is valid 24 h' })
-  @ApiProblems({
-    400: '`validation_failed`',
-    403: '`foreign_origin`: cross-site request',
-    409: '`username_taken`',
-    429: MAIL_LIMITED,
-  })
+  @ApiProblems({ 409: '`username_taken`', 429: MAIL_LIMITED })
   async register(@Body() { username, email, password, locale }: RegisterDto): Promise<void> {
     try {
       await this.auth.api.signUpEmail({
         body: { email, password, name: username, username, locale },
       });
     } catch (error) {
-      if (codeOf(error) === 'USERNAME_IS_ALREADY_TAKEN') {
+      if (betterAuthCode(error) === 'USERNAME_IS_ALREADY_TAKEN') {
         throw new ConflictException({ code: 'username_taken', message: 'Username already taken' });
       }
       throw error;
@@ -78,8 +71,7 @@ export class RegistrationController {
   @HttpCode(204)
   @ApiNoContentResponse({ description: 'Account confirmed: the user can log in' })
   @ApiProblems({
-    400: '`confirmation_expired` (offer a resend) or `confirmation_invalid`, or `validation_failed`',
-    403: '`foreign_origin`: cross-site request',
+    400: '`confirmation_expired` (offer a resend) or `confirmation_invalid`',
     429: '`too_many_requests`',
   })
   async confirm(@Body() { token }: ConfirmDto): Promise<void> {
@@ -87,7 +79,7 @@ export class RegistrationController {
       await this.auth.api.verifyEmail({ query: { token } });
     } catch (error) {
       if (!(error instanceof APIError)) throw error;
-      throw codeOf(error) === 'TOKEN_EXPIRED'
+      throw betterAuthCode(error) === 'TOKEN_EXPIRED'
         ? new BadRequestException({
             code: 'confirmation_expired',
             message: 'This confirmation link has expired',
@@ -109,11 +101,7 @@ export class RegistrationController {
   @ApiAcceptedResponse({
     description: 'If this address needs confirming, a new link is on its way',
   })
-  @ApiProblems({
-    400: '`validation_failed`',
-    403: '`foreign_origin`: cross-site request',
-    429: MAIL_LIMITED,
-  })
+  @ApiProblems({ 429: MAIL_LIMITED })
   async resend(@Body() { email }: ResendConfirmationDto): Promise<void> {
     try {
       await this.auth.api.sendVerificationEmail({ body: { email } });
