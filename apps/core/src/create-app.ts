@@ -6,9 +6,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import { cleanupOpenApiDoc } from 'nestjs-zod';
 import { AppModule } from './app.module.ts';
-
-/** Public prefix of the HTTP API: Traefik forwards it untouched (ADR-0012). */
-export const API_PREFIX = 'api';
+import { API_PREFIX } from '#modules/gateway/http/api-prefix.ts';
 
 // Scalar's browser bundle is served by core itself, never from a CDN: a third-party script on
 // this origin could read anything the page can, and the docs would break offline (demo, CI).
