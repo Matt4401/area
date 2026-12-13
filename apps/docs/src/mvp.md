@@ -113,6 +113,15 @@ Values are a string, a number or a boolean. The graph, ids and storage rules are
 
 There is no expression language. **User input is never evaluated as code.** `{{ }}` substitution only replaces data.
 
+### Storage and API
+
+Decided in [ADR-0022](adr/0022-workflow-model.md).
+
+- A workflow has a stored `status`, `draft` or `valid`, and a separate `enabled` flag. Only a `valid` workflow can be enabled.
+- A draft save checks the schema only. The structural and reference rules run on every save, set `status`, and run again on enable. An enabled workflow refuses an invalid save with `422`.
+- `PUT` carries the `version` it read. A stale `version` answers `409`.
+- Deletion is soft. Another user's workflow answers `404`.
+
 ### Runtime semantics
 
 | Situation                                          | Behaviour                                                                                         |
