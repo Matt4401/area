@@ -31,7 +31,7 @@ The common base every group delivers, summarised from the Epitech **AREA** subje
   - workflows without a condition, or with a single reaction, are valid;
   - the engine must demo a meaningful workflow with **≥ 4 reaction nodes**, but the data model must not cap reactions at four.
 - Structural validity is checked **when the workflow is saved**.
-- Unspecified points (e.g. is an empty branch valid?) are group decisions: document and apply them consistently.
+- Unspecified points (e.g. is an empty branch valid?) are group decisions: document and apply them consistently. The workflow model (graph shape, ids, conditions, validation, storage) is decided in [ADR-0022](adr/0022-workflow-model.md); an empty branch is valid.
 - Every workflow offered must save the user real time or effort.
 
 ## Data between nodes
