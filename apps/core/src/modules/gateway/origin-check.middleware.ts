@@ -2,7 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ForbiddenException, Injectable, type NestMiddleware } from '@nestjs/common';
 import { ConfigService } from '@area/config';
 
-const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+/** Methods the origin check guards; the OpenAPI spec documents `foreign_origin` on exactly these. */
+export const UNSAFE_METHODS: ReadonlySet<string> = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
  * CSRF defence for cookie sessions (ADR-0021): an unsafe request whose `Origin` is not the web
@@ -21,7 +22,7 @@ export class OriginCheckMiddleware implements NestMiddleware {
 
   use(req: IncomingMessage, _res: ServerResponse, next: (error?: unknown) => void): void {
     const origin = req.headers.origin;
-    if (UNSAFE.has(req.method ?? '') && origin !== undefined && origin !== this.webOrigin) {
+    if (UNSAFE_METHODS.has(req.method ?? '') && origin !== undefined && origin !== this.webOrigin) {
       throw new ForbiddenException({
         code: 'foreign_origin',
         message: 'Cross-site request refused',

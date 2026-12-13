@@ -51,5 +51,5 @@ An error thrown without a code gets the status phrase in `snake_case` (`409` →
   throw new ForbiddenException({ code: 'email_not_confirmed', message: 'Confirm your email first' });
   ```
 
-- Document the errors with `@ApiProblems()`, one entry per status with the codes it can carry. The OpenAPI test fails if a documented error response does not use the shared schema.
+- Document the errors a route raises itself with `@ApiProblems()`, one entry per status with the codes it can carry. `validation_failed` (any route with a body) and `foreign_origin` (any unsafe method) come from global machinery: [`global-problems.ts`](https://github.com/Matt4401/area/blob/main/apps/core/src/modules/gateway/http/global-problems.ts) adds them to the spec, so routes never list them. The OpenAPI test fails if a documented error response does not use the shared schema, or if an operation lacks a global problem it can reach.
 - A `500` never carries its message: it may come from a library and contain internals. Only the server log has it.

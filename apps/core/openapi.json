@@ -79,7 +79,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`",
+            "description": "`validation_failed`: one `errors[]` entry per invalid field",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -99,7 +99,7 @@
             }
           },
           "403": {
-            "description": "`email_not_confirmed`: the client can offer a resend. `foreign_origin`: cross-site",
+            "description": "`email_not_confirmed`: the client can offer a resend. `foreign_origin`: cross-site request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -215,7 +215,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`",
+            "description": "`validation_failed`: one `errors[]` entry per invalid field",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -235,7 +235,7 @@
             }
           },
           "403": {
-            "description": "`forbidden`: Google has not verified this email. `foreign_origin`: cross-site",
+            "description": "`forbidden`: Google has not verified this email. `foreign_origin`: cross-site request",
             "content": {
               "application/problem+json": {
                 "schema": {
