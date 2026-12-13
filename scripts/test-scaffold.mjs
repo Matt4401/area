@@ -132,6 +132,24 @@ try {
     check(script, run('pnpm', ['--filter', PKG, script]) === 0);
   }
 
+  // #92: CI picks up a new database without editing ci.yml.
+  step('Database checks pick up the generated app');
+  const dbCheck = spawnSync('pnpm', ['db:check'], { cwd: root, encoding: 'utf8' });
+  check(
+    'pnpm db:check covers apps/connector-demo and passes',
+    dbCheck.status === 0 && dbCheck.stdout.includes(`apps/connector-${NAME}/src/db`),
+  );
+  // Same command as the root `test:db`, limited to this package.
+  const testDb = spawnSync('pnpm', ['-r', '--if-present', '--filter', PKG, 'test:db'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  check(
+    'pnpm test:db runs its *.db.test.ts',
+    (testDb.stdout + testDb.stderr).includes('vitest run .db.test.ts'),
+  );
+  if (hasDocker) check('its test:db passes (Docker)', testDb.status === 0);
+
   step('Generated app boots and answers GET /health');
   check('GET /health returns 503 degraded without a broker', await boots(appDir(NAME)));
   const migrate = spawnSync(process.execPath, ['dist/migrate.js'], {
