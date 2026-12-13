@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7104f0a3-48f2-4645-b2f5-a4cede180b2f",
+  "prevIds": ["373badcf-38ef-40e5-b53e-6fde934ed0cf"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "services", "icon_svg"],
+      "writes": [
+        "s|col|public.services.icon_svg",
+        "n|col|public.services.icon_svg",
+        "e|col|public.services.icon_svg"
+      ],
+      "reads": ["n|tbl|public.services", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "services", "icon_hash"],
+      "writes": [
+        "s|col|public.services.icon_hash",
+        "n|col|public.services.icon_hash",
+        "e|col|public.services.icon_hash"
+      ],
+      "reads": ["n|tbl|public.services", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "icon_svg",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "icon_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

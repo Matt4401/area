@@ -2,10 +2,16 @@
 // migrations: what it stores from the manifests connectors publish (ADR-0020).
 import 'reflect-metadata';
 import { fileURLToPath } from 'node:url';
-import { type ConnectorManifest, type Message, UNAVAILABLE_AFTER_MS } from '@area/contracts';
+import {
+  aboutJson,
+  type ConnectorManifest,
+  type Message,
+  UNAVAILABLE_AFTER_MS,
+} from '@area/contracts';
 import { runMigrations } from '@area/db';
 import { MessageFailure } from '@area/messaging';
 import type { RmqContext } from '@nestjs/microservices';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { CatalogConsumer } from '#modules/catalog/catalog.consumer.ts';
@@ -70,11 +76,18 @@ const message = (payload: ConnectorManifest, occurredAt = new Date()): Message<'
 const from = (userId?: string) =>
   ({ getMessage: () => ({ properties: { userId, headers: {} } }) }) as unknown as RmqContext;
 
-async function withApp<T>(run: (consumer: CatalogConsumer, reader: CatalogReader) => Promise<T>) {
+async function withApp<T>(
+  run: (
+    consumer: CatalogConsumer,
+    reader: CatalogReader,
+    app: NestFastifyApplication,
+  ) => Promise<T>,
+) {
   const app = await createApp();
   await app.init();
+  await app.getHttpAdapter().getInstance().ready();
   try {
-    return await run(app.get(CatalogConsumer), app.get(CatalogReader));
+    return await run(app.get(CatalogConsumer), app.get(CatalogReader), app);
   } finally {
     await app.close();
   }
@@ -192,5 +205,62 @@ test('heartbeats keep a service available; a stale or foreign one changes nothin
     // A heartbeat before any manifest stores nothing.
     await consumer.onHeartbeat(heartbeat('ghost', t0), from('connector-ghost'));
     expect(await reader.isAvailable('ghost')).toBe(false);
+  });
+});
+
+test('about.json lists a new connector with its nodes, with no change in core', async () => {
+  await withApp(async (consumer, _, app) => {
+    const fresh = { ...manifest('fresh', ['opened']), reactions: [node('fresh.post')] };
+    await consumer.onManifest(message(fresh), from('connector-fresh'));
+
+    const res = await app.inject({ method: 'GET', url: '/api/about.json' });
+    expect(res.statusCode).toBe(200);
+    const doc = aboutJson.parse(res.json());
+    const service = doc.services.find((s) => s.name === 'fresh');
+    expect(service).toMatchObject({
+      available: true,
+      iconUrl: null,
+      actions: [{ id: 'fresh.opened', outputs: [{ key: 'title', type: 'string' }] }],
+      reactions: [{ id: 'fresh.post' }],
+    });
+    expect(doc.services.map((s) => s.name)).toEqual([...doc.services.map((s) => s.name)].sort());
+  });
+});
+
+test('an icon is served sanitized, under a strict CSP, at a URL that changes with it', async () => {
+  await withApp(async (consumer, _, app) => {
+    const icon =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2" onload="alert(1)">' +
+      '<script>alert(2)</script><path d="M0 0h2v2H0z" fill="url(https://evil.test/#p)"/>' +
+      '<image href="https://evil.test/t.png"/><rect width="1" height="1"/></svg>';
+    await consumer.onManifest(message({ ...manifest('logo', []), icon }), from('connector-logo'));
+
+    const doc = aboutJson.parse(
+      (await app.inject({ method: 'GET', url: '/api/about.json' })).json(),
+    );
+    const url = doc.services.find((s) => s.name === 'logo')?.iconUrl;
+    expect(url).toMatch(/^\/api\/catalog\/icons\/logo\.[0-9a-f]{12}\.svg$/);
+
+    const res = await app.inject({ method: 'GET', url: url! });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('image/svg+xml');
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.body).toContain('<rect width="1" height="1"');
+    for (const banned of ['script', 'alert', 'onload', 'evil.test', '<image']) {
+      expect(res.body).not.toContain(banned);
+    }
+
+    // A new icon gets a new URL; the old one is gone.
+    const next = icon.replace('<rect width="1"', '<rect width="2"');
+    await consumer.onManifest(
+      message({ ...manifest('logo', []), icon: next }),
+      from('connector-logo'),
+    );
+    expect((await app.inject({ method: 'GET', url: url! })).statusCode).toBe(404);
+    for (const bad of ['logo.svg', 'nobody.0123456789ab.svg', '..%2Fetc.0123456789ab.svg']) {
+      const miss = await app.inject({ method: 'GET', url: `/api/catalog/icons/${bad}` });
+      expect(miss.statusCode, bad).toBe(404);
+    }
   });
 });

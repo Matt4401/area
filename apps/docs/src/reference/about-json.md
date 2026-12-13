@@ -159,7 +159,7 @@ A manifest replaces the previous one of that service. A node missing from the ne
 
 ## Icons
 
-`core` sanitizes the SVG of a manifest when it receives it: only an allow-list of drawing elements and attributes is kept; scripts, event handlers, `foreignObject` and external references are removed. A larger icon than 16 KB is refused with the manifest. The result is served at `/api/catalog/icons/<service>.<hash>.svg` with `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'`, so even a missed element cannot run, and an immutable cache, since the hash changes with the content.
+`core` sanitizes the SVG of a manifest when it receives it: only an allow-list of drawing elements and attributes is kept; scripts, event handlers, `foreignObject` and external references are removed. A larger icon than 16 KB is refused with the manifest. The result is served at `/api/catalog/icons/<service>.<hash>.svg` with `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`, `X-Content-Type-Options: nosniff`, so even a missed element cannot run, and an immutable cache, since the hash changes with the content.
 
 ## Versioning
 

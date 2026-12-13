@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { ConnectorManifest } from '@area/contracts';
 import { type Db, type DbTransaction, InjectDb } from '@area/db';
 import { and, asc, eq, lt, sql } from 'drizzle-orm';
+import { iconHash, sanitizeIcon } from './catalog.icons.ts';
 import { services } from './catalog.schema.ts';
 
 export type StoredService = typeof services.$inferSelect;
@@ -20,7 +21,16 @@ export class CatalogRepository {
     publishedAt: Date,
   ): Promise<boolean> {
     const now = new Date();
-    const row = { name: manifest.name, version: manifest.version, manifest, publishedAt };
+    const { icon, ...rest } = manifest;
+    const iconSvg = icon === undefined ? null : sanitizeIcon(icon);
+    const row = {
+      name: manifest.name,
+      version: manifest.version,
+      manifest: rest,
+      iconSvg,
+      iconHash: iconSvg === null ? null : iconHash(iconSvg),
+      publishedAt,
+    };
     const saved = await tx
       .insert(services)
       .values({ ...row, receivedAt: now, lastSeenAt: now })

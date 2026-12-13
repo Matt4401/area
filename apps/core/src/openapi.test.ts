@@ -1,7 +1,54 @@
 import 'reflect-metadata';
 import { Ajv } from 'ajv';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { CatalogReader } from '#modules/catalog/catalog.reader.ts';
 import { createApp } from './create-app.ts';
+
+// No database here: about.json is checked against the spec with one service of every kind.
+vi.spyOn(CatalogReader.prototype, 'services').mockResolvedValue([
+  {
+    manifest: {
+      schemaVersion: 1,
+      name: 'demo',
+      version: '1.0.0',
+      displayName: { en: 'Demo', fr: 'Démo' },
+      description: { en: 'A demo service' },
+      color: '#123456',
+      auth: { type: 'oauth2', scopes: ['read'] },
+      actions: [
+        {
+          id: 'demo.opened',
+          label: { en: 'Opened' },
+          description: { en: 'Something opened' },
+          params: [
+            { key: 'repo', type: 'select', source: 'dynamic', label: { en: 'Repository' } },
+            { key: 'every', type: 'duration', label: { en: 'Every' }, min: 60 },
+          ],
+          outputs: [{ key: 'title', type: 'string', label: { en: 'Title' } }],
+        },
+      ],
+      reactions: [
+        {
+          id: 'demo.post',
+          label: { en: 'Post' },
+          description: { en: 'Posts something' },
+          params: [
+            {
+              key: 'kind',
+              type: 'select',
+              label: { en: 'Kind' },
+              options: [{ value: 'a', label: { en: 'A' } }],
+            },
+          ],
+          outputs: [],
+        },
+      ],
+    },
+    iconUrl: '/api/catalog/icons/demo.0123456789ab.svg',
+    available: false,
+    lastSeenAt: new Date(),
+  },
+]);
 
 const app = await createApp();
 beforeAll(() => app.init().then(() => app.getHttpAdapter().getInstance().ready()));

@@ -139,6 +139,7 @@ The web client, `core` and PostgreSQL run in Compose for now; the connectors and
 | <http://localhost> | Web client, through Traefik |
 | <https://localhost> | Same, with Traefik's self-signed default certificate |
 | <http://localhost/api/ping> | Core API (everything under `/api`), through Traefik |
+| <http://localhost/api/about.json> | Services, Actions and REActions the clients offer ([reference](apps/docs/src/reference/about-json.md)) |
 | <http://127.0.0.1:8080/dashboard/> | Traefik dashboard (loopback only) |
 | `http://127.0.0.1:8080/ping`, `/metrics` | Traefik health and Prometheus metrics (loopback only) |
 
