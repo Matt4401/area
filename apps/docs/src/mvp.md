@@ -107,11 +107,11 @@ A condition is one or more rules combined with a single `AND` or `OR`. A rule is
 
 | Operators                                                                       |
 | ------------------------------------------------------------------------------- |
-| `eq`, `neq`, `contains`, `starts_with`, `gt`, `gte`, `lt`, `lte`, `exists`          |
+| `eq`, `neq`, `contains`, `starts_with`, `gt`, `gte`, `lt`, `lte`, `is_null`, `not_null`, `empty`, `not_empty` |
 
 Values are a string, a number or a boolean. The graph, ids and storage rules are in [ADR-0022](adr/0022-workflow-model.md).
 
-There is no expression language. **User input is never evaluated as code.** `{{ }}` substitution only replaces data.
+There is no expression language. **User input is never evaluated as code.** `{{ }}` substitution only replaces data (`str()` is the only function).
 
 ### Storage and API
 
