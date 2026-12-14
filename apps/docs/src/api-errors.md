@@ -38,7 +38,9 @@ The schema lives in [`@area/contracts`](https://github.com/Matt4401/area/blob/ma
 | `email_not_confirmed`   |  403   | Login: the account exists but its email is not confirmed yet             |
 | `foreign_origin`        |  403   | An unsafe request (`POST`, `PUT`, `PATCH`, `DELETE`) from another site   |
 | `not_found`             |  404   | Unknown route or resource                                                |
+| `unknown_service` | 404 | Connections: no OAuth2 service by that name in the catalogue |
 | `username_taken` | 409 | Register: another account has this username, whatever its case |
+| `not_connectable` | 409 | Connections: the server has no OAuth2 client for this service. Hide Connect (`connectable: false`) |
 | `workflow_stale` | 409 | Save: the `version` sent is behind the stored one; reload the workflow |
 | `workflow_limit` | 409 | Create: the user already has the most live workflows allowed (100) |
 | `workflow_invalid` | 422 | Save or enable: the workflow does not validate; `workflowErrors` lists why |

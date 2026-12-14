@@ -452,6 +452,166 @@
         ]
       }
     },
+    "/api/connections": {
+      "get": {
+        "operationId": "ConnectionsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionsResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/connections/{service}/authorize": {
+      "get": {
+        "operationId": "ConnectionsController_authorize",
+        "parameters": [
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "To the provider's consent page"
+          },
+          "401": {
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown_service`: no OAuth2 service by that name",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`not_connectable`: the server has no OAuth2 client for it",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/connections/{service}/callback": {
+      "get": {
+        "operationId": "ConnectionsController_callback",
+        "parameters": [
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "To the web page `/connections?service=<service>&result=<connectionResult>`"
+          },
+          "401": {
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/connections/{service}": {
+      "delete": {
+        "operationId": "ConnectionsController_disconnect",
+        "parameters": [
+          {
+            "name": "service",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Not connected anymore"
+          },
+          "401": {
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`foreign_origin`: cross-site request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "connections"
+        ]
+      }
+    },
     "/api/workflows": {
       "post": {
         "operationId": "WorkflowController_create",
@@ -1244,6 +1404,44 @@
         "required": [
           "email"
         ]
+      },
+      "ConnectionsResponseDto": {
+        "type": "object",
+        "properties": {
+          "connections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "service": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "connected",
+                    "revoked",
+                    "not_connected"
+                  ]
+                },
+                "connectable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "service",
+                "status",
+                "connectable"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "connections"
+        ],
+        "additionalProperties": false
       },
       "CreateWorkflowDto__schema0": {
         "anyOf": [

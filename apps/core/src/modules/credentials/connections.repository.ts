@@ -94,6 +94,15 @@ export class ConnectionsRepository {
     };
   }
 
+  /** Status of each service the user has a connection with; decrypts nothing. */
+  async statuses(userId: string): Promise<Map<string, Connection['status']>> {
+    const rows = await this.db
+      .select({ service: connections.service, status: connections.status })
+      .from(connections)
+      .where(eq(connections.userId, userId));
+    return new Map(rows.map((row) => [row.service, row.status]));
+  }
+
   /** Deletes the tokens; returns whether there were any. */
   async delete(userId: string, service: string): Promise<boolean> {
     const deleted = await this.db

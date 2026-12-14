@@ -14,4 +14,21 @@ export const credentialsEnv = {
       return z.NEVER;
     }
   }),
+  // Public origin of the stack: OAuth2 redirect URIs (<origin>/api/connections/<service>/callback)
+  // and the web page the callback returns to. Web and API share it behind Traefik (ADR-0012).
+  PUBLIC_URL: z.url({ protocol: /^https?$/ }),
+  // Hosts core may send an OAuth2 client secret to, comma separated (ADR-0023): a manifest
+  // declaring endpoints elsewhere makes its service not connectable. Empty: none.
+  OAUTH_ALLOWED_HOSTS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((host) => host.trim().toLowerCase())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.hostname())),
+  // Plus, per service, OAUTH_<SERVICE>_CLIENT_ID and OAUTH_<SERVICE>_CLIENT_SECRET: named after
+  // services core does not know at startup, so read by OAuthProviders, not declared here.
 };
