@@ -412,6 +412,17 @@ describe('builder page', () => {
     ).toHaveNoViolations();
   });
 
+  it('shows markup in a parameter and in a reference as plain text (ADR-0003 XSS check)', async () => {
+    const payload = '<img src=x onerror=alert(1)>';
+    const { panel } = await openLabel(`${payload} {{ ${payload}.x }} {{ trigger.title }}`);
+    expect(within(panel).getByRole('textbox', { name: 'Label' })).toHaveValue(
+      `${payload} {{ ${payload}.x }} {{ trigger.title }}`,
+    );
+    const used = within(panel).getByRole('list', { name: 'Data used in Label' });
+    expect(within(used).getByText(`Broken: {{ ${payload}.x }}`)).toBeVisible();
+    expect(document.querySelector('img[src="x"]')).toBeNull();
+  });
+
   it('reloads saved references as chips and marks the ones that point nowhere', async () => {
     const { panel } = await openLabel('{{ trigger.title }} {{ node_9.title }} \\{{ literal }}');
     const used = within(panel).getByRole('list', { name: 'Data used in Label' });
