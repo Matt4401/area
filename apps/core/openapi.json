@@ -1156,6 +1156,16 @@
               }
             }
           },
+          "429": {
+            "description": "`too_many_requests`: more than 30 lists a minute for this user, or 120 for this IP",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
           "503": {
             "description": "`service_unavailable`: the connector is down or did not answer in time",
             "content": {

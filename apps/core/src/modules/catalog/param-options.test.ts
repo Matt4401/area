@@ -7,9 +7,11 @@ import { MessagingClient } from '@area/messaging';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { ProblemDetailsFilter } from '#modules/gateway/http/problem-details.filter.ts';
+import { USER_THROTTLER } from '#modules/gateway/http/throttling.ts';
 import { CatalogReader } from './catalog.reader.ts';
 import { ParamOptionsController } from './param-options.controller.ts';
 
@@ -53,6 +55,13 @@ let app: NestFastifyApplication;
 
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
+    // core's budgets that this route overrides (IdentityModule registers the real ones).
+    imports: [
+      ThrottlerModule.forRoot({
+        throttlers: [{ name: 'ip', ttl: 60_000, limit: 20 }, USER_THROTTLER],
+        errorMessage: 'Too many attempts, try again later',
+      }),
+    ],
     controllers: [ParamOptionsController],
     providers: [
       { provide: CatalogReader, useValue: reader },
@@ -172,4 +181,13 @@ test('a connector that is down or silent gives 503 service_unavailable', async (
 
 test('a session is required', async () => {
   expect((await post('server', {}, null)).statusCode).toBe(401);
+});
+
+test('more than 30 lists a minute for one user gets 429; other users are not affected', async () => {
+  for (let i = 0; i < 30; i++) expect((await post('server', {}, 'carol')).statusCode).toBe(200);
+  const limited = await post('server', {}, 'carol');
+  expect(limited.statusCode).toBe(429);
+  expect(limited.json()).toMatchObject({ code: 'too_many_requests' });
+  expect(sent.filter((s) => s.payload.userId === 'carol')).toHaveLength(30);
+  expect((await post('server', {}, 'dave')).statusCode).toBe(200);
 });

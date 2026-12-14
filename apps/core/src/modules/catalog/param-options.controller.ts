@@ -10,8 +10,10 @@ import {
   Post,
   Res,
   ServiceUnavailableException,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { CurrentUser, type Principal } from '@area/auth-kit';
 import { paramOptionsRequest, paramOptionsResponse } from '@area/contracts';
 import { connectorQueue, MessagingClient } from '@area/messaging';
@@ -22,6 +24,16 @@ import { CatalogReader } from './catalog.reader.ts';
 
 class ParamOptionsRequestDto extends createZodDto(paramOptionsRequest) {}
 class ParamOptionsResponseDto extends createZodDto(paramOptionsResponse) {}
+
+const MINUTE = 60_000;
+/**
+ * Each call reaches the service with the user's token: 30 per user per minute is plenty for
+ * forms (a few lists each), and per client IP a looser 120, since an office shares one IP.
+ */
+export const PARAM_OPTIONS_LIMITS = {
+  user: { limit: 30, ttl: MINUTE },
+  ip: { limit: 120, ttl: MINUTE },
+};
 
 const unavailable = () =>
   new ServiceUnavailableException({
@@ -45,12 +57,15 @@ export class ParamOptionsController {
 
   @Post('options')
   @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle(PARAM_OPTIONS_LIMITS)
   @ApiOkResponse({ type: ParamOptionsResponseDto })
   @ApiProblems({
     400: '`dependency_missing`: a parameter it `dependsOn` has no value yet',
     401: '`unauthorized`: no valid session',
     404: '`not_found`: no such node, or the parameter is not a dynamic select',
     409: '`not_connected`: connect the service first. `connection_revoked`: reconnect it',
+    429: '`too_many_requests`: more than 30 lists a minute for this user, or 120 for this IP',
     503: '`service_unavailable`: the connector is down or did not answer in time',
   })
   async options(
