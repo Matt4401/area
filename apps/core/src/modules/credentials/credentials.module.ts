@@ -14,6 +14,7 @@ import {
 } from './oauth-providers.ts';
 import { PendingAuthorizations } from './pending-authorizations.repository.ts';
 import { type Keyring, TokenCipher } from './token-cipher.ts';
+import { TokenIssuer } from './token-issuer.ts';
 
 @Module({
   imports: [DbModule.forRoot({ name: 'credentials', envPrefix: 'CREDENTIALS' }), CatalogModule],
@@ -37,6 +38,7 @@ import { type Keyring, TokenCipher } from './token-cipher.ts';
     PendingAuthorizations,
     OAuthProviders,
     Connections,
+    TokenIssuer,
   ],
 })
 export class CredentialsModule {}

@@ -41,6 +41,9 @@ export class OAuthFlowError extends Error {
   }
 }
 
+/** Longest wait for a provider's token or revocation endpoint. */
+const PROVIDER_TIMEOUT_MS = 10_000;
+
 /** One service's OAuth2 provider, ready to use: endpoints checked, client configured. */
 export class OAuthProvider {
   constructor(
@@ -88,11 +91,29 @@ export class OAuthProvider {
         codeVerifier,
         this.options(),
       );
+      await throwBodyError(response);
       return toTokens(
         await oauth.processAuthorizationCodeResponse(this.server, this.client, response),
       );
     } catch (error) {
       throw toFlowError(error, 'token exchange failed');
+    }
+  }
+
+  /** New tokens for `refreshToken`. GitHub rotates it: the old one is dead once this succeeds. */
+  async refresh(refreshToken: string): Promise<Tokens> {
+    try {
+      const response = await oauth.refreshTokenGrantRequest(
+        this.server,
+        this.client,
+        this.clientAuth,
+        refreshToken,
+        this.options(),
+      );
+      await throwBodyError(response);
+      return toTokens(await oauth.processRefreshTokenResponse(this.server, this.client, response));
+    } catch (error) {
+      throw toFlowError(error, 'refresh failed');
     }
   }
 
@@ -114,8 +135,12 @@ export class OAuthProvider {
     }
   }
 
+  /** The connector waits for the reply: a provider that hangs must not hold the row lock. */
   private options() {
-    return this.insecure ? { [oauth.allowInsecureRequests]: true } : {};
+    return {
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      ...(this.insecure ? { [oauth.allowInsecureRequests]: true } : {}),
+    };
   }
 }
 
@@ -174,8 +199,24 @@ function toTokens(response: oauth.TokenEndpointResponse): Tokens {
   };
 }
 
+/**
+ * GitHub answers a bad code or refresh token with HTTP 200 and `{ "error": ... }`, which
+ * oauth4webapi reports without the code. Reads it first, so `bad_refresh_token` is recognized.
+ */
+async function throwBodyError(response: Response): Promise<void> {
+  if (response.status !== 200) return;
+  const body: unknown = await response
+    .clone()
+    .json()
+    .catch(() => undefined);
+  const code = (body as { error?: unknown } | undefined)?.error;
+  if (typeof code === 'string') throw new OAuthFlowError(code, code);
+}
+
 /** Keeps the OAuth2 error code, never a response body (it could hold a token). */
 function toFlowError(error: unknown, message: string): OAuthFlowError {
+  if (error instanceof OAuthFlowError)
+    return new OAuthFlowError(error.code, `${message}: ${error.code}`);
   if (
     error instanceof oauth.AuthorizationResponseError ||
     error instanceof oauth.ResponseBodyError
