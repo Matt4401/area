@@ -1,38 +1,14 @@
 @import 'tailwindcss';
-
-/*
- * Design tokens. Colours are picked for WCAG AA contrast (4.5:1 for text)
- * in both themes; the theme follows the system setting.
- */
-@theme {
-  --color-surface: #ffffff;
-  --color-surface-muted: #f4f4f5;
-  --color-ink: #18181b;
-  --color-ink-muted: #52525b;
-  --color-accent: #4338ca;
-  --color-accent-ink: #ffffff;
-  --color-focus: #4338ca;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-surface: #18181b;
-    --color-surface-muted: #27272a;
-    --color-ink: #fafafa;
-    --color-ink-muted: #a1a1aa;
-    --color-accent: #a5b4fc;
-    --color-accent-ink: #18181b;
-    --color-focus: #a5b4fc;
-  }
-}
+/* Material 3 Expressive tokens (ADR-0015): colour roles, type, shape, motion. */
+@import '@area/design-tokens/tokens.css';
+@import '@area/design-tokens/tailwind.css';
 
 @layer base {
   html {
-    color-scheme: light dark;
-    @apply bg-surface text-ink antialiased;
+    @apply bg-surface font-sans text-on-surface antialiased;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-focus;
+    @apply outline-2 outline-offset-2 outline-primary;
   }
 }

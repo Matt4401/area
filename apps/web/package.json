@@ -18,6 +18,7 @@
   },
   "devDependencies": {
     "@area/contracts": "workspace:*",
+    "@area/design-tokens": "workspace:*",
     "@area/eslint-config": "workspace:*",
     "@area/tsconfig": "workspace:*",
     "@area/vitest-config": "workspace:*",

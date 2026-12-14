@@ -440,6 +440,9 @@ importers:
       '@area/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@area/design-tokens':
+        specifier: workspace:*
+        version: link:../../packages/design-tokens
       '@area/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config

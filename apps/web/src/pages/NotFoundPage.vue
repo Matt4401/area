@@ -5,11 +5,11 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <h1 class="text-3xl font-bold">{{ t('notFound.title') }}</h1>
-  <p class="mt-2 text-ink-muted">{{ t('notFound.message') }}</p>
+  <h1 class="text-headline-large-emphasized">{{ t('notFound.title') }}</h1>
+  <p class="mt-2 text-on-surface-variant">{{ t('notFound.message') }}</p>
   <RouterLink
     to="/"
-    class="mt-6 rounded bg-accent px-4 py-2 font-medium text-accent-ink hover:opacity-90"
+    class="mt-6 rounded-small bg-primary px-4 py-2 font-medium text-on-primary hover:opacity-90"
   >
     {{ t('notFound.backHome') }}
   </RouterLink>
