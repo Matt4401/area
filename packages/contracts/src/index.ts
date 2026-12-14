@@ -4,3 +4,4 @@ export * from './api/auth.js';
 export * from './api/error.js';
 export * from './catalog/about.js';
 export * from './workflow/graph.js';
+export * from './workflow/structure.js';
