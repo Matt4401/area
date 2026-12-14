@@ -16,10 +16,12 @@ import history from '@material-symbols/svg-400/outlined/history.svg?raw';
 import keyboard from '@material-symbols/svg-400/outlined/keyboard.svg?raw';
 import keyboardArrowDown from '@material-symbols/svg-400/outlined/keyboard_arrow_down.svg?raw';
 import logout from '@material-symbols/svg-400/outlined/logout.svg?raw';
+import redo from '@material-symbols/svg-400/outlined/redo.svg?raw';
 import remove from '@material-symbols/svg-400/outlined/remove.svg?raw';
 import search from '@material-symbols/svg-400/outlined/search.svg?raw';
 import settingsFill from '@material-symbols/svg-400/outlined/settings-fill.svg?raw';
 import settings from '@material-symbols/svg-400/outlined/settings.svg?raw';
+import undo from '@material-symbols/svg-400/outlined/undo.svg?raw';
 
 const pathOf = (svg: string): string => /\sd="([^"]+)"/.exec(svg)?.[1] ?? '';
 
@@ -40,10 +42,12 @@ export const icons = {
   keyboard: pathOf(keyboard),
   keyboardArrowDown: pathOf(keyboardArrowDown),
   logout: pathOf(logout),
+  redo: pathOf(redo),
   remove: pathOf(remove),
   search: pathOf(search),
   settings: pathOf(settings),
   settingsFill: pathOf(settingsFill),
+  undo: pathOf(undo),
 } as const;
 
 export type IconName = keyof typeof icons;
