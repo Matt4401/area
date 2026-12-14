@@ -4,6 +4,8 @@ import {
   eventDetectedV1,
   jobResultV1,
   manifestV1,
+  optionsReplyV1,
+  optionsRequestV1,
   pollTickV1,
   reactionJobV1,
   tokenReplyV1,
@@ -23,6 +25,8 @@ export const messages = {
   'job.result.v1': jobResultV1,
   'token.request.v1': tokenRequestV1,
   'token.reply.v1': tokenReplyV1,
+  'options.request.v1': optionsRequestV1,
+  'options.reply.v1': optionsReplyV1,
 } as const;
 
 export type MessagePattern = keyof typeof messages;
