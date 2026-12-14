@@ -1,4 +1,9 @@
-import type { AboutService, NodeCatalogue, NodeDescriptor } from '@area/contracts';
+import type {
+  AboutService,
+  NodeCatalogue,
+  NodeDescriptor,
+  ReferenceCatalogue,
+} from '@area/contracts';
 import { computed } from 'vue';
 import { useAbout } from '../api/about';
 import { useLocale } from '../i18n';
@@ -73,5 +78,10 @@ export function useCatalogue() {
     ),
   );
 
-  return { about, nodes, offered, forValidation };
+  /** Declared outputs by node id, for `validateReferences`. */
+  const forReferences = computed<ReferenceCatalogue>(() =>
+    Object.fromEntries([...nodes.value.values()].map((node) => [node.id, node.descriptor.outputs])),
+  );
+
+  return { about, nodes, offered, forValidation, forReferences };
 }

@@ -84,6 +84,7 @@ const alerts = computed(() => {
 
 /** What a dynamic select needs to ask for its choices. */
 const context = computed(() => ({
+  id: nodeId,
   ref: node.value?.ref ?? '',
   service: entry.value?.service.label ?? '',
   params: node.value?.params ?? {},

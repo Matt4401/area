@@ -204,6 +204,18 @@
       "connect": "Connect {name}",
       "reconnect": "Reconnect {name}",
       "notInList": "{value} (no longer in your account)"
+    },
+    "mapping": {
+      "trigger": "Trigger",
+      "chip": "{node} › {key}",
+      "broken": "Broken: {'{{'} {reference} {'}}'}",
+      "remove": "Remove {chip}",
+      "used": "Data used in {name}",
+      "insert": "Insert data",
+      "insertIn": "Insert data in {name}",
+      "title": "Insert data",
+      "hint": "Data from the steps before this one, for {name}. It is filled in each time the workflow runs.",
+      "cancel": "Cancel"
     }
   },
   "services": {

@@ -8,12 +8,12 @@ import { useBuilderStore } from '../stores/builder';
 import { json, problem, renderApp, signedIn, stubBackend } from './render-app';
 
 const ID = '7d3b1c5e-2f4a-4b6c-9d8e-0a1b2c3d4e5f';
-const node = (id: string, label: string, params: object[] = []) => ({
+const node = (id: string, label: string, params: object[] = [], outputs: object[] = []) => ({
   id,
   label: { en: label },
   description: { en: `${label}, described.` },
   params,
-  outputs: [],
+  outputs,
 });
 const about = aboutJson.parse({
   schemaVersion: 1,
@@ -28,7 +28,14 @@ const about = aboutJson.parse({
       // eslint-disable-next-line no-restricted-syntax -- connector data, not a UI colour
       color: '#24292F',
       auth: { type: 'none' },
-      actions: [node('github.issue_opened', 'Issue opened')],
+      actions: [
+        node(
+          'github.issue_opened',
+          'Issue opened',
+          [],
+          [{ key: 'title', type: 'string', label: { en: 'Title' } }],
+        ),
+      ],
       reactions: [
         node('github.add_label', 'Add a label', [
           { key: 'label', type: 'string', label: { en: 'Label' } },
@@ -347,6 +354,66 @@ describe('builder page', () => {
         params: { server: 'g1', channel: 'c1' },
       }),
     );
+  });
+
+  async function openLabel(label: string) {
+    const user = userEvent.setup();
+    const withLabel: WorkflowGraph = {
+      ...graph,
+      nodes: {
+        ...graph.nodes,
+        node_1: { kind: 'reaction', ref: 'github.add_label', params: { label }, next: null },
+      },
+    };
+    const view = await openBuilder({
+      [`GET /api/workflows/${ID}`]: () => json(200, workflow({ graph: withLabel })),
+    });
+    await screen.findByText('Add a label');
+    document.querySelector<HTMLElement>('[data-id="node_1"]')!.focus();
+    await user.keyboard('{Enter}');
+    const panel = await screen.findByRole('complementary', { name: 'Add a label' });
+    return { ...view, user, panel };
+  }
+
+  it('inserts data from an earlier step as a chip, and removes it', async () => {
+    const { user, panel, fetch } = await openLabel('Bug: ');
+    await user.click(within(panel).getByRole('button', { name: 'Insert data in Label' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Insert data' });
+    const title = within(dialog).getByRole('button', { name: 'Title' });
+    expect(title).toHaveAccessibleDescription('Trigger');
+    await user.click(title);
+
+    const field = within(panel).getByRole('textbox', { name: 'Label' });
+    expect(field).toHaveValue('Bug: {{ trigger.title }}');
+    const used = within(panel).getByRole('list', { name: 'Data used in Label' });
+    expect(within(used).getByText('Trigger › Title')).toBeVisible();
+    await waitFor(async () =>
+      expect((await lastGraph(fetch)).nodes.node_1).toMatchObject({
+        params: { label: 'Bug: {{ trigger.title }}' },
+      }),
+    );
+
+    // Typing {{ opens the same list; the {{ becomes the reference.
+    await user.type(field, ' {{{{');
+    const again = await screen.findByRole('dialog', { name: 'Insert data' });
+    await user.click(within(again).getByRole('button', { name: 'Title' }));
+    expect(field).toHaveValue('Bug: {{ trigger.title }} {{ trigger.title }}');
+
+    await user.click(within(panel).getAllByRole('button', { name: 'Remove Trigger › Title' })[0]!);
+    expect(field).toHaveValue('Bug:  {{ trigger.title }}');
+    expect(
+      await axe(document.body, { rules: { 'color-contrast': { enabled: false } } }),
+    ).toHaveNoViolations();
+  });
+
+  it('reloads saved references as chips and marks the ones that point nowhere', async () => {
+    const { panel } = await openLabel('{{ trigger.title }} {{ node_9.title }} \\{{ literal }}');
+    const used = within(panel).getByRole('list', { name: 'Data used in Label' });
+    expect(
+      within(used)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent?.trim()),
+    ).toEqual(['Trigger › Title', 'Broken: {{ node_9.title }}']);
   });
 
   it('shows a saved error under its field, then changes and removes the step', async () => {

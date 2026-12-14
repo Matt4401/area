@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useLocale } from '../i18n';
 import { localize } from '../i18n/translated';
 import type { Params } from './graph';
+import MappedTextField from './MappedTextField.vue';
 import { useParamOptions } from './options';
 import {
   DURATION_UNITS,
@@ -31,7 +32,13 @@ const {
   param: ParamDescriptor;
   value: Params[string] | undefined;
   /** The node the param belongs to: a dynamic select asks its choices with the others' values. */
-  node: { ref: string; service: string; params: Params; labelOf: (key: string) => string };
+  node: {
+    id: string;
+    ref: string;
+    service: string;
+    params: Params;
+    labelOf: (key: string) => string;
+  };
   error?: string;
   disabled?: boolean;
 }>();
@@ -169,8 +176,9 @@ const units = computed(() =>
 </script>
 
 <template>
-  <AreaTextField
+  <MappedTextField
     v-if="widget === 'string' || widget === 'text' || widget === 'dynamic'"
+    :node-id="node.id"
     :label="label"
     :model-value="asText"
     :multiline="widget === 'text'"

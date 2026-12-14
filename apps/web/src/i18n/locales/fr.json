@@ -204,6 +204,18 @@
       "connect": "Connecter {name}",
       "reconnect": "Reconnecter {name}",
       "notInList": "{value} (n'est plus dans votre compte)"
+    },
+    "mapping": {
+      "trigger": "Déclencheur",
+      "chip": "{node} › {key}",
+      "broken": "Cassée : {'{{'} {reference} {'}}'}",
+      "remove": "Retirer {chip}",
+      "used": "Données utilisées dans {name}",
+      "insert": "Insérer une donnée",
+      "insertIn": "Insérer une donnée dans {name}",
+      "title": "Insérer une donnée",
+      "hint": "Données des étapes avant celle-ci, pour {name}. Elles sont remplies à chaque exécution du workflow.",
+      "cancel": "Annuler"
     }
   },
   "services": {

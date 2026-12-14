@@ -11,6 +11,7 @@ import {
   setTrigger,
   type EditResult,
 } from '../builder/graph';
+import { earlierNodes, insertAt, removeAt, segments } from '../builder/mapping';
 import {
   defaultsOf,
   fromLocalInput,
@@ -212,5 +213,36 @@ describe('builder parameter edits', () => {
     expect(fromLocalInput('')).toBeUndefined();
     const iso = fromLocalInput('2026-12-24T18:30')!;
     expect(toLocalInput(iso)).toBe('2026-12-24T18:30');
+  });
+});
+
+describe('builder data mapping', () => {
+  it('splits a text into plain parts and references, skipping a literal {{', () => {
+    expect(segments('Hi {{ trigger.title }}! \\{{ x }}')).toEqual([
+      { kind: 'text', text: 'Hi ' },
+      { kind: 'reference', reference: 'trigger.title', start: 3, end: 22 },
+      { kind: 'text', text: '! \\{{ x }}' },
+    ]);
+  });
+
+  it('offers only the nodes before a step on its own branch', () => {
+    // trigger → node_1 → condition node_3 (then node_2, else node_4)
+    let graph = chain();
+    graph = graphOf(insert(graph, { from: 'node_1', branch: 'next' }, { kind: 'condition' }));
+    graph = graphOf(
+      insert(graph, { from: 'node_3', branch: 'else' }, { kind: 'reaction', ref: 'x.y' }),
+    );
+    expect(earlierNodes(graph, 'node_2')).toEqual(['trigger', 'node_1']);
+    expect(earlierNodes(graph, 'node_4')).toEqual(['trigger', 'node_1']);
+    expect(earlierNodes(graph, 'trigger')).toEqual([]);
+  });
+
+  it('inserts at the caret, replacing a {{ just typed, and removes one reference', () => {
+    expect(insertAt('Hi {{', 5, '{{ trigger.title }}')).toEqual({
+      text: 'Hi {{ trigger.title }}',
+      caret: 22,
+    });
+    expect(insertAt('Hi !', 3, '{{ a.b }}').text).toBe('Hi {{ a.b }}!');
+    expect(removeAt('a {{ x.y }} b {{ x.y }}', 14)).toBe('a {{ x.y }} b ');
   });
 });
