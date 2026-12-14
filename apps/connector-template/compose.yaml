@@ -1,4 +1,4 @@
-# connector-template services. Pulled into the root compose.yaml by its
+# connector-template services. Pulled into the root compose.base.yaml by its
 # `include:` list, which `pnpm new-connector` and `pnpm remove-connector` manage.
 # Paths are relative to this folder; ${VARS} come from the root .env.
 #

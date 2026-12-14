@@ -84,7 +84,7 @@ try {
 }
 
 console.log(`
-Created apps/connector-${name} (@area/connector-${name}), included in compose.yaml.
+Created apps/connector-${name} (@area/connector-${name}), included in compose.base.yaml.
 Its database and broker passwords were added to .env.example${saved.has(envFile) ? ' and .env' : ''}.
 Next: fill src/manifest.ts, src/env.ts and src/db/schema.ts, then
   pnpm --filter @area/connector-${name} test`);

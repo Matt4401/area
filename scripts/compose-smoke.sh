@@ -7,10 +7,13 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# The Mikoshi file: it is the deployed one and has no socket or bind mount to check.
+export COMPOSE_FILE="${COMPOSE_FILE:-compose.mikoshi.yaml}"
+
 keep=false
 [[ "${1:-}" == "--keep" ]] && keep=true
 
-# Same defaults as compose.yaml; .env overrides them when present.
+# Same defaults as the compose files; .env overrides them when present.
 if [[ -f .env ]]; then
   set -a
   # shellcheck disable=SC1091

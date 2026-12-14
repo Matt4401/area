@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 export const root = fileURLToPath(new URL('../../', import.meta.url));
 export const templateDir = `${root}apps/connector-template`;
-export const composeFile = `${root}compose.yaml`;
+export const composeFile = `${root}compose.base.yaml`;
 export const lockFile = `${root}pnpm-lock.yaml`;
 export const envExampleFile = `${root}.env.example`;
 export const envFile = `${root}.env`;
@@ -30,7 +30,7 @@ export function fail(message, usage) {
   process.exit(1);
 }
 
-// The root compose.yaml `include:` block, delimited by this marker comment.
+// The compose.base.yaml `include:` block, delimited by this marker comment.
 const MARKER = '# Connector services, one compose.yaml each (#57).';
 const BLOCK_HEADER = [
   MARKER,
@@ -38,7 +38,7 @@ const BLOCK_HEADER = [
   'include:',
 ];
 
-/** Returns compose.yaml text with its connector `include:` list replaced by `paths`. */
+/** Returns compose.base.yaml text with its connector `include:` list replaced by `paths`. */
 export function withIncludes(text, paths) {
   const lines = text.split('\n');
   const start = lines.indexOf(MARKER);
@@ -52,12 +52,12 @@ export function withIncludes(text, paths) {
     ? [...BLOCK_HEADER, ...[...paths].sort().map((p) => `  - ${p}`), '']
     : [];
   const at = start === -1 ? lines.indexOf('services:') : start;
-  if (at === -1) throw new Error('compose.yaml has no top-level `services:` key');
+  if (at === -1) throw new Error('compose.base.yaml has no top-level `services:` key');
   lines.splice(at, start === -1 ? 0 : end - start, ...block);
   return lines.join('\n');
 }
 
-/** The connector compose files currently included by the root compose.yaml. */
+/** The connector compose files currently included by compose.base.yaml. */
 export function includes(text) {
   const lines = text.split('\n');
   const start = lines.indexOf(MARKER);

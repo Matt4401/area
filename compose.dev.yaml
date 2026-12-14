@@ -1,7 +1,7 @@
 # Local development only: publishes PostgreSQL (psql, Drizzle Studio) and
 # RabbitMQ (AMQP, management UI) on the loopback interface, and runs Mailpit to
 # catch outgoing mail. Never use it on a shared host (ADR-0004).
-# Usage: docker compose -f compose.yaml -f compose.dev.yaml up
+# Usage: docker compose -f compose.yaml -f compose.dev.yaml up (also valid on top of compose.mikoshi.yaml)
 services:
   postgres:
     ports:
@@ -27,9 +27,9 @@ services:
       - /tmp
     ports:
       - '127.0.0.1:${MAILPIT_PORT:-8025}:8025' # web UI and API, loopback only
-    # edge, not data: data is internal, so it cannot publish the UI port. core
-    # is on edge too and reaches the SMTP port there; 1025 is never published.
-    networks: [edge]
+    # default, not data: data is internal, so it cannot publish the UI port. core
+    # is on default too and reaches the SMTP port there; 1025 is never published.
+    networks: [default]
 
 networks:
   # Docker publishes no port of a container that is only on an internal

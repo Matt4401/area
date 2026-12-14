@@ -1,0 +1,10 @@
+# AREA on Coolify: the shared services of compose.base.yaml, nothing else.
+# Coolify's own proxy (Traefik) does TLS and routing, so no proxy and no published port here.
+# Set the domains in Coolify (Domains > Add domain), one origin for both services:
+#   web   https://<host>          port 8080
+#   core  https://<host>/api      port 3000   (the /api prefix must reach core untouched)
+# Then set PUBLIC_URL=https://<host> and the other keys of .env.example in the Coolify variables.
+# Docker Compose Location: /compose.coolify.yaml, Base Directory: /
+
+include:
+  - compose.base.yaml
