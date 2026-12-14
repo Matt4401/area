@@ -38,6 +38,22 @@
       "generic": "La modification n’a pas pu être enregistrée. Réessayez."
     }
   },
+  "services": {
+    "intro": "Les services utilisables dans un workflow. Un nouveau connecteur apparaît ici dès son démarrage.",
+    "loading": "Chargement des services…",
+    "loadError": "Impossible de charger les services.",
+    "empty": "Aucun service pour l'instant. Les services apparaissent ici au démarrage d'un connecteur.",
+    "unavailable": "Indisponible",
+    "unavailableSince": "Ne répond plus depuis le {date}. Ses Actions et REActions restent listées.",
+    "actionCount": "{n} Action | {n} Action | {n} Actions",
+    "reactionCount": "{n} REAction | {n} REAction | {n} REActions",
+    "account": "Compte requis",
+    "noAccount": "Aucun compte requis",
+    "actions": "Actions (quand…)",
+    "reactions": "REActions (alors…)",
+    "deprecated": "Obsolète",
+    "none": "Aucune."
+  },
   "notFound": {
     "title": "Page introuvable",
     "message": "La page que vous cherchez n’existe pas.",

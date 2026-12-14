@@ -38,6 +38,22 @@
       "generic": "The change could not be saved. Try again."
     }
   },
+  "services": {
+    "intro": "Services you can use in a workflow. New connectors show up here as soon as they start.",
+    "loading": "Loading services…",
+    "loadError": "The services could not be loaded.",
+    "empty": "No service yet. Services appear here when a connector starts.",
+    "unavailable": "Unavailable",
+    "unavailableSince": "Not responding since {date}. Its Actions and REActions stay listed.",
+    "actionCount": "{n} Action | {n} Actions",
+    "reactionCount": "{n} REAction | {n} REActions",
+    "account": "Account needed",
+    "noAccount": "No account needed",
+    "actions": "Actions (when…)",
+    "reactions": "REActions (then…)",
+    "deprecated": "Deprecated",
+    "none": "None."
+  },
   "notFound": {
     "title": "Page not found",
     "message": "The page you are looking for does not exist.",

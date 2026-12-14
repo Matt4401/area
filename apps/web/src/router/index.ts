@@ -50,7 +50,7 @@ export function setupRouter(
           {
             path: 'services',
             name: 'services',
-            component: ComingSoonPage,
+            component: () => import('../pages/ServicesPage.vue'),
             meta: { titleKey: 'nav.services' },
           },
           { path: 'runs', name: 'runs', component: ComingSoonPage, meta: { titleKey: 'nav.runs' } },
