@@ -9,6 +9,7 @@ import check from '@material-symbols/svg-400/outlined/check.svg?raw';
 import close from '@material-symbols/svg-400/outlined/close.svg?raw';
 import error from '@material-symbols/svg-400/outlined/error.svg?raw';
 import history from '@material-symbols/svg-400/outlined/history.svg?raw';
+import keyboardArrowDown from '@material-symbols/svg-400/outlined/keyboard_arrow_down.svg?raw';
 import logout from '@material-symbols/svg-400/outlined/logout.svg?raw';
 import remove from '@material-symbols/svg-400/outlined/remove.svg?raw';
 import settingsFill from '@material-symbols/svg-400/outlined/settings-fill.svg?raw';
@@ -26,6 +27,7 @@ export const icons = {
   close: pathOf(close),
   error: pathOf(error),
   history: pathOf(history),
+  keyboardArrowDown: pathOf(keyboardArrowDown),
   logout: pathOf(logout),
   remove: pathOf(remove),
   settings: pathOf(settings),
