@@ -48,6 +48,19 @@ export function setupRouter(
         component: () => import('../pages/auth/ConfirmPage.vue'),
         meta: { titleKey: 'auth.confirm.title' },
       },
+      // The Builder takes the whole window: outside the app shell.
+      {
+        path: '/workflows/new',
+        name: 'workflow-new',
+        component: () => import('../pages/BuilderPage.vue'),
+        meta: { titleKey: 'workflows.new', requiresAuth: true },
+      },
+      {
+        path: '/workflows/:id',
+        name: 'workflow',
+        component: () => import('../pages/BuilderPage.vue'),
+        meta: { titleKey: 'builder.title', requiresAuth: true },
+      },
       {
         path: '/',
         component: () => import('../layouts/AppShell.vue'),
@@ -59,12 +72,6 @@ export function setupRouter(
             name: 'workflows',
             component: () => import('../pages/WorkflowsPage.vue'),
             meta: { titleKey: 'nav.workflows' },
-          },
-          {
-            path: 'workflows/new',
-            name: 'workflow-new',
-            component: ComingSoonPage,
-            meta: { titleKey: 'workflows.new' },
           },
           {
             path: 'services',

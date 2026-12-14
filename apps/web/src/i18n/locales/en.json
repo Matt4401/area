@@ -92,6 +92,71 @@
       "generic": "The change could not be saved. Try again."
     }
   },
+  "builder": {
+    "title": "Builder",
+    "untitled": "Untitled workflow",
+    "back": "Back to workflows",
+    "name": "Workflow name",
+    "enabled": "Enabled",
+    "valid": "Valid",
+    "draft": "Draft | Draft · 1 problem | Draft · {n} problems",
+    "problems": "{n} problem | {n} problem | {n} problems",
+    "loadError": "This workflow could not be loaded.",
+    "emptyHint": "Choose what starts this workflow",
+    "addTrigger": "Add a trigger",
+    "addAfter": "Add a step after {name}",
+    "addInThen": "Add a step in the then branch of {name}",
+    "addInElse": "Add a step in the else branch of {name}",
+    "changeTrigger": "Change the trigger",
+    "remove": "Remove {name}",
+    "conditionTitle": "Condition",
+    "dismiss": "Dismiss",
+    "kind": {
+      "trigger": "Trigger",
+      "reaction": "Reaction",
+      "condition": "Condition"
+    },
+    "branch": {
+      "then": "then",
+      "else": "else"
+    },
+    "state": {
+      "saved": "Saved",
+      "pending": "Not saved yet",
+      "saving": "Saving…",
+      "conflict": "Changed elsewhere",
+      "rejected": "Not saved",
+      "failed": "Not saved: retrying on the next change"
+    },
+    "rejected": "This change is not saved: the workflow is enabled and the change has errors. The last valid version keeps running.",
+    "refused": {
+      "merge": "Branches can't merge: each step has one way in.",
+      "cycle": "A workflow can't loop back on itself.",
+      "second_condition": "A workflow has at most one condition, and never one inside a branch.",
+      "trigger_target": "Nothing can lead back to the trigger.",
+      "orphan": "This would leave steps unreachable.",
+      "trigger_delete": "The trigger can't be removed. Change it instead.",
+      "condition_branches": "Empty one branch of the condition before removing it."
+    },
+    "conflict": {
+      "title": "Changed somewhere else",
+      "body": "This workflow was saved from another tab or device after you opened it. Your last change is not saved yet.",
+      "theirs": "Load theirs",
+      "mine": "Keep mine"
+    },
+    "insert": {
+      "title": "Add a step",
+      "triggerTitle": "Choose a trigger",
+      "action": "Action",
+      "reaction": "REAction",
+      "none": "Nothing matches.",
+      "toggle": "Show the list",
+      "add": "Add",
+      "or": "Or split the workflow in two:",
+      "condition": "Add a condition",
+      "cancel": "Cancel"
+    }
+  },
   "services": {
     "intro": "Services you can use in a workflow. New connectors show up here as soon as they start.",
     "loading": "Loading services…",

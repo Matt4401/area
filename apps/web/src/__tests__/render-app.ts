@@ -61,5 +61,5 @@ export async function renderApp({
       plugins: [pinia, router, i18n, [VueQueryPlugin, { queryClient: createAppQueryClient() }]],
     },
   });
-  return { ...view, router, i18n, fetch };
+  return { ...view, router, i18n, fetch, pinia };
 }

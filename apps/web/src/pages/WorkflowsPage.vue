@@ -79,7 +79,12 @@ const busy = (id: string): boolean =>
         class="flex items-center justify-between gap-4 border-b border-outline-variant px-4 py-3.5 last:border-b-0 min-[840px]:px-6"
       >
         <div class="min-w-0">
-          <p class="truncate text-body-large text-on-surface">{{ workflow.name }}</p>
+          <RouterLink
+            :to="{ name: 'workflow', params: { id: workflow.id } }"
+            class="block truncate text-body-large text-on-surface hover:underline"
+          >
+            {{ workflow.name }}
+          </RouterLink>
           <p class="text-body-medium text-on-surface-variant">
             <span v-if="workflow.status === 'draft'">{{ t('workflows.draft') }} · </span>
             {{ t('workflows.updated', { date: formatDate(workflow.updatedAt) }) }}

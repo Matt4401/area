@@ -1,0 +1,239 @@
+<script setup lang="ts">
+import { AreaButton, AreaDialog, AreaIcon, AreaSwitch } from '@area/ui';
+import { Background, Controls, VueFlow, type Connection } from '@xyflow/vue';
+import '@xyflow/vue/dist/style.css';
+import { computed, onBeforeUnmount, provide, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
+import BuilderAdd from '../builder/BuilderAdd.vue';
+import BuilderLink from '../builder/BuilderLink.vue';
+import BuilderStep from '../builder/BuilderStep.vue';
+import { useCatalogue } from '../builder/catalogue';
+import { BUILDER } from '../builder/context';
+import { toFlow, type Wire } from '../builder/flow';
+import {
+  connect,
+  hasCondition,
+  insert,
+  remove,
+  setTrigger,
+  type Branch,
+  type NewStep,
+  type Slot,
+} from '../builder/graph';
+import InsertDialog from '../builder/InsertDialog.vue';
+import { useBuilderStore } from '../stores/builder';
+
+/** The Builder (#247, mock in mocks/builder-canvas): a canvas on @xyflow/vue (ADR-0003). */
+const { t } = useI18n();
+const route = useRoute();
+const router = useRouter();
+const store = useBuilderStore();
+const { nodes: catalogue } = useCatalogue();
+
+const loadError = ref(false);
+/** The canvas mounts once the graph is there, so its first fit-to-view sees every node. */
+const loaded = ref(false);
+async function load() {
+  const id = typeof route.params.id === 'string' ? route.params.id : undefined;
+  if (id && id === store.id) return;
+  loadError.value = false;
+  loaded.value = false;
+  try {
+    await store.open(id, t('builder.untitled'));
+    loaded.value = true;
+  } catch {
+    loadError.value = true;
+  }
+}
+watch(() => route.params.id, load, { immediate: true });
+// A new workflow gets its id from its first save: put it in the URL.
+watch(
+  () => store.id,
+  (id) => {
+    if (id && route.name === 'workflow-new')
+      void router.replace({ name: 'workflow', params: { id } });
+  },
+);
+
+const flow = computed(() => toFlow(store.graph));
+// xyflow puts aria-label="Handle" on role-less divs (an axe error). Handles are a
+// mouse shortcut for wires; the keyboard path comes with #251.
+const ARIA = { 'handle.ariaLabel': undefined as unknown as string };
+
+function nameOf(nodeId: string): string {
+  const node = store.graph.nodes[nodeId];
+  if (!node) return nodeId;
+  if (node.kind === 'condition') return t('builder.conditionTitle');
+  const entry = catalogue.value.get(node.ref);
+  return entry ? `${entry.label} (${entry.service.label})` : node.ref;
+}
+
+const chooser = ref<{ slot: Slot | null }>();
+const chooserOpen = computed({
+  get: () => chooser.value !== undefined,
+  set: (value) => {
+    if (!value) chooser.value = undefined;
+  },
+});
+provide(BUILDER, {
+  insert: (slot) => (chooser.value = { slot }),
+  remove: (nodeId) => store.edit(remove(store.graph, nodeId)),
+  nameOf,
+});
+
+function addStep(step: NewStep) {
+  if (chooser.value?.slot) store.edit(insert(store.graph, chooser.value.slot, step));
+}
+function onConnect(connection: Connection) {
+  if (connection.target.startsWith('add:')) return;
+  const branch = (connection.sourceHandle ?? 'next') as Branch;
+  store.edit(connect(store.graph, { from: connection.source, branch }, connection.target));
+}
+
+const stateText = computed(() => t(`builder.state.${store.state}`));
+const conflictOpen = computed({ get: () => store.state === 'conflict', set: () => {} });
+
+// Leaving saves what is scheduled; closing the tab with unsaved work asks first.
+onBeforeRouteLeave(() => store.flush());
+const beforeUnload = (event: BeforeUnloadEvent) => {
+  if (store.state === 'pending' || store.state === 'saving') event.preventDefault();
+};
+window.addEventListener('beforeunload', beforeUnload);
+onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
+</script>
+
+<template>
+  <div class="flex h-dvh flex-col bg-surface text-on-surface">
+    <header class="flex h-16 shrink-0 items-center gap-3 border-b border-outline-variant px-4">
+      <RouterLink
+        :to="{ name: 'workflows' }"
+        :aria-label="t('builder.back')"
+        class="state-layer grid size-10 place-items-center rounded-full text-on-surface-variant"
+      >
+        <AreaIcon name="arrowBack" />
+      </RouterLink>
+      <input
+        :value="store.name"
+        :aria-label="t('builder.name')"
+        :disabled="!store.editable"
+        maxlength="100"
+        class="min-w-0 rounded-small border border-transparent bg-transparent px-2 py-1 text-title-large hover:border-outline-variant focus:border-primary focus:outline-none"
+        @change="store.rename(($event.target as HTMLInputElement).value)"
+      />
+      <span role="status" class="shrink-0 text-body-small text-on-surface-variant">
+        {{ stateText }}
+      </span>
+      <span class="flex-1" />
+      <span
+        class="hidden rounded-small border border-outline-variant px-2.5 py-1 text-label-medium text-on-surface-variant min-[600px]:inline"
+      >
+        {{ store.valid ? t('builder.valid') : t('builder.draft', store.errors.length) }}
+      </span>
+      <AreaSwitch
+        :label="t('builder.enabled')"
+        :model-value="store.enabled"
+        :disabled="!store.id || (!store.valid && !store.enabled) || !store.editable"
+        @update:model-value="(value: boolean) => store.setEnabled(value)"
+      />
+    </header>
+
+    <main id="main" tabindex="-1" class="relative flex-1 outline-none">
+      <div
+        v-if="loadError"
+        role="alert"
+        class="flex flex-col items-start gap-3 p-6 text-body-large"
+      >
+        <p class="text-error">{{ t('builder.loadError') }}</p>
+        <AreaButton variant="tonal" @click="load">{{ t('common.retry') }}</AreaButton>
+      </div>
+      <VueFlow
+        v-else-if="loaded"
+        class="builder-canvas"
+        :nodes="flow.nodes"
+        :edges="flow.edges"
+        :nodes-draggable="false"
+        :nodes-connectable="store.editable"
+        :delete-key-code="null"
+        :min-zoom="0.3"
+        v-bind="{ ariaLabelConfig: ARIA }"
+        fit-view
+        :fit-view-options="{ padding: 0.15, maxZoom: 1 }"
+        @connect="onConnect"
+      >
+        <template #node-step="props"><BuilderStep :data="props.data" /></template>
+        <template #node-add="props"><BuilderAdd :data="props.data" /></template>
+        <template #edge-link="props">
+          <BuilderLink v-bind="props" :data="props.data as Wire['data']" />
+        </template>
+        <Background />
+        <Controls :show-interactive="false" />
+      </VueFlow>
+
+      <div
+        v-if="store.refusal"
+        role="alert"
+        class="absolute bottom-5 left-1/2 flex max-w-[90%] -translate-x-1/2 items-center gap-4 rounded-small bg-inverse-surface px-4 py-3 text-body-medium text-inverse-on-surface"
+      >
+        {{ t(`builder.refused.${store.refusal}`) }}
+        <button
+          type="button"
+          class="text-label-large text-inverse-primary"
+          @click="store.refusal = undefined"
+        >
+          {{ t('builder.dismiss') }}
+        </button>
+      </div>
+      <p
+        v-if="store.state === 'rejected'"
+        role="alert"
+        class="absolute top-4 left-1/2 max-w-[90%] -translate-x-1/2 rounded-medium bg-error-container px-4 py-3 text-body-medium text-on-error-container"
+      >
+        {{ t('builder.rejected') }}
+      </p>
+    </main>
+
+    <InsertDialog
+      v-model:open="chooserOpen"
+      :for-trigger="chooser?.slot === null"
+      :allow-condition="!hasCondition(store.graph)"
+      @trigger="(ref) => store.edit({ graph: setTrigger(store.graph, ref) })"
+      @step="addStep"
+    />
+    <AreaDialog
+      v-model:open="conflictOpen"
+      :title="t('builder.conflict.title')"
+      :description="t('builder.conflict.body')"
+      :close-label="t('builder.conflict.theirs')"
+    >
+      <template #actions>
+        <AreaButton variant="text" @click="store.resolveConflict('theirs')">
+          {{ t('builder.conflict.theirs') }}
+        </AreaButton>
+        <AreaButton variant="text" @click="store.resolveConflict('mine')">
+          {{ t('builder.conflict.mine') }}
+        </AreaButton>
+      </template>
+    </AreaDialog>
+  </div>
+</template>
+
+<style>
+/* xyflow's look, on the design tokens (ADR-0015). */
+.builder-canvas {
+  --xy-background-color: var(--md-sys-color-surface-container-lowest);
+  --xy-background-pattern-color: var(--md-sys-color-outline-variant);
+  --xy-edge-stroke: var(--md-sys-color-outline);
+  --xy-handle-background-color: var(--md-sys-color-surface);
+  --xy-handle-border-color: var(--md-sys-color-outline);
+  --xy-controls-button-background-color: var(--md-sys-color-surface-container-high);
+  --xy-controls-button-color: var(--md-sys-color-on-surface-variant);
+  --xy-attribution-background-color: transparent;
+}
+.builder-canvas .vue-flow__node {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  width: auto;
+}
+</style>

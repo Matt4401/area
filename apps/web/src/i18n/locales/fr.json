@@ -92,6 +92,71 @@
       "generic": "La modification n’a pas pu être enregistrée. Réessayez."
     }
   },
+  "builder": {
+    "title": "Builder",
+    "untitled": "Workflow sans nom",
+    "back": "Retour aux workflows",
+    "name": "Nom du workflow",
+    "enabled": "Activé",
+    "valid": "Valide",
+    "draft": "Brouillon | Brouillon · 1 problème | Brouillon · {n} problèmes",
+    "problems": "{n} problème | {n} problème | {n} problèmes",
+    "loadError": "Impossible de charger ce workflow.",
+    "emptyHint": "Choisissez ce qui déclenche ce workflow",
+    "addTrigger": "Ajouter un déclencheur",
+    "addAfter": "Ajouter une étape après {name}",
+    "addInThen": "Ajouter une étape dans la branche « alors » de {name}",
+    "addInElse": "Ajouter une étape dans la branche « sinon » de {name}",
+    "changeTrigger": "Changer le déclencheur",
+    "remove": "Supprimer {name}",
+    "conditionTitle": "Condition",
+    "dismiss": "Fermer",
+    "kind": {
+      "trigger": "Déclencheur",
+      "reaction": "Réaction",
+      "condition": "Condition"
+    },
+    "branch": {
+      "then": "alors",
+      "else": "sinon"
+    },
+    "state": {
+      "saved": "Enregistré",
+      "pending": "Pas encore enregistré",
+      "saving": "Enregistrement…",
+      "conflict": "Modifié ailleurs",
+      "rejected": "Non enregistré",
+      "failed": "Non enregistré : nouvel essai à la prochaine modification"
+    },
+    "rejected": "Cette modification n'est pas enregistrée : le workflow est activé et la modification contient des erreurs. La dernière version valide continue de tourner.",
+    "refused": {
+      "merge": "Les branches ne peuvent pas se rejoindre : chaque étape n'a qu'une entrée.",
+      "cycle": "Un workflow ne peut pas boucler sur lui-même.",
+      "second_condition": "Un workflow a au plus une condition, jamais dans une branche.",
+      "trigger_target": "Rien ne peut ramener au déclencheur.",
+      "orphan": "Des étapes deviendraient inaccessibles.",
+      "trigger_delete": "Le déclencheur ne peut pas être supprimé. Changez-le plutôt.",
+      "condition_branches": "Videz une branche de la condition avant de la supprimer."
+    },
+    "conflict": {
+      "title": "Modifié ailleurs",
+      "body": "Ce workflow a été enregistré depuis un autre onglet ou appareil après son ouverture ici. Votre dernière modification n'est pas encore enregistrée.",
+      "theirs": "Charger leur version",
+      "mine": "Garder la mienne"
+    },
+    "insert": {
+      "title": "Ajouter une étape",
+      "triggerTitle": "Choisir un déclencheur",
+      "action": "Action",
+      "reaction": "REAction",
+      "none": "Aucun résultat.",
+      "toggle": "Afficher la liste",
+      "add": "Ajouter",
+      "or": "Ou séparez le workflow en deux :",
+      "condition": "Ajouter une condition",
+      "cancel": "Annuler"
+    }
+  },
   "services": {
     "intro": "Les services utilisables dans un workflow. Un nouveau connecteur apparaît ici dès son démarrage.",
     "loading": "Chargement des services…",
