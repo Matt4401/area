@@ -26,6 +26,11 @@ const identity = {
   MAIL_FROM: 'AREA <no-reply@area.test>',
 };
 
+// The credentials key required by coreEnv: 32 bytes of obviously fake text, never reused.
+const credentials = {
+  CREDENTIALS_ENCRYPTION_KEYS: `1:${Buffer.from('test-only-credentials-key-000000').toString('base64')}`,
+};
+
 export default mergeConfig(nodePreset, {
   resolve: {
     alias: {
@@ -42,7 +47,12 @@ export default mergeConfig(nodePreset, {
   },
   test: {
     // Unreachable too: the broker client connects in the background.
-    env: { ...databaseUrls, CORE_BROKER_URL: 'amqp://core:unused@127.0.0.1:1/area', ...identity },
+    env: {
+      ...databaseUrls,
+      CORE_BROKER_URL: 'amqp://core:unused@127.0.0.1:1/area',
+      ...identity,
+      ...credentials,
+    },
     hookTimeout: 120_000,
     testTimeout: 30_000,
   },
