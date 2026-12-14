@@ -166,11 +166,11 @@ This command:
 
 1. Checks the name: kebab-case (`a-z`, `0-9`, single dashes). `template`, `kit`, `core` and existing connectors are refused.
 2. Copies the template to `apps/connector-github` as `@area/connector-github`, renaming `connector-template`, `connector_template`, `CONNECTOR_TEMPLATE` and its queue `connector.template`.
-3. Adds `apps/connector-github/compose.yaml` to the `include:` list of the root `compose.yaml`.
+3. Adds `apps/connector-github/compose.yaml` to the `include:` list of `compose.base.yaml`.
 4. Adds the passwords of its database and broker user (`CONNECTOR_GITHUB_DB_OWNER_PASSWORD`, `CONNECTOR_GITHUB_DB_RUNTIME_PASSWORD`, `CONNECTOR_GITHUB_BROKER_PASSWORD`, dev values) to `.env.example`, and to your `.env` if you have one.
 5. Runs `pnpm install` to link the new package.
 
-If any step fails, nothing is left behind: the new folder, `compose.yaml`, `.env.example`, `.env` and `pnpm-lock.yaml` are restored. The generated connector builds, tests and boots with no edit. The pool and the broker client connect in the background, so it starts without PostgreSQL or RabbitMQ; `/health` then answers `503 {"status":"degraded"}` until the broker is reachable:
+If any step fails, nothing is left behind: the new folder, `compose.base.yaml`, `.env.example`, `.env` and `pnpm-lock.yaml` are restored. The generated connector builds, tests and boots with no edit. The pool and the broker client connect in the background, so it starts without PostgreSQL or RabbitMQ; `/health` then answers `503 {"status":"degraded"}` until the broker is reachable:
 
 ```sh
 pnpm --filter "@area/connector-github..." build
@@ -201,7 +201,7 @@ Then edit, in the new folder only:
 | `README.md`          | List the variables you added.                                                               |
 | `examples/`          | Sketches of an Action and a REAction. Delete them once they are implemented (#36, #37).     |
 
-Commit the new folder, `compose.yaml`, `.env.example` and `pnpm-lock.yaml` together. Not covered yet: storing the published manifest in the catalogue (#29).
+Commit the new folder, `compose.base.yaml`, `.env.example` and `pnpm-lock.yaml` together. Not covered yet: storing the published manifest in the catalogue (#29).
 
 #### Messages
 
@@ -219,7 +219,7 @@ To change the template, edit [`apps/connector-template`](apps/connector-template
 2. `demo` is scaffolded with no template name left, its passwords are in `.env.example` and `docker compose config` accepts it (when Docker is installed).
 3. `demo` builds, lints, typechecks and tests.
 4. `demo` boots and `GET /health` returns `503 degraded` without a broker; its migrate entrypoint refuses to run without its owner URL.
-5. `demo` is removed, and `compose.yaml` and `.env.example` are back to what they were.
+5. `demo` is removed, and `compose.base.yaml` and `.env.example` are back to what they were.
 6. The workspace still builds and typechecks.
 
 The CI pipeline runs this command (#63).
