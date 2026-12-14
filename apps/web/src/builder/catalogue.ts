@@ -1,4 +1,4 @@
-import type { AboutService, NodeDescriptor } from '@area/contracts';
+import type { AboutService, NodeCatalogue, NodeDescriptor } from '@area/contracts';
 import { computed } from 'vue';
 import { useAbout } from '../api/about';
 import { useLocale } from '../i18n';
@@ -9,7 +9,15 @@ export interface CatalogueNode {
   kind: 'action' | 'reaction';
   /** Node label in the UI language. */
   label: string;
-  service: { name: string; label: string; color: string; available: boolean };
+  description: string;
+  service: {
+    name: string;
+    label: string;
+    color: string;
+    available: boolean;
+    /** The user needs an account connection (ADR-0023) for it to run. */
+    oauth: boolean;
+  };
   descriptor: NodeDescriptor;
 }
 
@@ -31,6 +39,7 @@ export function useCatalogue() {
             id: descriptor.id,
             kind,
             label: localize(descriptor.label, lang()).text,
+            description: localize(descriptor.description, lang()).text,
             service: info,
             descriptor,
           });
@@ -44,6 +53,7 @@ export function useCatalogue() {
       label: localize(service.displayName, lang()).text,
       color: service.color,
       available: service.available,
+      oauth: service.auth.type === 'oauth2',
     };
   }
 
@@ -53,5 +63,15 @@ export function useCatalogue() {
       (node) => node.kind === kind && node.service.available && !node.descriptor.deprecated,
     );
 
-  return { about, nodes, offered };
+  /** The same nodes in the shape of the shared validator (`validateCatalogue`). */
+  const forValidation = computed<NodeCatalogue>(() =>
+    Object.fromEntries(
+      [...nodes.value.values()].map((node) => [
+        node.id,
+        { kind: node.kind, node: node.descriptor },
+      ]),
+    ),
+  );
+
+  return { about, nodes, offered, forValidation };
 }

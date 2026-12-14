@@ -8,11 +8,11 @@ import { useBuilderStore } from '../stores/builder';
 import { json, problem, renderApp, signedIn, stubBackend } from './render-app';
 
 const ID = '7d3b1c5e-2f4a-4b6c-9d8e-0a1b2c3d4e5f';
-const node = (id: string, label: string) => ({
+const node = (id: string, label: string, params: object[] = []) => ({
   id,
   label: { en: label },
-  description: { en: label },
-  params: [],
+  description: { en: `${label}, described.` },
+  params,
   outputs: [],
 });
 const about = aboutJson.parse({
@@ -29,7 +29,39 @@ const about = aboutJson.parse({
       color: '#24292F',
       auth: { type: 'none' },
       actions: [node('github.issue_opened', 'Issue opened')],
-      reactions: [node('github.add_label', 'Add a label')],
+      reactions: [
+        node('github.add_label', 'Add a label', [
+          { key: 'label', type: 'string', label: { en: 'Label' } },
+        ]),
+      ],
+      iconUrl: null,
+      available: true,
+      lastSeenAt: '2026-12-14T13:00:00Z',
+    },
+    {
+      schemaVersion: 1,
+      name: 'discord',
+      version: '1.0.0',
+      displayName: { en: 'Discord' },
+      description: { en: 'Chat' },
+      // eslint-disable-next-line no-restricted-syntax -- connector data, not a UI colour
+      color: '#5865F2',
+      auth: { type: 'oauth2', scopes: ['bot'] },
+      actions: [],
+      reactions: [
+        node('discord.send_message', 'Send a message', [
+          { key: 'channel', type: 'select', source: 'dynamic', label: { en: 'Channel' } },
+          { key: 'message', type: 'text', label: { en: 'Message' } },
+          { key: 'everyone', type: 'boolean', label: { en: 'Mention everyone' } },
+          {
+            key: 'deleteAfter',
+            type: 'duration',
+            label: { en: 'Delete after' },
+            required: false,
+            max: 86400,
+          },
+        ]),
+      ],
       iconUrl: null,
       available: true,
       lastSeenAt: '2026-12-14T13:00:00Z',
@@ -98,6 +130,10 @@ describe('builder page', () => {
       backend: {
         ...signedIn,
         'GET /api/about.json': () => json(200, about),
+        'GET /api/connections': () =>
+          json(200, {
+            connections: [{ service: 'discord', status: 'not_connected', connectable: true }],
+          }),
         [`GET /api/workflows/${ID}`]: () => json(200, workflow()),
         [`PUT /api/workflows/${ID}`]: async (r: Request) =>
           json(200, workflow({ ...((await r.clone().json()) as object), version: 4 })),
@@ -169,6 +205,97 @@ describe('builder page', () => {
       await axe(document.body, { rules: { 'color-contrast': { enabled: false } } }),
     ).toHaveNoViolations();
     expect(screen.getByText('Draft · 1 problem')).toBeVisible();
+  });
+  const lastGraph = async (fetch: Fetch) =>
+    (await bodies(fetch, 'PUT')).at(-1)!.graph as WorkflowGraph;
+
+  it('picks a REAction by search, opens its form and saves what is typed', async () => {
+    const user = userEvent.setup();
+    const { fetch } = await openBuilder();
+    await user.click(
+      await screen.findByRole('button', { name: 'Add a step after Add a label (GitHub)' }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Add a step' });
+    const search = within(dialog).getByRole('searchbox', { name: 'Search Actions and services' });
+    await waitFor(() => expect(search).toHaveFocus());
+    await user.type(search, 'méss');
+    // Only the matching node is left, with why it will not run yet.
+    expect(within(dialog).queryByRole('button', { name: 'Add a label' })).toBeNull();
+    expect(within(dialog).getByText('· Not connected')).toBeVisible();
+    expect(within(dialog).getByRole('link', { name: 'Connect Discord' })).toHaveAttribute(
+      'href',
+      '/services',
+    );
+    await user.keyboard('{ArrowDown}');
+    const choice = within(dialog).getByRole('button', { name: 'Send a message' });
+    expect(choice).toHaveFocus();
+    expect(choice).toHaveAccessibleDescription('Send a message, described.');
+    await user.keyboard('{Enter}');
+
+    const panel = await screen.findByRole('complementary', { name: 'Send a message' });
+    expect(within(panel).getByRole('heading', { name: 'Send a message' })).toHaveFocus();
+    expect(within(panel).getByRole('switch', { name: 'Mention everyone' })).not.toBeChecked();
+    const channel = within(panel).getByRole('textbox', { name: 'Channel' });
+    expect(channel).toHaveAccessibleDescription('Type the value by hand.');
+    await user.type(channel, '1123');
+    await user.type(within(panel).getByRole('textbox', { name: 'Message' }), 'Hi');
+    await user.type(within(panel).getByRole('spinbutton', { name: 'Amount' }), '5');
+    expect(within(panel).getByText('At most 1 day.')).toBeVisible();
+
+    await waitFor(async () =>
+      expect((await lastGraph(fetch)).nodes.node_2).toEqual({
+        kind: 'reaction',
+        ref: 'discord.send_message',
+        params: { channel: '1123', message: 'Hi', everyone: false, deleteAfter: 300 },
+        next: null,
+      }),
+    );
+    expect((await lastGraph(fetch)).nodes.node_1).toMatchObject({ next: 'node_2' });
+    expect(
+      await axe(document.body, { rules: { 'color-contrast': { enabled: false } } }),
+    ).toHaveNoViolations();
+  });
+
+  it('shows a saved error under its field, then changes and removes the step', async () => {
+    const user = userEvent.setup();
+    const { fetch } = await openBuilder({
+      [`GET /api/workflows/${ID}`]: () =>
+        json(
+          200,
+          workflow({
+            status: 'draft',
+            errors: [{ code: 'missing_param', nodeId: 'node_1', param: 'label', message: 'x' }],
+          }),
+        ),
+    });
+    await screen.findByText('1 problem');
+    // Enter on a focused node selects it, like a click.
+    document.querySelector<HTMLElement>('[data-id="node_1"]')!.focus();
+    await user.keyboard('{Enter}');
+    const panel = await screen.findByRole('complementary', { name: 'Add a label' });
+    const label = within(panel).getByRole('textbox', { name: 'Label' });
+    expect(label).toBeInvalid();
+    expect(label).toHaveAccessibleDescription('Required.');
+    await user.type(label, 'bug');
+    expect(label).toBeValid();
+    await waitFor(async () =>
+      expect((await lastGraph(fetch)).nodes.node_1).toMatchObject({ params: { label: 'bug' } }),
+    );
+
+    await user.click(within(panel).getByRole('button', { name: 'Change REAction' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change the REAction' });
+    await user.click(within(dialog).getByRole('button', { name: 'Send a message' }));
+    await screen.findByRole('complementary', { name: 'Send a message' });
+    await waitFor(async () =>
+      expect((await lastGraph(fetch)).nodes.node_1).toMatchObject({
+        ref: 'discord.send_message',
+        params: { everyone: false },
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Remove step' }));
+    expect(screen.queryByRole('complementary')).toBeNull();
+    await waitFor(async () => expect((await lastGraph(fetch)).nodes.node_1).toBeUndefined());
   });
 });
 

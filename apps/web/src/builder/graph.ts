@@ -50,20 +50,56 @@ function point(node: WorkflowNode, branch: Branch, to: string | null): void {
   } else node.next = to;
 }
 
-/** Sets the Action that starts the workflow; its parameters start empty. */
-export function setTrigger(graph: WorkflowGraph, ref: string): WorkflowGraph {
+/** Parameter values of an Action or a REAction, by key. */
+export type Params = Extract<WorkflowNode, { kind: 'reaction' }>['params'];
+type Value = Params[string];
+
+/** Sets the Action that starts the workflow, with fresh parameters. */
+export function setTrigger(graph: WorkflowGraph, ref: string, params: Params = {}): WorkflowGraph {
   const next = clone(graph);
   const current = next.nodes.trigger;
   next.nodes.trigger = {
     kind: 'trigger',
     ref,
-    params: {},
+    params,
     next: current?.kind === 'trigger' ? current.next : null,
   };
   return next;
 }
 
-export type NewStep = { kind: 'reaction'; ref: string } | { kind: 'condition' };
+/**
+ * Replaces the Action or REAction of a node, keeping its place. The old
+ * parameters belong to the old node: they are dropped.
+ */
+export function changeRef(
+  graph: WorkflowGraph,
+  id: string,
+  ref: string,
+  params: Params = {},
+): WorkflowGraph {
+  if (id === 'trigger') return setTrigger(graph, ref, params);
+  const next = clone(graph);
+  const node = next.nodes[id];
+  if (node?.kind === 'reaction') next.nodes[id] = { ...node, ref, params };
+  return next;
+}
+
+/** Sets one parameter of a node; `undefined` removes it (the field was emptied). */
+export function setParam(
+  graph: WorkflowGraph,
+  id: string,
+  key: string,
+  value: Value | undefined,
+): WorkflowGraph {
+  const next = clone(graph);
+  const node = next.nodes[id];
+  if (!node || node.kind === 'condition') return next;
+  if (value === undefined) delete node.params[key];
+  else node.params[key] = value;
+  return next;
+}
+
+export type NewStep = { kind: 'reaction'; ref: string; params?: Params } | { kind: 'condition' };
 
 /** Inserts a node in a slot: what followed the slot now follows the new node (`then` for a condition). */
 export function insert(
@@ -85,7 +121,7 @@ export function insert(
           then: after,
           else: null,
         }
-      : { kind: 'reaction', ref: step.ref, params: {}, next: after };
+      : { kind: 'reaction', ref: step.ref, params: step.params ?? {}, next: after };
   next.nextNodeId += 1;
   point(from, slot.branch, id);
   return { ...guard(graph, next), id };

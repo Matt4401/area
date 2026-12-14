@@ -114,7 +114,9 @@
     "kind": {
       "trigger": "Déclencheur",
       "reaction": "Réaction",
-      "condition": "Condition"
+      "condition": "Condition",
+      "action": "Action",
+      "reactionName": "REAction"
     },
     "branch": {
       "then": "alors",
@@ -144,17 +146,55 @@
       "theirs": "Charger leur version",
       "mine": "Garder la mienne"
     },
-    "insert": {
+    "picker": {
       "title": "Ajouter une étape",
       "triggerTitle": "Choisir un déclencheur",
-      "action": "Action",
-      "reaction": "REAction",
+      "search": "Rechercher une Action ou un service",
+      "cancel": "Annuler",
       "none": "Aucun résultat.",
-      "toggle": "Afficher la liste",
-      "add": "Ajouter",
-      "or": "Ou séparez le workflow en deux :",
+      "logic": "Logique",
       "condition": "Ajouter une condition",
-      "cancel": "Annuler"
+      "conditionHint": "Sépare le workflow en deux branches.",
+      "notConnected": "Non connecté",
+      "revoked": "À reconnecter",
+      "connect": "Connecter {name}",
+      "changeAction": "Changer l'Action",
+      "changeReaction": "Changer la REAction"
+    },
+    "panel": {
+      "close": "Fermer les réglages",
+      "remove": "Supprimer l'étape",
+      "noParams": "Rien à régler pour cette étape.",
+      "required": "Obligatoire.",
+      "invalid": "Valeur non valide.",
+      "between": "Entre {min} et {max}.",
+      "atLeast": "Au moins {min}.",
+      "atMost": "Au plus {max}.",
+      "integer": "Un nombre entier.",
+      "maxLength": "{n} caractères au plus.",
+      "dynamic": "Saisissez la valeur à la main.",
+      "choose": "Choisir…",
+      "amount": "Valeur",
+      "unitLabel": "Unité",
+      "units": {
+        "days": "jours",
+        "hours": "heures",
+        "minutes": "minutes",
+        "seconds": "secondes"
+      },
+      "unit": {
+        "days": "{n} jour | {n} jours",
+        "hours": "{n} heure | {n} heures",
+        "minutes": "{n} minute | {n} minutes",
+        "seconds": "{n} seconde | {n} secondes"
+      },
+      "unknown": "Cette étape n'est plus dans le catalogue. Changez-la ou supprimez-la.",
+      "wrongKind": "Cette étape n'est pas à sa place : un déclencheur demande une Action, les autres étapes une REAction.",
+      "unavailable": "{name} n'est pas disponible pour le moment. Le workflow ne pourra pas être activé avant son retour.",
+      "deprecated": "Cette étape va être retirée de son service. Changez-la dès que possible.",
+      "unused": "Des réglages enregistrés ne servent plus : {keys}. Ils disparaîtront au prochain changement d'étape.",
+      "changeAction": "Changer d'Action",
+      "changeReaction": "Changer de REAction"
     }
   },
   "services": {

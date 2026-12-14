@@ -114,7 +114,9 @@
     "kind": {
       "trigger": "Trigger",
       "reaction": "Reaction",
-      "condition": "Condition"
+      "condition": "Condition",
+      "action": "Action",
+      "reactionName": "REAction"
     },
     "branch": {
       "then": "then",
@@ -144,17 +146,55 @@
       "theirs": "Load theirs",
       "mine": "Keep mine"
     },
-    "insert": {
+    "picker": {
       "title": "Add a step",
       "triggerTitle": "Choose a trigger",
-      "action": "Action",
-      "reaction": "REAction",
+      "search": "Search Actions and services",
+      "cancel": "Cancel",
       "none": "Nothing matches.",
-      "toggle": "Show the list",
-      "add": "Add",
-      "or": "Or split the workflow in two:",
+      "logic": "Logic",
       "condition": "Add a condition",
-      "cancel": "Cancel"
+      "conditionHint": "Split the workflow in two branches.",
+      "notConnected": "Not connected",
+      "revoked": "Needs reconnecting",
+      "connect": "Connect {name}",
+      "changeAction": "Change the Action",
+      "changeReaction": "Change the REAction"
+    },
+    "panel": {
+      "close": "Close the settings",
+      "remove": "Remove step",
+      "noParams": "Nothing to set up for this step.",
+      "required": "Required.",
+      "invalid": "Not a valid value.",
+      "between": "Between {min} and {max}.",
+      "atLeast": "At least {min}.",
+      "atMost": "At most {max}.",
+      "integer": "A whole number.",
+      "maxLength": "At most {n} characters.",
+      "dynamic": "Type the value by hand.",
+      "choose": "Choose…",
+      "amount": "Amount",
+      "unitLabel": "Unit",
+      "units": {
+        "days": "days",
+        "hours": "hours",
+        "minutes": "minutes",
+        "seconds": "seconds"
+      },
+      "unit": {
+        "days": "{n} day | {n} days",
+        "hours": "{n} hour | {n} hours",
+        "minutes": "{n} minute | {n} minutes",
+        "seconds": "{n} second | {n} seconds"
+      },
+      "unknown": "This step is no longer in the catalogue. Change it or remove it.",
+      "wrongKind": "This step is in the wrong place: a trigger needs an Action, other steps a REAction.",
+      "unavailable": "{name} is not available right now. The workflow can't be enabled until it is back.",
+      "deprecated": "This step will be removed from its service. Change it when you can.",
+      "unused": "Some saved settings are no longer used: {keys}. They go away on the next change of step.",
+      "changeAction": "Change Action",
+      "changeReaction": "Change REAction"
     }
   },
   "services": {

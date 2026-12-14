@@ -36,6 +36,8 @@ export const useBuilderStore = defineStore('builder', () => {
   const state = ref<SaveState>('saved');
   /** Last edit the guard refused, for the toast. */
   const refusal = ref<Refusal>();
+  /** The node whose parameter panel is open. */
+  const selected = ref<string>();
   /** Milliseconds between the last edit and the save; tests set 0. */
   const saveDelay = ref(1000);
 
@@ -58,6 +60,7 @@ export const useBuilderStore = defineStore('builder', () => {
   async function open(workflowId: string | undefined, defaultName: string) {
     clearTimeout(timer);
     refusal.value = undefined;
+    selected.value = undefined;
     state.value = 'saved';
     if (workflowId) {
       apply(
@@ -196,6 +199,7 @@ export const useBuilderStore = defineStore('builder', () => {
     errors,
     state,
     refusal,
+    selected,
     saveDelay,
     editable,
     open,

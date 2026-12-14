@@ -1,6 +1,23 @@
 import { validateStructure, type WorkflowGraph } from '@area/contracts';
 import { describe, expect, it } from 'vitest';
-import { connect, emptyGraph, insert, remove, setTrigger, type EditResult } from '../builder/graph';
+import type { NodeDescriptor } from '@area/contracts';
+import {
+  changeRef,
+  connect,
+  emptyGraph,
+  insert,
+  remove,
+  setParam,
+  setTrigger,
+  type EditResult,
+} from '../builder/graph';
+import {
+  defaultsOf,
+  fromLocalInput,
+  splitDuration,
+  toLocalInput,
+  toNumber,
+} from '../builder/params';
 import { toFlow } from '../builder/flow';
 
 const graphOf = (result: EditResult): WorkflowGraph => {
@@ -139,5 +156,61 @@ describe('builder flow', () => {
     // The else branch sits on its own row.
     const y = (id: string) => flow.nodes.find((n) => n.id === id)!.position.y;
     expect(y('node_4')).toBeGreaterThan(y('node_2'));
+  });
+});
+
+describe('builder parameter edits', () => {
+  it('sets and clears one parameter without touching the input graph', () => {
+    const before = chain();
+    const set = setParam(before, 'node_1', 'label', 'bug');
+    expect(set.nodes.node_1).toMatchObject({ params: { label: 'bug' } });
+    expect(before.nodes.node_1).toMatchObject({ params: {} });
+    expect(setParam(set, 'node_1', 'label', undefined).nodes.node_1).toMatchObject({ params: {} });
+  });
+
+  it('changes the node of a step in place and drops its old parameters', () => {
+    const graph = changeRef(setParam(chain(), 'node_1', 'label', 'bug'), 'node_1', 'discord.send', {
+      text: 'hi',
+    });
+    expect(graph.nodes.node_1).toEqual({
+      kind: 'reaction',
+      ref: 'discord.send',
+      params: { text: 'hi' },
+      next: 'node_2',
+    });
+    const trigger = changeRef(chain(), 'trigger', 'timer.every', {});
+    expect(trigger.nodes.trigger).toMatchObject({ ref: 'timer.every', next: 'node_1' });
+  });
+
+  it('starts a node with its declared defaults and a required switch off', () => {
+    const descriptor = {
+      id: 'x.y',
+      label: { en: 'Y' },
+      description: { en: 'Y' },
+      outputs: [],
+      params: [
+        { key: 'text', type: 'string', label: { en: 'T' }, default: 'hello' },
+        { key: 'loud', type: 'boolean', label: { en: 'L' } },
+        { key: 'quiet', type: 'boolean', label: { en: 'Q' }, required: false },
+        { key: 'every', type: 'duration', label: { en: 'E' }, default: 3600 },
+      ],
+    } as NodeDescriptor;
+    expect(defaultsOf(descriptor)).toEqual({ text: 'hello', loud: false, every: 3600 });
+  });
+
+  it('shows a duration in the largest whole unit', () => {
+    expect(splitDuration(7200)).toEqual({ amount: 2, unit: 'hours' });
+    expect(splitDuration(5400)).toEqual({ amount: 90, unit: 'minutes' });
+    expect(splitDuration(86_400 * 3)).toEqual({ amount: 3, unit: 'days' });
+    expect(splitDuration(45)).toEqual({ amount: 45, unit: 'seconds' });
+    expect(splitDuration(0)).toEqual({ amount: 0, unit: 'seconds' });
+  });
+
+  it('reads field text back to stored values', () => {
+    expect(toNumber('')).toBeUndefined();
+    expect(toNumber('4.5')).toBe(4.5);
+    expect(fromLocalInput('')).toBeUndefined();
+    const iso = fromLocalInput('2026-12-24T18:30')!;
+    expect(toLocalInput(iso)).toBe('2026-12-24T18:30');
   });
 });

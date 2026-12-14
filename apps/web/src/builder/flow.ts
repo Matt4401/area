@@ -21,6 +21,10 @@ export interface StepCard {
 export interface AddButton {
   id: string;
   type: 'add';
+  /** A button, not a step: clicking it must not select it (and close the panel). */
+  selectable: false;
+  /** xyflow turns pointer events off on a node it cannot select: the button needs them. */
+  style: { pointerEvents: 'all' };
   position: { x: number; y: number };
   /** No slot: the empty workflow's "Add a trigger". */
   data: { slot: Slot | null };
@@ -53,6 +57,8 @@ export function toFlow(graph: WorkflowGraph): Flow {
     flow.nodes.push({
       id: 'add:trigger',
       type: 'add',
+      selectable: false,
+      style: { pointerEvents: 'all' },
       position: { x: 0, y: 0 },
       data: { slot: null },
     });
@@ -82,6 +88,8 @@ export function toFlow(graph: WorkflowGraph): Flow {
         flow.nodes.push({
           id: targetId,
           type: 'add',
+          selectable: false,
+          style: { pointerEvents: 'all' },
           position: { x: (column + 1) * COLUMN, y: nextRow * ROW + ADD_OFFSET },
           data: { slot },
         });

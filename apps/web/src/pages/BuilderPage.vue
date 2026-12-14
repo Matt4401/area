@@ -1,27 +1,29 @@
 <script setup lang="ts">
 import { AreaButton, AreaDialog, AreaIcon, AreaSwitch } from '@area/ui';
-import { Background, Controls, VueFlow, type Connection } from '@xyflow/vue';
+import { Background, Controls, VueFlow, type Connection, type NodeChangeset } from '@xyflow/vue';
 import '@xyflow/vue/dist/style.css';
 import { computed, onBeforeUnmount, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import BuilderAdd from '../builder/BuilderAdd.vue';
 import BuilderLink from '../builder/BuilderLink.vue';
+import BuilderPanel from '../builder/BuilderPanel.vue';
 import BuilderStep from '../builder/BuilderStep.vue';
-import { useCatalogue } from '../builder/catalogue';
+import { useCatalogue, type CatalogueNode } from '../builder/catalogue';
 import { BUILDER } from '../builder/context';
 import { toFlow, type Wire } from '../builder/flow';
 import {
+  changeRef,
   connect,
   hasCondition,
   insert,
   remove,
   setTrigger,
   type Branch,
-  type NewStep,
   type Slot,
 } from '../builder/graph';
-import InsertDialog from '../builder/InsertDialog.vue';
+import NodePicker from '../builder/NodePicker.vue';
+import { defaultsOf } from '../builder/params';
 import { useBuilderStore } from '../stores/builder';
 
 /** The Builder (#247, mock in mocks/builder-canvas): a canvas on @xyflow/vue (ADR-0003). */
@@ -56,7 +58,32 @@ watch(
   },
 );
 
-const flow = computed(() => toFlow(store.graph));
+const flow = computed(() => {
+  const { nodes, edges } = toFlow(store.graph);
+  // The selection lives in the store: the panel and the canvas show the same node.
+  return {
+    nodes: nodes.map((node) =>
+      node.type === 'step' ? { ...node, selected: node.id === store.selected } : node,
+    ),
+    edges,
+  };
+});
+/** The node whose parameters show in the panel (a condition's come with #250). */
+const panelNode = computed(() => {
+  const node = store.selected ? store.graph.nodes[store.selected] : undefined;
+  return node && node.kind !== 'condition' ? store.selected : undefined;
+});
+/**
+ * The nodes are a one-way prop, so xyflow only asks for selection changes (a
+ * click, Enter on a focused node, a click on the empty canvas): apply them here.
+ */
+function onNodesChange(changes: NodeChangeset) {
+  const selects = changes.toArray().filter((change) => change.type === 'select');
+  const picked = selects.find((change) => change.selected && store.graph.nodes[change.id]);
+  if (picked) store.selected = picked.id;
+  else if (selects.some((change) => !change.selected && change.id === store.selected))
+    store.selected = undefined;
+}
 // xyflow puts aria-label="Handle" on role-less divs (an axe error). Handles are a
 // mouse shortcut for wires; the keyboard path comes with #251.
 const ARIA = { 'handle.ariaLabel': undefined as unknown as string };
@@ -69,21 +96,57 @@ function nameOf(nodeId: string): string {
   return entry ? `${entry.label} (${entry.service.label})` : node.ref;
 }
 
-const chooser = ref<{ slot: Slot | null }>();
+/** What the picker is open for: a slot to fill (`null`: the trigger), or a node to change. */
+type Chooser = { slot: Slot | null } | { change: string };
+const chooser = ref<Chooser>();
 const chooserOpen = computed({
   get: () => chooser.value !== undefined,
   set: (value) => {
     if (!value) chooser.value = undefined;
   },
 });
+const forAction = computed(() => {
+  const open = chooser.value;
+  return !!open && ('change' in open ? open.change === 'trigger' : open.slot === null);
+});
+const chooserTitle = computed(() => {
+  const open = chooser.value;
+  if (open && 'change' in open)
+    return t(forAction.value ? 'builder.picker.changeAction' : 'builder.picker.changeReaction');
+  return t(forAction.value ? 'builder.picker.triggerTitle' : 'builder.picker.title');
+});
+
+function removeNode(nodeId: string) {
+  if (store.edit(remove(store.graph, nodeId)) && store.selected === nodeId)
+    store.selected = undefined;
+}
 provide(BUILDER, {
   insert: (slot) => (chooser.value = { slot }),
-  remove: (nodeId) => store.edit(remove(store.graph, nodeId)),
+  remove: removeNode,
+  select: (nodeId) => (store.selected = nodeId),
+  change: (nodeId) => (chooser.value = { change: nodeId }),
   nameOf,
 });
 
-function addStep(step: NewStep) {
-  if (chooser.value?.slot) store.edit(insert(store.graph, chooser.value.slot, step));
+/** The picker chose a node: set the trigger, insert a step or replace one, then show its form. */
+function pick(node: CatalogueNode) {
+  const open = chooser.value;
+  if (!open) return;
+  const params = defaultsOf(node.descriptor);
+  if ('change' in open) {
+    store.edit({ graph: changeRef(store.graph, open.change, node.id, params) });
+    store.selected = open.change;
+  } else if (open.slot === null) {
+    if (store.edit({ graph: setTrigger(store.graph, node.id, params) })) store.selected = 'trigger';
+  } else {
+    const result = insert(store.graph, open.slot, { kind: 'reaction', ref: node.id, params });
+    if (store.edit(result) && result.id) store.selected = result.id;
+  }
+}
+function addCondition() {
+  const open = chooser.value;
+  if (open && 'slot' in open && open.slot)
+    store.edit(insert(store.graph, open.slot, { kind: 'condition' }));
 }
 function onConnect(connection: Connection) {
   if (connection.target.startsWith('add:')) return;
@@ -138,67 +201,80 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
       />
     </header>
 
-    <main id="main" tabindex="-1" class="relative flex-1 outline-none">
-      <div
-        v-if="loadError"
-        role="alert"
-        class="flex flex-col items-start gap-3 p-6 text-body-large"
-      >
-        <p class="text-error">{{ t('builder.loadError') }}</p>
-        <AreaButton variant="tonal" @click="load">{{ t('common.retry') }}</AreaButton>
-      </div>
-      <VueFlow
-        v-else-if="loaded"
-        class="builder-canvas"
-        :nodes="flow.nodes"
-        :edges="flow.edges"
-        :nodes-draggable="false"
-        :nodes-connectable="store.editable"
-        :delete-key-code="null"
-        :min-zoom="0.3"
-        v-bind="{ ariaLabelConfig: ARIA }"
-        fit-view
-        :fit-view-options="{ padding: 0.15, maxZoom: 1 }"
-        @connect="onConnect"
-      >
-        <template #node-step="props"><BuilderStep :data="props.data" /></template>
-        <template #node-add="props"><BuilderAdd :data="props.data" /></template>
-        <template #edge-link="props">
-          <BuilderLink v-bind="props" :data="props.data as Wire['data']" />
-        </template>
-        <Background />
-        <Controls :show-interactive="false" />
-      </VueFlow>
-
-      <div
-        v-if="store.refusal"
-        role="alert"
-        class="absolute bottom-5 left-1/2 flex max-w-[90%] -translate-x-1/2 items-center gap-4 rounded-small bg-inverse-surface px-4 py-3 text-body-medium text-inverse-on-surface"
-      >
-        {{ t(`builder.refused.${store.refusal}`) }}
-        <button
-          type="button"
-          class="text-label-large text-inverse-primary"
-          @click="store.refusal = undefined"
+    <div class="relative flex min-h-0 flex-1">
+      <main id="main" tabindex="-1" class="relative flex-1 outline-none">
+        <div
+          v-if="loadError"
+          role="alert"
+          class="flex flex-col items-start gap-3 p-6 text-body-large"
         >
-          {{ t('builder.dismiss') }}
-        </button>
-      </div>
-      <p
-        v-if="store.state === 'rejected'"
-        role="alert"
-        class="absolute top-4 left-1/2 max-w-[90%] -translate-x-1/2 rounded-medium bg-error-container px-4 py-3 text-body-medium text-on-error-container"
-      >
-        {{ t('builder.rejected') }}
-      </p>
-    </main>
+          <p class="text-error">{{ t('builder.loadError') }}</p>
+          <AreaButton variant="tonal" @click="load">{{ t('common.retry') }}</AreaButton>
+        </div>
+        <VueFlow
+          v-else-if="loaded"
+          class="builder-canvas"
+          :nodes="flow.nodes"
+          :edges="flow.edges"
+          :nodes-draggable="false"
+          :nodes-connectable="store.editable"
+          :delete-key-code="null"
+          :min-zoom="0.3"
+          v-bind="{ ariaLabelConfig: ARIA }"
+          fit-view
+          :fit-view-options="{ padding: 0.15, maxZoom: 1 }"
+          @connect="onConnect"
+          @nodes-change="onNodesChange"
+        >
+          <template #node-step="props"><BuilderStep :data="props.data" /></template>
+          <template #node-add="props"><BuilderAdd :data="props.data" /></template>
+          <template #edge-link="props">
+            <BuilderLink v-bind="props" :data="props.data as Wire['data']" />
+          </template>
+          <Background />
+          <Controls :show-interactive="false" />
+        </VueFlow>
 
-    <InsertDialog
+        <div
+          v-if="store.refusal"
+          role="alert"
+          class="absolute bottom-5 left-1/2 flex max-w-[90%] -translate-x-1/2 items-center gap-4 rounded-small bg-inverse-surface px-4 py-3 text-body-medium text-inverse-on-surface"
+        >
+          {{ t(`builder.refused.${store.refusal}`) }}
+          <button
+            type="button"
+            class="text-label-large text-inverse-primary"
+            @click="store.refusal = undefined"
+          >
+            {{ t('builder.dismiss') }}
+          </button>
+        </div>
+        <p
+          v-if="store.state === 'rejected'"
+          role="alert"
+          class="absolute top-4 left-1/2 max-w-[90%] -translate-x-1/2 rounded-medium bg-error-container px-4 py-3 text-body-medium text-on-error-container"
+        >
+          {{ t('builder.rejected') }}
+        </p>
+      </main>
+      <BuilderPanel
+        v-if="panelNode"
+        :node-id="panelNode"
+        @close="store.selected = undefined"
+        @change="chooser = { change: panelNode! }"
+        @remove="removeNode(panelNode!)"
+      />
+    </div>
+
+    <NodePicker
       v-model:open="chooserOpen"
-      :for-trigger="chooser?.slot === null"
-      :allow-condition="!hasCondition(store.graph)"
-      @trigger="(ref) => store.edit({ graph: setTrigger(store.graph, ref) })"
-      @step="addStep"
+      :kind="forAction ? 'action' : 'reaction'"
+      :title="chooserTitle"
+      :allow-condition="
+        !!chooser && 'slot' in chooser && !!chooser.slot && !hasCondition(store.graph)
+      "
+      @pick="pick"
+      @condition="addCondition"
     />
     <AreaDialog
       v-model:open="conflictOpen"
