@@ -12,6 +12,9 @@ const id = z.uuid();
 const capability = z.string().regex(/^[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*$/);
 /** A reaction node of a workflow graph (#104). */
 const nodeId = z.string().regex(/^node_\d+$/);
+/** A re-run adds an attempt to the run; a retry adds a try to the attempt (ADR-0024). */
+const attempt = z.int().min(1);
+const tryNumber = z.int().min(1);
 
 /** connector → catalog, at every startup. */
 export const manifestV1 = envelope('manifest', 1, connectorManifest);
@@ -50,12 +53,14 @@ export const eventDetectedV1 = envelope(
   }),
 );
 
-/** engine → connector: run one REAction. `runId + nodeId` is its idempotency key. */
+/** engine → connector: run one REAction. `runId + attempt + nodeId` is its idempotency key. */
 export const reactionJobV1 = envelope(
   'reaction.job',
   1,
   z.strictObject({
     runId: id,
+    attempt,
+    try: tryNumber,
     nodeId,
     userId: id,
     reaction: capability,
@@ -70,13 +75,27 @@ export const jobError = z.strictObject({
   retryable: z.boolean(),
 });
 
-/** connector → engine: outcome of a reaction job. */
+/** connector → engine: outcome of one try of a reaction job. */
 export const jobResultV1 = envelope(
   'job.result',
   1,
   z.discriminatedUnion('status', [
-    z.strictObject({ runId: id, nodeId, status: z.literal('succeeded'), data: keyValues }),
-    z.strictObject({ runId: id, nodeId, status: z.literal('failed'), error: jobError }),
+    z.strictObject({
+      runId: id,
+      attempt,
+      try: tryNumber,
+      nodeId,
+      status: z.literal('succeeded'),
+      data: keyValues,
+    }),
+    z.strictObject({
+      runId: id,
+      attempt,
+      try: tryNumber,
+      nodeId,
+      status: z.literal('failed'),
+      error: jobError,
+    }),
   ]),
 );
 

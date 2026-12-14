@@ -30,14 +30,14 @@ Failed jobs are retried 3 times with backoff, then land in a dead-letter queue (
 
 ## Options compared
 
-|                         | **RabbitMQ**                     | Redis + BullMQ                         | NATS                           | Kafka                              |
-| :---------------------- | :------------------------------- | :------------------------------------- | :----------------------------- | :--------------------------------- |
-| Nest package            | `@nestjs/microservices` (RMQ)    | `@nestjs/bullmq`                       | `@nestjs/microservices` (NATS) | `@nestjs/microservices` (Kafka)    |
-| 1. No lost work         | 🟢 **Durable queues, manual ack** | 🟡 Depends on Redis persistence (AOF)  | 🔴 At-most-once (NATS core; JetStream not in the official transport) | 🟢 Persistent log |
-| 2. Retries and DLQ      | 🟢 **Native DLX**, backoff via TTL retry queues | 🟢 Built-in backoff, failed set replayable | 🔴 None                        | 🔴 Hand-written retry topics       |
-| 3. Command, event, RPC  | 🟢 **All three**                  | 🟡 Jobs only, no RPC or fan-out        | 🟢 All three, but nothing persisted | 🟡 RPC is clumsy                |
-| 4. Run cost             | 🟢 One container + management UI | 🟢 One container (+ Bull Board)        | 🟢 Very light                  | 🔴 Heavy to run and tune           |
-| Access control          | 🟢 **Users per vhost, read/write/configure rights per queue** | 🟡 ACLs per key pattern, coarse for queues | 🟢 Per-subject permissions | 🟢 ACLs per topic |
+|                        | **RabbitMQ**                                                  | Redis + BullMQ                             | NATS                                                                 | Kafka                           |
+| :--------------------- | :------------------------------------------------------------ | :----------------------------------------- | :------------------------------------------------------------------- | :------------------------------ |
+| Nest package           | `@nestjs/microservices` (RMQ)                                 | `@nestjs/bullmq`                           | `@nestjs/microservices` (NATS)                                       | `@nestjs/microservices` (Kafka) |
+| 1. No lost work        | 🟢 **Durable queues, manual ack**                             | 🟡 Depends on Redis persistence (AOF)      | 🔴 At-most-once (NATS core; JetStream not in the official transport) | 🟢 Persistent log               |
+| 2. Retries and DLQ     | 🟢 **Native DLX**, backoff via TTL retry queues               | 🟢 Built-in backoff, failed set replayable | 🔴 None                                                              | 🔴 Hand-written retry topics    |
+| 3. Command, event, RPC | 🟢 **All three**                                              | 🟡 Jobs only, no RPC or fan-out            | 🟢 All three, but nothing persisted                                  | 🟡 RPC is clumsy                |
+| 4. Run cost            | 🟢 One container + management UI                              | 🟢 One container (+ Bull Board)            | 🟢 Very light                                                        | 🔴 Heavy to run and tune        |
+| Access control         | 🟢 **Users per vhost, read/write/configure rights per queue** | 🟡 ACLs per key pattern, coarse for queues | 🟢 Per-subject permissions                                           | 🟢 ACLs per topic               |
 
 - **Redis + BullMQ**: the strongest alternative. Retries, delayed and repeatable jobs are excellent, and would even cover the scheduler. But it is a job queue, not a broker: the token RPC and event fan-out would need a second mechanism. The Redis transport of `@nestjs/microservices` is plain pub/sub and loses messages.
 - **NATS**: light and fast, but the official transport only speaks NATS core, which drops messages when no consumer is up. This fails driver 1.
@@ -51,21 +51,21 @@ Scoring rubric:
 
 | Criterion              | Weight | 1 means                                                | 3 means                                                              | 5 means                                                |
 | :--------------------- | :----: | :----------------------------------------------------- | :------------------------------------------------------------------- | :----------------------------------------------------- |
-| 1. No lost work        | 3      | At-most-once: messages dropped when no consumer is up  | Durable only if persistence is tuned; a crash can lose the last jobs | Durable queues or log with acknowledgement             |
-| 2. Retries and DLQ     | 3      | None built in: we write retries and DLQ                | Retries built in, DLQ is a structure we declare                      | Backoff and a replayable failed set built in           |
-| 3. Command, event, RPC | 2      | Neither RPC nor fan-out                                | Commands plus one of RPC or events, or all three without persistence | Commands, events and RPC all supported with durability |
-| 4. Run cost            | 2      | Broker plus controllers to tune, far beyond our volume | One container with concepts to learn                                 | One light container                                    |
-| 5. Access control      | 1      | Single shared credential                               | Coarse ACLs (key patterns)                                           | Per-user permissions per queue, topic or subject       |
+| 1. No lost work        |   3    | At-most-once: messages dropped when no consumer is up  | Durable only if persistence is tuned; a crash can lose the last jobs | Durable queues or log with acknowledgement             |
+| 2. Retries and DLQ     |   3    | None built in: we write retries and DLQ                | Retries built in, DLQ is a structure we declare                      | Backoff and a replayable failed set built in           |
+| 3. Command, event, RPC |   2    | Neither RPC nor fan-out                                | Commands plus one of RPC or events, or all three without persistence | Commands, events and RPC all supported with durability |
+| 4. Run cost            |   2    | Broker plus controllers to tune, far beyond our volume | One container with concepts to learn                                 | One light container                                    |
+| 5. Access control      |   1    | Single shared credential                               | Coarse ACLs (key patterns)                                           | Per-user permissions per queue, topic or subject       |
 
 | Criterion                   | Weight | **RabbitMQ** | Redis + BullMQ | NATS | Kafka |
 | :-------------------------- | :----: | :----------: | :------------: | :--: | :---: |
-| 1. No lost work             | 3      | **5**        | 3              | 1    | 5     |
-| 2. Retries and DLQ          | 3      | **4**        | 5              | 1    | 2     |
-| 3. Command, event, RPC      | 2      | **5**        | 2              | 3    | 3     |
-| 4. Run cost                 | 2      | **4**        | 5              | 5    | 1     |
-| 5. Access control           | 1      | **5**        | 3              | 5    | 5     |
-| **Weighted total** (max 55) |        | **50**       | 41             | 27   | 34    |
-| Equal weights (max 25)      |        | **23**       | 18             | 15   | 16    |
+| 1. No lost work             |   3    |    **5**     |       3        |  1   |   5   |
+| 2. Retries and DLQ          |   3    |    **4**     |       5        |  1   |   2   |
+| 3. Command, event, RPC      |   2    |    **5**     |       2        |  3   |   3   |
+| 4. Run cost                 |   2    |    **4**     |       5        |  5   |   1   |
+| 5. Access control           |   1    |    **5**     |       3        |  5   |   5   |
+| **Weighted total** (max 55) |        |    **50**    |       41       |  27  |  34   |
+| Equal weights (max 25)      |        |    **23**    |       18       |  15  |  16   |
 
 Score notes:
 
@@ -83,27 +83,27 @@ RabbitMQ, with the official RMQ transport of `@nestjs/microservices`. The transp
 
 ### Messaging rules
 
-| Topic       | Rule                                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------------ |
-| Durability  | Durable queues, persistent messages, `noAck: false`: a message is acked only after processing.         |
-| Capacity    | `prefetchCount` per consumer, set by config (ENG-ASYNC).                                               |
+| Topic       | Rule                                                                                                                                                                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Durability  | Durable queues, persistent messages, `noAck: false`: a message is acked only after processing.                                                                                                             |
+| Capacity    | `prefetchCount` per consumer, set by config (ENG-ASYNC).                                                                                                                                                   |
 | Retries     | Retry queues with a per-attempt TTL that dead-letter back to the work queue, 3 attempts max (policy in config). The engine decides to retry and publishes to these queues ([ADR-0024](0024-run-model.md)). |
-| Dead letter | After the last attempt, the message goes to a DLQ, inspectable and replayable (ENG-RETRY).            |
-| RPC         | Token requests use the transport's request/reply over direct reply-to: the reply is never persisted.   |
-| Payload     | A message carries the data its consumer needs (published keys, resolved parameters). **Access tokens never appear** in a persisted message, an outbox row or the DLQ. |
-| Health      | A RabbitMQ indicator in the health endpoint (SYS-HEALTH).                                              |
-| Code        | One shared package, `@area/messaging`, used by `core` and `connector-kit`.                             |
+| Dead letter | After the last attempt, the message goes to a DLQ, inspectable and replayable (ENG-RETRY).                                                                                                                 |
+| RPC         | Token requests use the transport's request/reply over direct reply-to: the reply is never persisted.                                                                                                       |
+| Payload     | A message carries the data its consumer needs (published keys, resolved parameters). **Access tokens never appear** in a persisted message, an outbox row or the DLQ.                                      |
+| Health      | A RabbitMQ indicator in the health endpoint (SYS-HEALTH).                                                                                                                                                  |
+| Code        | One shared package, `@area/messaging`, used by `core` and `connector-kit`.                                                                                                                                 |
 
 ### Topology
 
 One **work queue per consuming module**, so that extracting a module from `core` later ([ADR-0006](0006-mvp-service-split.md)) moves its queue and changes no connector:
 
-| Queue              | Consumer          | Receives                          |
-| ------------------ | ----------------- | --------------------------------- |
-| `core.catalog`     | `catalog`         | manifests                         |
-| `core.engine`      | `engine`          | detected events, job results      |
-| `core.credentials` | `credentials`     | token requests (RPC)              |
-| `connector.<name>` | one connector     | poll ticks, reaction jobs         |
+| Queue              | Consumer      | Receives                     |
+| ------------------ | ------------- | ---------------------------- |
+| `core.catalog`     | `catalog`     | manifests                    |
+| `core.engine`      | `engine`      | detected events, job results |
+| `core.credentials` | `credentials` | token requests (RPC)         |
+| `connector.<name>` | one connector | poll ticks, reaction jobs    |
 
 Every work queue `<q>` comes with:
 
@@ -126,16 +126,16 @@ The root stack provisions `core`. Each connector provisions its own user and que
 
 ### Envelope and versioning
 
-Every message body is an envelope `{ id, type, version, occurredAt, payload }`. The version is also part of the pattern (`reaction.job.v1`), so a `v2` can coexist with `v1` on the same queue during a migration. Each payload has a Zod schema in `contracts`. A message whose envelope or payload does not validate, or whose pattern is unknown, goes to the DLQ at once: retrying cannot fix it.
+Every message body is an envelope `{ id, type, version, occurredAt, payload }`. The version is also part of the pattern (`reaction.job.v1`), so a `v2` can coexist with `v1` on the same queue during a migration. A schema that nothing produces or consumes yet may change in place: `reaction.job.v1` and `job.result.v1` gained a required `attempt` and `try` that way ([ADR-0024](0024-run-model.md)). Each payload has a Zod schema in `contracts`. A message whose envelope or payload does not validate, or whose pattern is unknown, goes to the DLQ at once: retrying cannot fix it.
 
 ### Delivery guarantees
 
-| Flow                                   | Published                     |
-| -------------------------------------- | ----------------------------- |
+| Flow                                     | Published                                                                                                                                                                         |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Event detected, job result, reaction job | Through the **outbox**: written in the same transaction as the database change, published by a relay that reads it with `FOR UPDATE SKIP LOCKED` and waits for publisher confirms |
-| Manifest                               | Directly, at every startup (idempotent) |
-| Poll tick                              | Directly (a lost tick is replaced by the next one) |
-| Token request                          | Directly, RPC                 |
+| Manifest                                 | Directly, at every startup (idempotent)                                                                                                                                           |
+| Poll tick                                | Directly (a lost tick is replaced by the next one)                                                                                                                                |
+| Token request                            | Directly, RPC                                                                                                                                                                     |
 
 The outbox gives **at-least-once** delivery. Consumers get **exactly-once processing** from a generic **inbox**: the message `id` is inserted into a `processed_messages` table in the handler's transaction, and a duplicate is skipped. Business idempotency (`run_id + node_id` for reaction jobs) stays on top, for side effects outside the database.
 
@@ -147,24 +147,24 @@ The broker carries every job of the execution path. The main security questions 
 
 A DLQ is **data at rest** (failed messages stay there until someone acts) and **replay is a privileged action** (it re-runs a side effect in a user's third-party account). Both are treated as such.
 
-| Risk | Without care | Our rule |
-| ---- | ------------ | -------- |
-| **Sensitive data piling up** | Failed jobs keep their full payload (email bodies, tokens) indefinitely, outside the database and its retention job | Messages never carry **access tokens**: connectors ask `credentials` for one when they act, and only the RPC reply, which is never persisted, holds it. Payloads do carry user data (published keys, resolved parameters), so the DLQ is treated as execution records: bounded, retained and purged like them (last row) |
-| **Leaky error details** | The failure reason is copied into headers, including stack traces, URLs with query tokens or third-party error bodies | The worker writes a short error **code** and message to the headers. Full details go to the run record, through the logger's redaction list |
-| **Poison message loop** | A malformed message fails, is retried forever and blocks the queue (denial of service) | Max **3 attempts**, then DLQ. A message that fails **schema validation** goes to the DLQ at once with no retry: retrying cannot fix it |
-| **Unbounded growth** | A flood of failures (third-party outage, malicious input) fills the disk; RabbitMQ's disk alarm then **blocks every publisher** and stops the whole product | DLQ declared with a `x-max-length` and a message TTL set by config. Overflow and DLQ depth are exported as metrics and alerted on (SYS-OBS) |
-| **Unsafe replay** | Anyone with management access re-publishes a job: the action runs twice, or runs for a user who deleted their account or disabled the workflow | Replay goes through a **`core` admin endpoint**, not the management UI. It is restricted to the admin role and audited (who, when, which message). Before running, the worker checks that the user, workflow and subscription still exist and are enabled. The **idempotency key** (`run_id + node_id`) stops a replay from repeating an effect that already succeeded |
-| **Retention and deletion** | Deleting an account leaves its jobs in the DLQ | DLQ messages count as execution records: they follow the same retention, and account deletion purges messages for that `user_id` (SEC-GDPR) |
+| Risk                         | Without care                                                                                                                                                | Our rule                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sensitive data piling up** | Failed jobs keep their full payload (email bodies, tokens) indefinitely, outside the database and its retention job                                         | Messages never carry **access tokens**: connectors ask `credentials` for one when they act, and only the RPC reply, which is never persisted, holds it. Payloads do carry user data (published keys, resolved parameters), so the DLQ is treated as execution records: bounded, retained and purged like them (last row)                                               |
+| **Leaky error details**      | The failure reason is copied into headers, including stack traces, URLs with query tokens or third-party error bodies                                       | The worker writes a short error **code** and message to the headers. Full details go to the run record, through the logger's redaction list                                                                                                                                                                                                                            |
+| **Poison message loop**      | A malformed message fails, is retried forever and blocks the queue (denial of service)                                                                      | Max **3 attempts**, then DLQ. A message that fails **schema validation** goes to the DLQ at once with no retry: retrying cannot fix it                                                                                                                                                                                                                                 |
+| **Unbounded growth**         | A flood of failures (third-party outage, malicious input) fills the disk; RabbitMQ's disk alarm then **blocks every publisher** and stops the whole product | DLQ declared with a `x-max-length` and a message TTL set by config. Overflow and DLQ depth are exported as metrics and alerted on (SYS-OBS)                                                                                                                                                                                                                            |
+| **Unsafe replay**            | Anyone with management access re-publishes a job: the action runs twice, or runs for a user who deleted their account or disabled the workflow              | Replay goes through a **`core` admin endpoint**, not the management UI. It is restricted to the admin role and audited (who, when, which message). Before running, the worker checks that the user, workflow and subscription still exist and are enabled. The **idempotency key** (`run_id + node_id`) stops a replay from repeating an effect that already succeeded |
+| **Retention and deletion**   | Deleting an account leaves its jobs in the DLQ                                                                                                              | DLQ messages count as execution records: they follow the same retention, and account deletion purges messages for that `user_id` (SEC-GDPR)                                                                                                                                                                                                                            |
 
 ### Access and transport
 
-| Aspect          | Content |
-| --------------- | ------- |
-| Attack surface  | AMQP port (internal only), management UI (port 15672), message contents, the DLQ. |
-| What we get     | **Per-user permissions** on a dedicated vhost (`area`): each user gets regex-based configure / write / read rights per queue and exchange. Durable queues and acks (no silent loss). TLS support on AMQP. |
-| What we must do | **No `guest` user** (removed in our image). **One broker user per service**, created by `broker-bootstrap`, with rights limited to its own queues: a connector can consume its own jobs and publish results, but cannot read another connector's queue or the DLQ. Passwords come from secrets, never from the repository. **Management UI** is not exposed outside the cluster; it is reachable with `kubectl port-forward` only. **Consumers validate every message** against `contracts` and never trust a payload because it came through the broker. **TLS** on AMQP when the broker and services are on different hosts. |
-| Residual risks  | DLQ messages hold user data from payloads until they expire or are purged. On Compose, AMQP traffic is not encrypted. The RMQ transport of `@nestjs/microservices` connects with one URL per service, so per-service users must be set in configuration, not by the transport. Publishing goes through the default exchange, and RabbitMQ checks write rights on the exchange, not the queue: isolation covers **reading** only, and a service whose broker credentials leak can publish fake messages to any queue of the vhost. Consumers' validation and the checks before execution limit the impact; per-destination exchanges would close it if needed. |
-| Related features | ENG-RETRY (DLQ inspect/replay), ENG-ASYNC, SEC-GDPR, SYS-OBS, SYS-SECRETS. |
+| Aspect           | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Attack surface   | AMQP port (internal only), management UI (port 15672), message contents, the DLQ.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| What we get      | **Per-user permissions** on a dedicated vhost (`area`): each user gets regex-based configure / write / read rights per queue and exchange. Durable queues and acks (no silent loss). TLS support on AMQP.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| What we must do  | **No `guest` user** (removed in our image). **One broker user per service**, created by `broker-bootstrap`, with rights limited to its own queues: a connector can consume its own jobs and publish results, but cannot read another connector's queue or the DLQ. Passwords come from secrets, never from the repository. **Management UI** is not exposed outside the cluster; it is reachable with `kubectl port-forward` only. **Consumers validate every message** against `contracts` and never trust a payload because it came through the broker. **TLS** on AMQP when the broker and services are on different hosts.                                |
+| Residual risks   | DLQ messages hold user data from payloads until they expire or are purged. On Compose, AMQP traffic is not encrypted. The RMQ transport of `@nestjs/microservices` connects with one URL per service, so per-service users must be set in configuration, not by the transport. Publishing goes through the default exchange, and RabbitMQ checks write rights on the exchange, not the queue: isolation covers **reading** only, and a service whose broker credentials leak can publish fake messages to any queue of the vhost. Consumers' validation and the checks before execution limit the impact; per-destination exchanges would close it if needed. |
+| Related features | ENG-RETRY (DLQ inspect/replay), ENG-ASYNC, SEC-GDPR, SYS-OBS, SYS-SECRETS.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ## Consequences
 

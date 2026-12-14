@@ -113,6 +113,8 @@ async function startApp(): Promise<INestApplication> {
 const job = (): Message<'reaction.job.v1'> =>
   envelope('reaction.job', {
     runId: crypto.randomUUID(),
+    attempt: 1,
+    try: 1,
     nodeId: 'node_1',
     userId: crypto.randomUUID(),
     reaction: 'discord.send_message',

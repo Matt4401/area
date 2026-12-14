@@ -34,7 +34,7 @@ export class JobsConsumer {
    */
   @OnMessage(QUEUE, 'reaction.job.v1')
   async onReactionJob(@Payload() message: Message<'reaction.job.v1'>): Promise<void> {
-    const { runId, nodeId, reaction } = message.payload;
+    const { runId, attempt, try: tryNumber, nodeId, reaction } = message.payload;
     await this.database.transaction((tx) =>
       handleOnce(tx, message, (tx) =>
         enqueue(tx, CORE_QUEUES.engine, {
@@ -44,6 +44,8 @@ export class JobsConsumer {
           occurredAt: new Date().toISOString(),
           payload: {
             runId,
+            attempt,
+            try: tryNumber,
             nodeId,
             status: 'failed',
             error: {

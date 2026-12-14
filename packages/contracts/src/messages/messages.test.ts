@@ -52,6 +52,8 @@ const samples: Record<MessagePattern, unknown[]> = {
   'reaction.job.v1': [
     {
       runId: uuid(),
+      attempt: 1,
+      try: 1,
       nodeId: 'node_3',
       userId: uuid(),
       reaction: 'discord.send_message',
@@ -59,9 +61,18 @@ const samples: Record<MessagePattern, unknown[]> = {
     },
   ],
   'job.result.v1': [
-    { runId: uuid(), nodeId: 'node_3', status: 'succeeded', data: { messageId: '1' } },
     {
       runId: uuid(),
+      attempt: 1,
+      try: 1,
+      nodeId: 'node_3',
+      status: 'succeeded',
+      data: { messageId: '1' },
+    },
+    {
+      runId: uuid(),
+      attempt: 2,
+      try: 3,
       nodeId: 'node_3',
       status: 'failed',
       error: { code: 'rate_limited', message: 'Discord said 429', retryable: true },
@@ -124,9 +135,21 @@ test('a message of one flow does not pass as another', () => {
   expect(parseMessage('reaction.job.v1', tick).ok).toBe(false);
 });
 
+test('a job or result without `attempt` or `try` is rejected', () => {
+  for (const pattern of ['reaction.job.v1', 'job.result.v1'] as const) {
+    for (const field of ['attempt', 'try']) {
+      const payload = { ...(samples[pattern][0] as Record<string, unknown>) };
+      delete payload[field];
+      expect(parseMessage(pattern, wrap(pattern, payload)).ok).toBe(false);
+    }
+  }
+});
+
 test('a failed job carries no stack trace beyond a short message', () => {
   const failed = wrap('job.result.v1', {
     runId: uuid(),
+    attempt: 1,
+    try: 1,
     nodeId: 'node_1',
     status: 'failed',
     error: { code: 'boom', message: 'x'.repeat(501), retryable: false },
