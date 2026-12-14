@@ -1,4 +1,9 @@
-import type { WorkflowError, WorkflowGraph, WorkflowResponse } from '@area/contracts';
+import type {
+  WorkflowError,
+  WorkflowGraph,
+  WorkflowLayout,
+  WorkflowResponse,
+} from '@area/contracts';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { api, ApiError, unwrap } from '../api/client';
@@ -24,12 +29,20 @@ const fromApi = (response: unknown) => response as WorkflowResponse;
 // openapi-fetch turns the JSON params of a request body into an impossible type.
 const toApi = (graph: WorkflowGraph) => graph as never;
 
+/** What undo restores: the graph and where its steps are drawn (#252, #253). */
+interface Snapshot {
+  graph: WorkflowGraph;
+  layout: WorkflowLayout;
+}
+
 export type SaveState = 'saved' | 'pending' | 'saving' | 'conflict' | 'rejected' | 'failed';
 
 export const useBuilderStore = defineStore('builder', () => {
   const id = ref<string>();
   const name = ref('');
   const graph = ref<WorkflowGraph>(emptyGraph());
+  /** Where the user put each step on the canvas (#246); the others are placed by dagre. */
+  const layout = ref<WorkflowLayout>({});
   const version = ref(0);
   const enabled = ref(false);
   const valid = ref(false);
@@ -41,9 +54,9 @@ export const useBuilderStore = defineStore('builder', () => {
   const selected = ref<string>();
   /** The steps selected on the canvas (Shift adds), what Copy takes (#252). */
   const chosen = ref<string[]>([]);
-  /** Graphs before each edit, and after each undo (#252). */
-  const past = ref<WorkflowGraph[]>([]);
-  const future = ref<WorkflowGraph[]>([]);
+  /** Snapshots before each edit or move, and after each undo (#252). */
+  const past = ref<Snapshot[]>([]);
+  const future = ref<Snapshot[]>([]);
   /** Copied steps; kept when another workflow is opened, to paste them there. */
   const clip = ref<Clip>();
   let lastGroup: string | undefined;
@@ -60,6 +73,7 @@ export const useBuilderStore = defineStore('builder', () => {
     id.value = response.id;
     name.value = response.name;
     graph.value = response.graph;
+    layout.value = response.layout ?? {};
     version.value = response.version;
     enabled.value = response.enabled;
     valid.value = response.status === 'valid';
@@ -84,6 +98,7 @@ export const useBuilderStore = defineStore('builder', () => {
     id.value = undefined;
     name.value = defaultName;
     graph.value = emptyGraph();
+    layout.value = {};
     version.value = 0;
     enabled.value = false;
     valid.value = false;
@@ -108,6 +123,24 @@ export const useBuilderStore = defineStore('builder', () => {
     lastGroup = undefined;
   }
 
+  const snapshot = (): Snapshot => ({ graph: graph.value, layout: layout.value });
+  function restore(to: Snapshot) {
+    graph.value = to.graph;
+    layout.value = to.layout;
+  }
+
+  /** Keeps what is about to change for undo; changes of one `group` in a row are one step. */
+  function remember(group: string | undefined) {
+    const now = Date.now();
+    if (!group || group !== lastGroup || now - lastAt > 2000) {
+      past.value.push(snapshot());
+      if (past.value.length > 100) past.value.shift();
+    }
+    future.value = [];
+    lastGroup = group;
+    lastAt = now;
+  }
+
   /**
    * Applies an edit unless the guard refused it. Returns whether it was applied.
    * Edits of one `group` in a row (typing in one field) undo as one step.
@@ -119,24 +152,26 @@ export const useBuilderStore = defineStore('builder', () => {
       return false;
     }
     refusal.value = undefined;
-    const now = Date.now();
-    if (!group || group !== lastGroup || now - lastAt > 2000) {
-      past.value.push(graph.value);
-      if (past.value.length > 100) past.value.shift();
-    }
-    future.value = [];
-    lastGroup = group;
-    lastAt = now;
+    remember(group);
     graph.value = result.graph;
     schedule();
     return true;
   }
 
-  /** Moves one graph from one history to the other; each step saves like any edit. */
+  /** Sets where steps are drawn: a drag, a keyboard move or "Tidy up" (#253). Undoable. */
+  function move(next: WorkflowLayout, group?: string): boolean {
+    if (!editable.value) return false;
+    remember(group);
+    layout.value = next;
+    schedule();
+    return true;
+  }
+
+  /** Moves one snapshot from one history to the other; each step saves like any edit. */
   function travel(from: typeof past, to: typeof past): boolean {
     if (!editable.value || !from.value.length) return false;
-    to.value.push(graph.value);
-    graph.value = from.value.pop()!;
+    to.value.push(snapshot());
+    restore(from.value.pop()!);
     lastGroup = undefined;
     schedule();
     return true;
@@ -154,7 +189,7 @@ export const useBuilderStore = defineStore('builder', () => {
   async function save(): Promise<void> {
     if (inFlight) return inFlight;
     clearTimeout(timer);
-    const sent = { name: name.value, graph: graph.value };
+    const sent = { name: name.value, graph: graph.value, layout: layout.value };
     state.value = 'saving';
     const request = send(sent);
     inFlight = request.then(() => undefined);
@@ -165,9 +200,9 @@ export const useBuilderStore = defineStore('builder', () => {
   }
 
   /** Sends one save; resolves to whether the user edited while it was in flight. */
-  async function send(sent: { name: string; graph: WorkflowGraph }): Promise<boolean> {
+  async function send(sent: { name: string } & Snapshot): Promise<boolean> {
     try {
-      const body = { name: sent.name, graph: toApi(sent.graph) };
+      const body = { name: sent.name, graph: toApi(sent.graph), layout: sent.layout };
       const response = fromApi(
         id.value
           ? await unwrap(
@@ -178,7 +213,8 @@ export const useBuilderStore = defineStore('builder', () => {
             )
           : await unwrap(api.POST('/api/workflows', { body })),
       );
-      const editedMeanwhile = graph.value !== sent.graph || name.value !== sent.name;
+      const editedMeanwhile =
+        graph.value !== sent.graph || layout.value !== sent.layout || name.value !== sent.name;
       if (!editedMeanwhile) apply(response);
       else {
         // Keep what the user typed meanwhile; take the rest from the reply.
@@ -240,6 +276,7 @@ export const useBuilderStore = defineStore('builder', () => {
     id,
     name,
     graph,
+    layout,
     version,
     enabled,
     valid,
@@ -255,6 +292,7 @@ export const useBuilderStore = defineStore('builder', () => {
     editable,
     open,
     edit,
+    move,
     select,
     undo,
     redo,

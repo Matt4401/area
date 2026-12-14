@@ -22,7 +22,7 @@ import {
   toLocalInput,
   toNumber,
 } from '../builder/params';
-import { toFlow } from '../builder/flow';
+import { placesOf, tidyLayout, toFlow } from '../builder/flow';
 
 const graphOf = (result: EditResult): WorkflowGraph => {
   if ('refused' in result) throw new Error(`refused: ${result.refused}`);
@@ -378,5 +378,75 @@ describe('copy and paste (#252)', () => {
       kind: 'condition',
       params: { rules: [{ key: 'node_3.url', operator: 'exists' }] },
     });
+  });
+});
+
+describe('builder layout (#253)', () => {
+  /** trigger → node_1 → condition node_3 (then node_4, else node_5), node_2 unlinked. */
+  const branched = (): WorkflowGraph => ({
+    nodes: {
+      trigger: { kind: 'trigger', ref: 'a.b', params: {}, next: 'node_1' },
+      node_1: { kind: 'reaction', ref: 'a.c', params: {}, next: 'node_3' },
+      node_2: { kind: 'reaction', ref: 'a.c', params: {}, next: null },
+      node_3: {
+        kind: 'condition',
+        ref: null,
+        params: { join: 'AND', rules: [] },
+        then: 'node_4',
+        else: 'node_5',
+      },
+      node_4: { kind: 'reaction', ref: 'a.c', params: {}, next: null },
+      node_5: { kind: 'reaction', ref: 'a.c', params: {}, next: null },
+    },
+    nextNodeId: 6,
+  });
+  const box = (id: string, place: { x: number; y: number }) =>
+    id.startsWith('add:') ? { ...place, w: 32, h: 32 } : { ...place, w: 224, h: 108 };
+
+  it('lays out a workflow without positions with no overlap, then above else, loose steps below', () => {
+    const places = placesOf(branched());
+    const boxes = [...places].map(([id, place]) => box(id, place));
+    for (const [i, a] of boxes.entries())
+      for (const b of boxes.slice(i + 1))
+        expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).toBe(
+          false,
+        );
+    const at = (id: string) => places.get(id)!;
+    expect(at('node_1').x).toBeGreaterThan(at('trigger').x);
+    expect(at('node_4').y).toBeLessThan(at('node_5').y);
+    const main = ['trigger', 'node_1', 'node_3', 'node_4', 'node_5'];
+    expect(at('node_2').y).toBeGreaterThan(Math.max(...main.map((id) => at(id).y)));
+  });
+
+  it('draws saved places, and places a step without one next to its moved parent', () => {
+    const graph = branched();
+    const tidy = placesOf(graph);
+    const layout = { trigger: { x: 0, y: 0 }, node_1: { x: 900, y: 600 }, node_9: { x: 1, y: 1 } };
+    const places = placesOf(graph, layout);
+    expect(places.get('node_1')).toEqual({ x: 900, y: 600 });
+    // node_3 has no saved place: it keeps its tidy offset from node_1.
+    const offset = (map: Map<string, { x: number; y: number }>, id: string, from: string) => ({
+      x: map.get(id)!.x - map.get(from)!.x,
+      y: map.get(id)!.y - map.get(from)!.y,
+    });
+    expect(offset(places, 'node_3', 'node_1')).toEqual(offset(tidy, 'node_3', 'node_1'));
+    expect(offset(places, 'add:node_4:next', 'node_4')).toEqual(
+      offset(tidy, 'add:node_4:next', 'node_4'),
+    );
+    expect(places.has('node_9')).toBe(false);
+    expect(toFlow(graph, layout).nodes.find((n) => n.id === 'node_1')!.position).toEqual({
+      x: 900,
+      y: 600,
+    });
+  });
+
+  it('tidies up to a whole number place for every step and none for add buttons', () => {
+    const layout = tidyLayout(branched());
+    expect(Object.keys(layout).sort()).toEqual(Object.keys(branched().nodes).sort());
+    for (const { x, y } of Object.values(layout)) {
+      expect(Number.isInteger(x)).toBe(true);
+      expect(Number.isInteger(y)).toBe(true);
+    }
+    expect(placesOf(branched(), layout).get('node_5')).toEqual(layout.node_5);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The canvas shortcuts (#251, #252): one table for what the keys do (BuilderPage)
+ * The canvas shortcuts (#251, #252, #253): one table for what the keys do (BuilderPage)
  * and what the help lists (ShortcutsDialog), so the two cannot drift apart.
  * Each action's help text is `builder.keys.<action>`.
  */
@@ -13,6 +13,7 @@ export type ShortcutAction =
   | 'delete'
   | 'escape'
   | 'select'
+  | 'move'
   | 'undo'
   | 'redo'
   | 'copy'
@@ -34,7 +35,7 @@ export interface Shortcut {
   action: ShortcutAction;
   /** The keys as the help shows them. */
   keys: string;
-  /** The presses the canvas handles; none when xyflow or the browser does (Tab, Enter, Escape, Shift + Enter). */
+  /** The presses the canvas handles; none when xyflow or the browser does (Tab, Enter, Escape, Shift + Enter, Alt + arrows). */
   combos: Combo[];
   /** Acts on the focused step, so only fires when a step has focus. */
   onStep?: boolean;
@@ -56,6 +57,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: 'delete', keys: 'Delete', combos: press('Delete', 'Backspace'), onStep: true },
   { action: 'escape', keys: 'Escape', combos: [] },
   { action: 'select', keys: 'Shift + Enter', combos: [] },
+  { action: 'move', keys: 'Alt + ← ↑ → ↓', combos: [] },
   { action: 'undo', keys: 'Ctrl + Z', combos: [{ key: 'z', mod: true, shift: false }] },
   {
     action: 'redo',

@@ -757,6 +757,51 @@ describe('builder page', () => {
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
   });
 
+  it('draws saved places, moves a step with Alt + arrows, tidies up and undoes (#253)', async () => {
+    const user = userEvent.setup();
+    const { fetch } = await openBuilder({
+      [`GET /api/workflows/${ID}`]: () =>
+        json(200, workflow({ layout: { trigger: { x: 0, y: 0 }, node_1: { x: 640, y: 320 } } })),
+    });
+    const lastLayout = async () =>
+      (await bodies(fetch, 'PUT')).at(-1)!.layout as Record<string, { x: number; y: number }>;
+    const transform = (id: string) =>
+      document.querySelector<HTMLElement>(`.vue-flow__node[data-id="${id}"]`)!.style.transform;
+    await focusStep('node_1');
+    expect(transform('node_1')).toMatch(/translate\(640px,\s*320px\)/);
+
+    // Plain arrows still follow the wires; Alt + arrows moves the selected step.
+    await user.keyboard('{Enter}');
+    await screen.findByRole('complementary');
+    await focusStep('node_1');
+    await user.keyboard('{Alt>}{ArrowRight}{ArrowDown}{/Alt}');
+    await waitFor(async () => {
+      const layout = await lastLayout();
+      expect(layout.node_1!.x).toBeGreaterThan(640);
+      expect(layout.node_1!.y).toBeGreaterThan(320);
+      expect(layout.trigger).toEqual({ x: 0, y: 0 });
+    });
+    expect(document.activeElement).toHaveAttribute('data-id', 'node_1');
+    const moved = await lastLayout();
+    await user.keyboard('{ArrowLeft}');
+    expect(document.activeElement).toHaveAttribute('data-id', 'trigger');
+    // The plain arrow did not move the selected step.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await lastLayout()).toEqual(moved);
+
+    await user.click(screen.getByRole('button', { name: 'Tidy up the steps' }));
+    expect(await screen.findByText('Steps tidied up')).toBeInTheDocument();
+    await waitFor(async () => {
+      const layout = await lastLayout();
+      expect(layout.node_1!.x).toBeLessThan(640);
+      expect(layout.node_1!.x).toBeGreaterThan(layout.trigger!.x);
+    });
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect((await lastLayout()).node_1!.x).toBeGreaterThan(640));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect((await lastLayout()).node_1).toEqual({ x: 640, y: 320 }));
+  });
+
   it('shows a saved error under its field, then changes and removes the step', async () => {
     const user = userEvent.setup();
     const { fetch } = await openBuilder({

@@ -15,7 +15,7 @@ import ShortcutsDialog from '../builder/ShortcutsDialog.vue';
 import { useCatalogue, type CatalogueNode } from '../builder/catalogue';
 import { copy, paste } from '../builder/clipboard';
 import { BUILDER } from '../builder/context';
-import { toFlow, type Wire } from '../builder/flow';
+import { placesOf, tidyLayout, toFlow, type Position, type Wire } from '../builder/flow';
 import {
   changeRef,
   connect,
@@ -65,14 +65,21 @@ watch(
   },
 );
 
+/** Where steps are while the mouse drags them; saved in the layout when it lets go (#253). */
+const dragged = ref(new Map<string, Position>());
 const flow = computed(() => {
-  const { nodes, edges } = toFlow(store.graph);
+  const { nodes, edges } = toFlow(store.graph, store.layout);
   // The selection lives in the store: the panel and the canvas show the same node.
   // Steps and wires are named for screen readers, not by their ids.
   return {
     nodes: nodes.map((node) =>
       node.type === 'step'
-        ? { ...node, selected: store.chosen.includes(node.id), ariaLabel: nameOf(node.id) }
+        ? {
+            ...node,
+            position: dragged.value.get(node.id) ?? node.position,
+            selected: store.chosen.includes(node.id),
+            ariaLabel: nameOf(node.id),
+          }
         : node,
     ),
     edges: edges.map((edge) => ({
@@ -103,7 +110,9 @@ const panelIsCondition = computed(
  * what Copy takes (#252).
  */
 function onNodesChange(changes: NodeChangeset) {
-  const selects = changes.toArray().filter((change) => change.type === 'select');
+  const all = changes.toArray();
+  onMoved(all);
+  const selects = all.filter((change) => change.type === 'select');
   if (!selects.length) return;
   const chosen = new Set(store.chosen);
   for (const change of selects)
@@ -111,6 +120,33 @@ function onNodesChange(changes: NodeChangeset) {
     else chosen.delete(change.id);
   store.chosen = [...chosen];
   store.selected = store.chosen.length === 1 ? store.chosen[0] : undefined;
+}
+/**
+ * A drag (or Alt + arrows) moves steps: follow it, then save every step's place
+ * when it ends, so the layout reloads as seen. One drag undoes in one step.
+ */
+function onMoved(changes: ReturnType<NodeChangeset['toArray']>) {
+  let ended = false;
+  for (const change of changes) {
+    if (change.type !== 'position' || !store.graph.nodes[change.id]) continue;
+    if (change.position) dragged.value.set(change.id, { ...change.position });
+    if (!change.dragging) ended = true;
+  }
+  if (!ended || !dragged.value.size) return;
+  const places = placesOf(store.graph, store.layout);
+  const layout = Object.fromEntries(
+    Object.keys(store.graph.nodes).flatMap((id) => {
+      const place = dragged.value.get(id) ?? places.get(id);
+      return place ? [[id, { x: Math.round(place.x), y: Math.round(place.y) }]] : [];
+    }),
+  );
+  const moved = [...dragged.value.keys()].sort().join(',');
+  dragged.value = new Map();
+  store.move(layout, `move:${moved}`);
+}
+/** "Tidy up": every step back to its dagre place, undoable like any move. */
+function tidy() {
+  if (store.move(tidyLayout(store.graph))) announce(t('builder.announce.tidied'));
 }
 // xyflow puts aria-label="Handle" on role-less divs (an axe error). Handles are a
 // mouse shortcut for wires; the keyboard has the L shortcut (#251).
@@ -239,8 +275,12 @@ function pasteSteps(focused: string | undefined) {
  */
 function onCanvasKey(event: KeyboardEvent) {
   const element = event.target as HTMLElement;
+  const onStep = !!element.classList?.contains('vue-flow__node-step');
+  // Arrows follow the wires; xyflow would move a selected step: keep the key from it.
+  // Alt + arrows is left to xyflow, which moves the selected steps (#253).
+  if (onStep && event.key.startsWith('Arrow') && !event.altKey) event.stopPropagation();
   if (element.closest?.('input, textarea, select, [contenteditable]')) return;
-  const id = element.classList?.contains('vue-flow__node-step') ? element.dataset.id : undefined;
+  const id = onStep ? element.dataset.id : undefined;
   const node = id ? store.graph.nodes[id] : undefined;
   const action = shortcutFor(event, !!node);
   if (!action) return;
@@ -370,6 +410,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
         :disabled="!store.editable || !store.future.length"
         @click="redo"
       />
+      <AreaIconButton
+        icon="accountTree"
+        :label="t('builder.tidy')"
+        :disabled="!store.editable || !store.graph.nodes.trigger"
+        @click="tidy"
+      />
       <AreaIconButton icon="keyboard" :label="t('builder.keys.title')" @click="helpOpen = true" />
       <span
         class="hidden rounded-small border border-outline-variant px-2.5 py-1 text-label-medium text-on-surface-variant min-[600px]:inline"
@@ -386,7 +432,12 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
 
     <div class="relative flex min-h-0 flex-1">
       <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- shortcuts of the focused step, see onCanvasKey -->
-      <main id="main" tabindex="-1" class="relative flex-1 outline-none" @keydown="onCanvasKey">
+      <main
+        id="main"
+        tabindex="-1"
+        class="relative flex-1 outline-none"
+        @keydown.capture="onCanvasKey"
+      >
         <div
           v-if="loadError"
           role="alert"
@@ -400,7 +451,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
           class="builder-canvas"
           :nodes="flow.nodes"
           :edges="flow.edges"
-          :nodes-draggable="false"
+          :nodes-draggable="store.editable"
+          :node-drag-threshold="4"
           :nodes-connectable="store.editable"
           :delete-key-code="null"
           multi-selection-key-code="Shift"
