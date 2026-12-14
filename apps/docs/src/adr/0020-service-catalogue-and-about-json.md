@@ -74,7 +74,7 @@ A connector publishes `manifest.v1` to `core.catalog` at every startup. It repla
 - **Service**: `name` (id, kebab-case), `version` (semver of the connector), `displayName`, `description`, `color`, optional `icon` (SVG, 16 KB at most) and `auth` (`none`, or `oauth2` with its scopes).
 - **Nodes**: `actions` and `reactions`, each node with an `id` of the form `<service>.<name>`, `label`, `description`, optional `deprecated`, `params` and `outputs`.
 - **Parameters**: a list of descriptors, each with a `key`, `label`, optional `description`, `required` and one `type`: `string`, `text`, `number`, `boolean`, `select`, `datetime` or `duration`. A `select` has either fixed `options` or `source: 'dynamic'` with an optional `dependsOn` list of other parameter keys; its options are read from the user's account when the form opens (issue #170).
-- **Outputs**: every node declares the keys it may publish, each with a `key`, a `type` (`string`, `number`, `boolean`, `datetime`) and a `label`. A node that publishes nothing declares an empty list.
+- **Outputs**: every node declares the keys it may publish, each with a `key`, a `type` (`string`, `number`, `boolean`, `datetime`) and a `label`. A key may be marked `sensitive`: the engine redacts it before storing a run ([ADR-0024](0024-run-model.md)). A node that publishes nothing declares an empty list.
 - **Texts**: every user-facing text is `{ en, fr? }`; clients fall back to `en`.
 
 ### Storage and availability

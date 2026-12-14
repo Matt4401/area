@@ -87,7 +87,7 @@ RabbitMQ, with the official RMQ transport of `@nestjs/microservices`. The transp
 | ----------- | ------------------------------------------------------------------------------------------------------ |
 | Durability  | Durable queues, persistent messages, `noAck: false`: a message is acked only after processing.         |
 | Capacity    | `prefetchCount` per consumer, set by config (ENG-ASYNC).                                               |
-| Retries     | Retry queues with a per-attempt TTL that dead-letter back to the work queue, 3 attempts max (policy in config). |
+| Retries     | Retry queues with a per-attempt TTL that dead-letter back to the work queue, 3 attempts max (policy in config). The engine decides to retry and publishes to these queues ([ADR-0024](0024-run-model.md)). |
 | Dead letter | After the last attempt, the message goes to a DLQ, inspectable and replayable (ENG-RETRY).            |
 | RPC         | Token requests use the transport's request/reply over direct reply-to: the reply is never persisted.   |
 | Payload     | A message carries the data its consumer needs (published keys, resolved parameters). **Access tokens never appear** in a persisted message, an outbox row or the DLQ. |
