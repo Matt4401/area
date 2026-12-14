@@ -101,7 +101,7 @@ Score notes:
 - One `connection` row per user and service: encrypted access and refresh tokens, their expiries, granted scopes, status (`connected`, `revoked`) and the key version.
 - **AES-256-GCM**, a random 12-byte nonce per encryption, stored as `nonce ‖ ciphertext ‖ tag`. The associated data is `<user id>:<service>:<access|refresh>`, so a ciphertext copied to another row or field fails to decrypt.
 - Keys come from `CREDENTIALS_ENCRYPTION_KEYS` only, as `<version>:<base64 of 32 bytes>` entries separated by commas; the highest version encrypts. `core` refuses to start without a valid key. Keys are never in the repository or PostgreSQL.
-- **Rotation**: add a new version and restart. Rows are re-encrypted at their next write (every 8 hours for GitHub, at refresh), and a one-shot command re-encrypts the rest. The old version is removed once no row uses it.
+- **Rotation**: add a new version and restart. At startup, `core` re-encrypts every row still on an older key, in batches with `SKIP LOCKED` so several instances share the work, and logs how many rows are left; every write also uses the current key. The old version is removed once no row uses it.
 - Only the repository decrypts. No token is logged; the tests capture the logs and look for them.
 
 ### Token request and refresh

@@ -16,6 +16,7 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import type { CatalogReader } from '#modules/catalog/catalog.reader.ts';
 import { ConnectionsRepository, type Tokens } from './connections.repository.ts';
 import { CredentialsConsumer } from './credentials.consumer.ts';
+import { KeyRotation } from './key-rotation.ts';
 import { OAuthProviders } from './oauth-providers.ts';
 import { type Keyring, TokenCipher } from './token-cipher.ts';
 import { TokenIssuer } from './token-issuer.ts';
@@ -23,6 +24,7 @@ import { TokenIssuer } from './token-issuer.ts';
 const IMAGE = 'postgres:18.7-alpine3.24'; // same tag as compose.yaml
 const CLIENT = { id: 'test-client-id', secret: 'test-only-client-secret' };
 const KEY_1 = randomBytes(32);
+const KEY_2 = randomBytes(32);
 const V1: Keyring = { current: 1, keys: new Map([[1, KEY_1]]) };
 
 let pg: StartedPostgreSqlContainer;
@@ -250,6 +252,33 @@ test('no connection, and requests from another broker user, get not_connected', 
     });
   }
   expect(refreshCalls).toBe(0);
+});
+
+test('a key rotation moves every row to the new key, so the old one can go', async () => {
+  await connect(3600_000);
+  const rotated = new ConnectionsRepository(
+    db,
+    new TokenCipher({
+      current: 2,
+      keys: new Map([
+        [1, KEY_1],
+        [2, KEY_2],
+      ]),
+    }),
+  );
+  expect(await rotated.countStale()).toBeGreaterThan(0);
+  const moved = await new KeyRotation(rotated).run();
+  expect(moved).toBeGreaterThan(0);
+  expect(await rotated.countStale()).toBe(0);
+
+  const v2Only = new ConnectionsRepository(
+    db,
+    new TokenCipher({ current: 2, keys: new Map([[2, KEY_2]]) }),
+  );
+  const rows = await db.execute<{ user_id: string }>(sql`select user_id from connections`);
+  for (const { user_id } of rows.rows) {
+    expect(await v2Only.find(user_id, 'demo')).toBeDefined();
+  }
 });
 
 test('no token handed out by the provider ever reached the logs', () => {

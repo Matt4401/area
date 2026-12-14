@@ -6,6 +6,7 @@ import { ConnectionsController } from './connections.controller.ts';
 import { ConnectionsRepository } from './connections.repository.ts';
 import { Connections } from './connections.service.ts';
 import { CredentialsConsumer } from './credentials.consumer.ts';
+import { KeyRotation } from './key-rotation.ts';
 import {
   clientFromEnv,
   OAUTH_SETTINGS,
@@ -39,6 +40,7 @@ import { TokenIssuer } from './token-issuer.ts';
     OAuthProviders,
     Connections,
     TokenIssuer,
+    KeyRotation,
   ],
 })
 export class CredentialsModule {}
