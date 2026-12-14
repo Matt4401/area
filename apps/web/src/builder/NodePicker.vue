@@ -167,14 +167,14 @@ async function first() {
               type="button"
               data-choice
               class="state-layer flex w-full flex-col items-start rounded-medium px-3 py-2.5 text-left focus-visible:bg-secondary-container"
-              :aria-labelledby="`${uid}-${node.id}`"
-              :aria-describedby="`${uid}-${node.id}-desc`"
               @click="pick(node)"
             >
-              <span :id="`${uid}-${node.id}`" class="text-body-large text-on-surface">
+              <!-- Named by all its text, label then description (WCAG 2.5.3, Label in Name). -->
+              <span class="text-body-large text-on-surface">
                 {{ node.label }}
               </span>
-              <span :id="`${uid}-${node.id}-desc`" class="text-body-medium">
+              {{ ' ' }}
+              <span class="text-body-medium">
                 {{ node.description }}
               </span>
             </button>
@@ -190,14 +190,13 @@ async function first() {
           type="button"
           data-choice
           class="state-layer flex w-full flex-col items-start rounded-medium px-3 py-2.5 text-left focus-visible:bg-secondary-container"
-          :aria-labelledby="`${uid}-condition`"
-          :aria-describedby="`${uid}-condition-desc`"
           @click="condition"
         >
-          <span :id="`${uid}-condition`" class="text-body-large text-on-surface">
+          <span class="text-body-large text-on-surface">
             {{ t('builder.picker.condition') }}
           </span>
-          <span :id="`${uid}-condition-desc`" class="text-body-medium">
+          {{ ' ' }}
+          <span class="text-body-medium">
             {{ t('builder.picker.conditionHint') }}
           </span>
         </button>

@@ -175,7 +175,7 @@ describe('builder page', () => {
       await screen.findByRole('button', { name: 'Add a step after Add a label (GitHub)' }),
     );
     const dialog = await screen.findByRole('dialog', { name: 'Add a step' });
-    await user.click(within(dialog).getByRole('button', { name: 'Add a condition' }));
+    await user.click(within(dialog).getByRole('button', { name: /^Add a condition/ }));
 
     await waitFor(async () => expect(await bodies(fetch, 'PUT')).toHaveLength(1));
     const [put] = await bodies(fetch, 'PUT');
@@ -208,7 +208,7 @@ describe('builder page', () => {
     );
     const dialog = await screen.findByRole('dialog', { name: 'Add a step' });
     // The chooser does not even offer it.
-    expect(within(dialog).queryByRole('button', { name: 'Add a condition' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^Add a condition/ })).toBeNull();
   });
 
   it('shows a server error count on its node', async () => {
@@ -249,9 +249,11 @@ describe('builder page', () => {
       '/services',
     );
     await user.keyboard('{ArrowDown}');
-    const choice = within(dialog).getByRole('button', { name: 'Send a message' });
+    // Named by all its text (WCAG 2.5.3): the label, then the description.
+    const choice = within(dialog).getByRole('button', {
+      name: 'Send a message Send a message, described.',
+    });
     expect(choice).toHaveFocus();
-    expect(choice).toHaveAccessibleDescription('Send a message, described.');
     await user.keyboard('{Enter}');
 
     const panel = await screen.findByRole('complementary', { name: 'Send a message' });
@@ -830,7 +832,7 @@ describe('builder page', () => {
 
     await user.click(within(panel).getByRole('button', { name: 'Change REAction' }));
     const dialog = await screen.findByRole('dialog', { name: 'Change the REAction' });
-    await user.click(within(dialog).getByRole('button', { name: 'Send a message' }));
+    await user.click(within(dialog).getByRole('button', { name: /^Send a message/ }));
     await screen.findByRole('complementary', { name: 'Send a message' });
     await waitFor(async () =>
       expect((await lastGraph(fetch)).nodes.node_1).toMatchObject({
