@@ -108,10 +108,11 @@ Score notes:
 | Language       | TypeScript (`strict`)                       | Imports `contracts` from the monorepo                     |
 | Build          | Vite                                        | Native Vue tooling, fast dev server, static output        |
 | Routing        | Vue Router                                  | Official                                                  |
-| State          | Pinia                                       | Official, typed                                           |
+| Server state   | TanStack Vue Query                          | Cache, invalidation and polling for API data (see [Web data layer](#web-data-layer)) |
+| Local state    | Pinia                                       | Official, typed; client-only state (session, Builder draft) |
 | Builder        | `@xyflow/vue` (MIT, free tier) + `@dagrejs/dagre` (MIT) | Node-graph canvas; extra features built in-house (see below) |
 | i18n           | `vue-i18n`                                  | Two languages on the whole main flow                      |
-| API client     | Generated from the OpenAPI description      | No hand-written request types, drift caught at build      |
+| API client     | `openapi-typescript` types + `openapi-fetch` | Generated from the OpenAPI description: no hand-written request types, drift caught at build |
 | Delivery       | Static files served by a web server container | No server-side code in the client                       |
 
 ### Rules
@@ -123,6 +124,23 @@ Score notes:
 | Text           | Every user-visible string goes through `vue-i18n`. A lint rule rejects raw strings in templates.                     |
 | Accessibility  | Automated a11y checks (e.g. axe) run in CI on the main flow pages. Manual keyboard and screen-reader checks for the Builder. |
 | SSR            | No Nuxt / SSR. The client is a pure SPA.                                                                              |
+
+### Web data layer
+
+Three concerns, three tools, each kept to its own job.
+
+| Concern | Choice | Rule |
+| ------- | ------ | ---- |
+| Calling the API | **`openapi-typescript`** generates types from `core`'s `/api/openapi.json` ([ADR-0017](0017-openapi-generation-from-zod-contracts.md)); **`openapi-fetch`** (~6 kB) calls it with those types | One script regenerates the types; CI fails when they are stale. Errors are turned into the common error schema as a typed error. Cookies are sent on the same origin ([ADR-0021](0021-authentication-with-better-auth.md)). |
+| Server state | **TanStack Vue Query** | Every read of API data goes through a query: catalogue, workflows, runs (polled). Mutations invalidate the queries they change. No API data copied into Pinia. |
+| Local state | **Pinia** | Only state the server does not own: the session (fed by `GET /api/auth/me`), the Builder draft and its undo history. |
+
+| Alternative | Why not |
+| ----------- | ------- |
+| Hey API / Orval (generated SDK and query hooks) | More convenient, but a large generated runtime to review and version. `openapi-fetch` keeps the generated part to types only. |
+| Hand-written `fetch` with `@area/contracts` types | No codegen, but routes and payloads can drift from what `core` actually serves. |
+| Pinia only (no Vue Query) | One tool fewer, but caching, deduplication, invalidation, loading and error states and run polling written by hand on every screen. |
+| Composables only | Enough for a few screens; the same hand-written cache problem appears with the Builder and run history. |
 
 ### Builder
 
@@ -205,6 +223,10 @@ The decision holds only if all of these pass in a PoC. Otherwise, revisit (React
 - [ ] **`v-html` ban**: a component using `v-html` makes CI fail.
 - [ ] **URL scheme**: a run output containing `javascript:alert(1)` as a link is not rendered as a clickable link.
 - [ ] **CSP**: an inline `<script>` injected through the dev tools is blocked and reported in the console.
+
+## Changelog
+
+- **2026-12-14**: the Stack table splits state into server state (TanStack Vue Query) and local state (Pinia), and names the API client (`openapi-typescript` + `openapi-fetch`). New section [Web data layer](#web-data-layer). Issue #208.
 
 ## Related
 
