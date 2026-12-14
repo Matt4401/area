@@ -41,6 +41,13 @@ export class MessagingClient implements OnModuleDestroy {
       json: false,
       publishTimeout: options.publishTimeoutMs,
     });
+    // The wrapper emits "error" when it cannot reopen the channel after a
+    // reconnect (e.g. the broker closes the connection meanwhile) and tries
+    // again on the next one. Unlistened, that emit throws and its rejection
+    // goes unhandled, which stops the process.
+    this.channel.on('error', (err) =>
+      this.logger.warn(`broker channel: ${err instanceof Error ? err.message : String(err)}`),
+    );
   }
 
   /**

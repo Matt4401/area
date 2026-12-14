@@ -316,6 +316,14 @@ describe('client', () => {
     );
   });
 
+  test('a channel that fails to reopen after a reconnect is logged, never thrown', async () => {
+    const client = (await startApp()).get(MessagingClient);
+    // What amqp-connection-manager emits when the broker closes the connection
+    // while the channel reopens (#182).
+    const channel = (client as unknown as { channel: NodeJS.EventEmitter }).channel;
+    expect(() => channel.emit('error', new Error('Channel ended'))).not.toThrow();
+  });
+
   test('the health indicator follows the broker going down and coming back', async () => {
     const client = (await startApp()).get(MessagingClient);
     await until(() => client.isConnected());
