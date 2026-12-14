@@ -18,6 +18,8 @@ export const coreEnv = z
     ...brokerEnv('CORE'),
     /** A connector not heard from this long is unavailable: three heartbeat intervals (ADR-0020). */
     CATALOG_UNAVAILABLE_AFTER_MS: z.coerce.number().int().min(1_000).default(UNAVAILABLE_AFTER_MS),
+    /** A stored run value above this many bytes of JSON is kept as its size only (ADR-0024). */
+    RUN_VALUE_MAX_BYTES: z.coerce.number().int().min(1_024).default(65_536),
     ...identityEnv,
     ...credentialsEnv,
   })

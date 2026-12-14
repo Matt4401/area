@@ -10,7 +10,7 @@
 | `lint` | ESLint in every workspace package | `pnpm -r --no-bail lint` |
 | `typecheck` | `tsc` / `vue-tsc` in every package, after building `packages/*` | `pnpm --filter "./packages/**" build && pnpm -r --no-bail typecheck` |
 | `test` | Vitest in every package, after building `packages/*`. No Docker: `*.db.test.ts` files are excluded | `pnpm --filter "./packages/**" build && pnpm -r --no-bail test` |
-| `migrations` | `drizzle-kit check` and `generate` for every folder holding a `drizzle.config.ts`; fails, naming the owner, when a schema changed without its committed migration. No database | `pnpm db:check` |
+| `migrations` | `drizzle-kit check` and `generate` for every folder holding a `drizzle.config.ts`, after building `packages/*`; fails, naming the owner, when a schema changed without its committed migration. No database | `pnpm --filter "./packages/**" build && pnpm db:check` |
 | `test-db` | `*.db.test.ts` in every package with a `test:db` script: real PostgreSQL (Testcontainers, Docker), committed migrations applied, after building `packages/*` | `pnpm --filter "./packages/**" build && pnpm -r --no-bail --if-present test:db` |
 | `build` | Build of every package and app, docs included (dead links fail it) | `pnpm build` |
 | `smoke` | Builds and starts the Docker Compose stack from `.env.example`, then checks routing, headers, isolation and `GET /api/ping` through Traefik. On failure, prints `docker compose ps` and the logs | `cp .env.example .env && pnpm compose:smoke` |

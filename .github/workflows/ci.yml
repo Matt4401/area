@@ -65,6 +65,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: $/.github/actions/setup
+      # The schemas import workspace packages through dist/ (e.g. @area/contracts).
+      - name: Build workspace packages
+        run: pnpm --filter "./packages/**" build
       - run: pnpm db:check
 
   # *.db.test.ts in every package with a `test:db` script: real PostgreSQL through
