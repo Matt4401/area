@@ -1,0 +1,95 @@
+import { Injectable } from '@nestjs/common';
+import { workflowGraph } from '@area/contracts';
+import { type Db, InjectDb } from '@area/db';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { workflows } from './workflow.schema.ts';
+
+type Row = typeof workflows.$inferSelect;
+export type Workflow = Row;
+/** What a list shows: no graph. */
+export type WorkflowSummary = Omit<Row, 'graph' | 'userId' | 'createdAt' | 'deletedAt'>;
+export type WorkflowDraft = Pick<Row, 'name' | 'status' | 'graph'>;
+export type ReplaceResult =
+  { ok: true; workflow: Workflow } | { ok: false; reason: 'not_found' | 'stale' };
+
+const summary = {
+  id: workflows.id,
+  name: workflows.name,
+  status: workflows.status,
+  enabled: workflows.enabled,
+  version: workflows.version,
+  updatedAt: workflows.updatedAt,
+};
+
+/** Every read and write is scoped to one user and hides soft-deleted rows. */
+const mine = (userId: string, id: string) =>
+  and(eq(workflows.userId, userId), eq(workflows.id, id), isNull(workflows.deletedAt));
+
+/** A stored graph is parsed again: a row edited by hand fails loudly instead of leaking out. */
+const parsed = (row: Row): Workflow => ({ ...row, graph: workflowGraph.parse(row.graph) });
+
+/**
+ * A draft cannot be enabled: the table refuses `enabled` with `status = 'draft'`, so callers
+ * validate first and set status and enabled together.
+ */
+@Injectable()
+export class WorkflowRepository {
+  constructor(@InjectDb('workflow') private readonly db: Db) {}
+
+  async create(userId: string, draft: WorkflowDraft): Promise<Workflow> {
+    const [row] = await this.db
+      .insert(workflows)
+      .values({ ...draft, userId })
+      .returning();
+    return parsed(row!);
+  }
+
+  list(userId: string): Promise<WorkflowSummary[]> {
+    return this.db
+      .select(summary)
+      .from(workflows)
+      .where(and(eq(workflows.userId, userId), isNull(workflows.deletedAt)))
+      .orderBy(desc(workflows.updatedAt));
+  }
+
+  async byId(userId: string, id: string): Promise<Workflow | undefined> {
+    const [row] = await this.db.select().from(workflows).where(mine(userId, id));
+    return row && parsed(row);
+  }
+
+  /** Replaces name and graph if `version` is still the stored one, and increments it. */
+  async replace(
+    userId: string,
+    id: string,
+    version: number,
+    draft: WorkflowDraft,
+  ): Promise<ReplaceResult> {
+    const [row] = await this.db
+      .update(workflows)
+      .set({ ...draft, version: sql`${workflows.version} + 1`, updatedAt: new Date() })
+      .where(and(mine(userId, id), eq(workflows.version, version)))
+      .returning();
+    if (row) return { ok: true, workflow: parsed(row) };
+    return { ok: false, reason: (await this.byId(userId, id)) ? 'stale' : 'not_found' };
+  }
+
+  async setEnabled(userId: string, id: string, enabled: boolean): Promise<Workflow | undefined> {
+    const [row] = await this.db
+      .update(workflows)
+      .set({ enabled, updatedAt: new Date() })
+      .where(mine(userId, id))
+      .returning();
+    return row && parsed(row);
+  }
+
+  /** Hides the workflow and disables it, so a deleted workflow never stays enabled. */
+  async softDelete(userId: string, id: string): Promise<boolean> {
+    const now = new Date();
+    const rows = await this.db
+      .update(workflows)
+      .set({ deletedAt: now, enabled: false, updatedAt: now })
+      .where(mine(userId, id))
+      .returning({ id: workflows.id });
+    return rows.length > 0;
+  }
+}
