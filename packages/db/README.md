@@ -68,6 +68,7 @@ A connector's database needs none of this: `pnpm new-connector` creates its boot
 | `dbEnv(prefix)` | Zod fragment with the runtime variables of one database, to spread into the service's config schema. |
 | `migrationEnv(prefix)` | Zod fragment with the migrate job's variable for one database. |
 | `runMigrations(targets, options?)` | Applies the committed migrations of each database with its owner role. |
+| `startPostgres(databases?)` (`@area/db/testing`) | Tests only: a real PostgreSQL prepared like Compose, with each database's URLs. |
 | `urlKey`, `poolMaxKey`, `connectTimeoutKey`, `idleTimeoutKey`, `statementTimeoutKey`, `migrationUrlKey` | Variable name for a prefix, e.g. `urlKey('IDENTITY')` is `'IDENTITY_DATABASE_URL'`. |
 
 ## Registering a database
@@ -202,7 +203,17 @@ A package with database tests declares both scripts:
 "test:db": "vitest run .db.test.ts"
 ```
 
-Each suite starts the PostgreSQL image pinned in `compose.base.yaml`, prepares it with `infra/postgres` (copy the whole folder: `bootstrap.sh` reads `sql/` next to itself), applies the **committed** migrations, then queries. `apps/core` and `apps/connector-template` (so every generated connector) follow this pattern.
+Each suite starts PostgreSQL with **`startPostgres`** from `@area/db/testing`, applies the **committed** migrations, then queries. The helper is the only place that knows the image (read from `compose.base.yaml`, so tests and Compose never disagree) and the `infra/postgres` bootstrap: tests carry no path and no tag.
+
+```ts
+import { startPostgres } from '@area/db/testing';
+
+const pg = await startPostgres(['identity']); // database + identity_owner / identity_runtime
+for (const [key, value] of Object.entries(pg.env())) vi.stubEnv(key, value);
+// pg.url('identity', 'runtime'), pg.bootstrap() (re-run), pg.superuserUrl, pg.stop()
+```
+
+With no database, `startPostgres()` gives a bare PostgreSQL and its `superuserUrl`. A package using it keeps `@testcontainers/postgresql` as a dev dependency (optional peer of `@area/db`); production code never imports `@area/db/testing`. `apps/core`, `apps/connector-template` (so every generated connector) and `packages/messaging` use it.
 
 [test/postgres.db.test.ts](test/postgres.db.test.ts) starts the PostgreSQL image pinned in `compose.base.yaml` with Testcontainers and prepares it with the same `bootstrap.sh`. It checks:
 
@@ -212,4 +223,4 @@ Each suite starts the PostgreSQL image pinned in `compose.base.yaml`, prepares i
 - an explicit `tx` rolls back as a whole;
 - a full pool fails after the connect timeout, and a long statement is cancelled.
 
-Copy this pattern for a service's persistence tests. Business-logic unit tests may override `getDbToken(name)` instead of starting a container.
+Use the helper for a service's persistence tests. Business-logic unit tests may override `getDbToken(name)` instead of starting a container.

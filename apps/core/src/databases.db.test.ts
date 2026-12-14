@@ -1,41 +1,20 @@
-// `pnpm test:db` (needs Docker). Against a real PostgreSQL (Testcontainers), prepared by the same bootstrap script as
-// Docker Compose: each stateful module must reach its own database with its own role.
+// `pnpm test:db` (needs Docker). Against a real PostgreSQL prepared like Docker Compose
+// (@area/db/testing): each stateful module must reach its own database with its own role.
 import 'reflect-metadata';
 import { fileURLToPath } from 'node:url';
 import { getDbToken, runMigrations, type Db } from '@area/db';
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import { startPostgres, type TestPostgres } from '@area/db/testing';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { createApp } from './create-app.ts';
 
-const IMAGE = 'postgres:18.7-alpine3.24'; // same tag as compose.yaml
-// bootstrap.sh and its sql/ files, mounted at /bootstrap as in Compose.
-const bootstrapDir = fileURLToPath(new URL('../../../infra/postgres', import.meta.url));
 const databases = ['identity', 'credentials', 'workflow', 'catalog', 'engine'];
 
-let pg: StartedPostgreSqlContainer;
-const url = (role: string, database: string) =>
-  `postgres://${role}:pw-${database}@${pg.getHost()}:${pg.getPort()}/${database}`;
+let pg: TestPostgres;
 
 beforeAll(async () => {
-  pg = await new PostgreSqlContainer(IMAGE)
-    .withCopyDirectoriesToContainer([{ source: bootstrapDir, target: '/bootstrap' }])
-    .start();
-  const passwords = Object.fromEntries(
-    databases.flatMap((db) => [
-      [`${db.toUpperCase()}_DB_OWNER_PASSWORD`, `pw-${db}`],
-      [`${db.toUpperCase()}_DB_RUNTIME_PASSWORD`, `pw-${db}`],
-    ]),
-  );
-  const result = await pg.exec(['sh', '/bootstrap/bootstrap.sh'], {
-    env: { AREA_DATABASES: databases.join(' '), PGUSER: pg.getUsername(), ...passwords },
-  });
-  expect(result.exitCode, result.output).toBe(0);
-  for (const db of databases) {
-    const prefix = db.toUpperCase();
-    vi.stubEnv(`${prefix}_DATABASE_URL`, url(`${db}_runtime`, db));
-    vi.stubEnv(`${prefix}_MIGRATION_DATABASE_URL`, url(`${db}_owner`, db));
-  }
+  pg = await startPostgres(databases);
+  for (const [key, value] of Object.entries(pg.env())) vi.stubEnv(key, value);
 });
 
 afterAll(async () => {
