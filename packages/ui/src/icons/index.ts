@@ -4,9 +4,12 @@ import accountTreeFill from '@material-symbols/svg-400/outlined/account_tree-fil
 import accountTree from '@material-symbols/svg-400/outlined/account_tree.svg?raw';
 import add from '@material-symbols/svg-400/outlined/add.svg?raw';
 import apps from '@material-symbols/svg-400/outlined/apps.svg?raw';
+import arrowBack from '@material-symbols/svg-400/outlined/arrow_back.svg?raw';
 import arrowDropDown from '@material-symbols/svg-400/outlined/arrow_drop_down.svg?raw';
 import check from '@material-symbols/svg-400/outlined/check.svg?raw';
 import close from '@material-symbols/svg-400/outlined/close.svg?raw';
+import deleteIcon from '@material-symbols/svg-400/outlined/delete.svg?raw';
+import edit from '@material-symbols/svg-400/outlined/edit.svg?raw';
 import error from '@material-symbols/svg-400/outlined/error.svg?raw';
 import history from '@material-symbols/svg-400/outlined/history.svg?raw';
 import keyboardArrowDown from '@material-symbols/svg-400/outlined/keyboard_arrow_down.svg?raw';
@@ -22,9 +25,12 @@ export const icons = {
   accountTreeFill: pathOf(accountTreeFill),
   add: pathOf(add),
   apps: pathOf(apps),
+  arrowBack: pathOf(arrowBack),
   arrowDropDown: pathOf(arrowDropDown),
   check: pathOf(check),
   close: pathOf(close),
+  delete: pathOf(deleteIcon),
+  edit: pathOf(edit),
   error: pathOf(error),
   history: pathOf(history),
   keyboardArrowDown: pathOf(keyboardArrowDown),
