@@ -6,13 +6,14 @@ import { computed, nextTick, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { api, ApiError, unwrap } from '../../api/client';
-import { DEFAULT_LOCALE, isLocale } from '../../i18n';
+import { useLocale } from '../../i18n';
 import AuthLayout from '../../layouts/AuthLayout.vue';
 
 type Field = 'username' | 'email' | 'password';
 const FIELDS: readonly Field[] = ['username', 'email', 'password'];
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
+const lang = useLocale();
 const router = useRouter();
 
 const form = reactive({ username: '', email: '', password: '' });
@@ -25,7 +26,7 @@ const errorOf = (field: Field) => {
 
 const body = computed(() => ({
   ...form,
-  locale: isLocale(locale.value) ? locale.value : DEFAULT_LOCALE,
+  locale: lang(),
 }));
 
 const register = useMutation({

@@ -1,5 +1,5 @@
 import { watch } from 'vue';
-import { createI18n } from 'vue-i18n';
+import { createI18n, useI18n } from 'vue-i18n';
 import en from './locales/en.json';
 import fr from './locales/fr.json';
 
@@ -19,6 +19,15 @@ type MessageSchema = typeof en;
 
 export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value);
+}
+
+/**
+ * The interface language as a supported locale, for API calls and translated
+ * texts. Call it in a component's setup; the getter follows language changes.
+ */
+export function useLocale(): () => Locale {
+  const { locale } = useI18n();
+  return () => (isLocale(locale.value) ? locale.value : DEFAULT_LOCALE);
 }
 
 /** Saved choice first, then the browser language (French if it is French), then English. */

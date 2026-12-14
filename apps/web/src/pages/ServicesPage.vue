@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/vue-query';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api, unwrap } from '../api/client';
-import { DEFAULT_LOCALE, isLocale } from '../i18n';
+import { useLocale } from '../i18n';
 import { localize } from '../i18n/translated';
 
 /**
@@ -19,8 +19,8 @@ const about = useQuery({
   queryFn: () => unwrap(api.GET('/api/about.json')),
 });
 
-const text = (value: TranslatedText) =>
-  localize(value, isLocale(locale.value) ? locale.value : DEFAULT_LOCALE);
+const lang = useLocale();
+const text = (value: TranslatedText) => localize(value, lang());
 
 const formatDate = (iso: string): string =>
   new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(
