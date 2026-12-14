@@ -33,7 +33,11 @@ const about = aboutJson.parse({
           'github.issue_opened',
           'Issue opened',
           [],
-          [{ key: 'title', type: 'string', label: { en: 'Title' } }],
+          [
+            { key: 'title', type: 'string', label: { en: 'Title' } },
+            { key: 'labels', type: 'string', label: { en: 'Labels' } },
+            { key: 'comments', type: 'number', label: { en: 'Comments' } },
+          ],
         ),
       ],
       reactions: [
@@ -414,6 +418,121 @@ describe('builder page', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent?.trim()),
     ).toEqual(['Trigger › Title', 'Broken: {{ node_9.title }}']);
+  });
+
+  async function openCondition(rules: object[] = [], join = 'AND') {
+    const user = userEvent.setup();
+    const withCondition: WorkflowGraph = {
+      nodes: {
+        trigger: { ...graph.nodes.trigger!, next: 'node_1' } as WorkflowGraph['nodes'][string],
+        node_1: {
+          kind: 'condition',
+          ref: null,
+          params: { join, rules } as never,
+          then: null,
+          else: null,
+        },
+      },
+      nextNodeId: 2,
+    };
+    const view = await openBuilder({
+      [`GET /api/workflows/${ID}`]: () => json(200, workflow({ graph: withCondition })),
+    });
+    await screen.findByText('Issue opened');
+    document.querySelector<HTMLElement>('[data-id="node_1"]')!.focus();
+    await user.keyboard('{Enter}');
+    const panel = await screen.findByRole('complementary', { name: 'Condition' });
+    return { ...view, user, panel };
+  }
+  /** Opens a select from the keyboard, moves `steps` options and picks. */
+  async function choose(
+    user: ReturnType<typeof userEvent.setup>,
+    select: HTMLElement,
+    keys: string,
+  ) {
+    select.focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('listbox');
+    await user.keyboard(`${keys}{Enter}`);
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+  }
+
+  it('builds the demo condition with the keyboard and saves it as ADR-0022 writes it', async () => {
+    const { user, panel, fetch } = await openCondition();
+    const add = within(panel).getByRole('button', { name: 'Add a rule' });
+
+    await user.click(add);
+    let rule = await within(panel).findByRole('group', { name: 'Rule 1' });
+    expect(within(rule).getByRole('combobox', { name: 'Data' })).toHaveTextContent(
+      'Trigger › Title',
+    );
+    // A text offers text tests; "contains" comes first, "is" was the default.
+    await choose(user, within(rule).getByRole('combobox', { name: 'Test' }), '{ArrowUp}');
+    await user.type(within(rule).getByRole('textbox', { name: 'Value' }), 'bug');
+
+    await user.click(add);
+    rule = await within(panel).findByRole('group', { name: 'Rule 2' });
+    await choose(user, within(rule).getByRole('combobox', { name: 'Data' }), '{ArrowDown}');
+    await choose(user, within(rule).getByRole('combobox', { name: 'Test' }), '{ArrowUp}');
+    await user.type(within(rule).getByRole('textbox', { name: 'Value' }), 'bug');
+    await choose(
+      user,
+      within(panel).getByRole('combobox', { name: 'Continue on then when' }),
+      '{ArrowDown}',
+    );
+
+    await waitFor(async () =>
+      expect((await lastGraph(fetch)).nodes.node_1!.params).toEqual({
+        join: 'OR',
+        rules: [
+          { key: 'trigger.title', operator: 'contains', value: 'bug' },
+          { key: 'trigger.labels', operator: 'contains', value: 'bug' },
+        ],
+      }),
+    );
+    // The card says it in words.
+    expect(
+      screen.getByText('Trigger › Title contains “bug”, or Trigger › Labels contains “bug”'),
+    ).toBeVisible();
+    expect(
+      await axe(document.body, { rules: { 'color-contrast': { enabled: false } } }),
+    ).toHaveNoViolations();
+  });
+
+  it('refuses a rule on data that does not exist or with a value of the wrong type', async () => {
+    const { user, panel, fetch } = await openCondition([
+      { key: 'trigger.missing', operator: 'eq', value: 'x' },
+      { key: 'trigger.comments', operator: 'gt', value: 'five' },
+    ]);
+    const first = within(panel).getByRole('group', { name: 'Rule 1' });
+    expect(
+      within(first).getByText('This data is no longer available. Choose other data.'),
+    ).toBeVisible();
+    const second = within(panel).getByRole('group', { name: 'Rule 2' });
+    const value = within(second).getByRole('spinbutton', { name: 'Value' });
+    expect(value).toHaveAccessibleDescription('Enter a number.');
+    // A number test offers number comparisons only.
+    within(second).getByRole('combobox', { name: 'Test' }).focus();
+    await user.keyboard('{Enter}');
+    const tests = (await screen.findAllByRole('option')).map((o) => o.textContent?.trim());
+    expect(tests).toEqual([
+      'is',
+      'is not',
+      'is greater than',
+      'is at least',
+      'is less than',
+      'is at most',
+      'has a value',
+    ]);
+    await user.keyboard('{Escape}');
+    await user.clear(value);
+    await user.type(value, '5');
+    expect(value).toBeValid();
+    await waitFor(async () =>
+      expect((await lastGraph(fetch)).nodes.node_1!.params).toMatchObject({
+        rules: [{}, { key: 'trigger.comments', operator: 'gt', value: 5 }],
+      }),
+    );
   });
 
   it('shows a saved error under its field, then changes and removes the step', async () => {

@@ -11,6 +11,7 @@ import {
   setTrigger,
   type EditResult,
 } from '../builder/graph';
+import { fit, OPERATORS, valueProblem } from '../builder/condition';
 import { earlierNodes, insertAt, removeAt, segments } from '../builder/mapping';
 import {
   defaultsOf,
@@ -244,5 +245,34 @@ describe('builder data mapping', () => {
     });
     expect(insertAt('Hi !', 3, '{{ a.b }}').text).toBe('Hi {{ a.b }}!');
     expect(removeAt('a {{ x.y }} b {{ x.y }}', 14)).toBe('a {{ x.y }} b ');
+  });
+});
+
+describe('builder condition rules', () => {
+  it('keeps a rule valid when its data changes type', () => {
+    expect(fit({ key: 'a.b', operator: 'contains', value: '12' }, 'number')).toEqual({
+      key: 'a.b',
+      operator: 'eq',
+      value: 12,
+    });
+    expect(fit({ key: 'a.b', operator: 'gt', value: 3 }, 'string')).toEqual({
+      key: 'a.b',
+      operator: 'contains',
+      value: '3',
+    });
+    expect(fit({ key: 'a.b', operator: 'exists', value: 'x' }, 'boolean')).toEqual({
+      key: 'a.b',
+      operator: 'exists',
+    });
+    expect(OPERATORS.boolean).not.toContain('gt');
+  });
+
+  it('says which type a value must have', () => {
+    expect(valueProblem({ key: 'a.b', operator: 'gt', value: '5' }, 'string')).toBe('number');
+    expect(valueProblem({ key: 'a.b', operator: 'eq', value: 'yes' }, 'boolean')).toBe('boolean');
+    expect(
+      valueProblem({ key: 'a.b', operator: 'contains', value: 'x' }, 'string'),
+    ).toBeUndefined();
+    expect(valueProblem({ key: 'a.b', operator: 'exists' }, 'number')).toBeUndefined();
   });
 });

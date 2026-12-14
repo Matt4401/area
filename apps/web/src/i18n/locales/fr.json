@@ -216,6 +216,49 @@
       "title": "Insérer une donnée",
       "hint": "Données des étapes avant celle-ci, pour {name}. Elles sont remplies à chaque exécution du workflow.",
       "cancel": "Annuler"
+    },
+    "condition": {
+      "subtitle": "Deux branches",
+      "explain": "La branche alors s'exécute quand les règles sont vérifiées ; la branche sinon dans le cas contraire.",
+      "join": "Continuer sur alors quand",
+      "all": "Toutes les règles sont vérifiées",
+      "any": "Au moins une règle est vérifiée",
+      "rule": "Règle {n}",
+      "key": "Donnée",
+      "operator": "Test",
+      "value": "Valeur",
+      "true": "Vrai",
+      "false": "Faux",
+      "removeRule": "Supprimer la règle {n}",
+      "removeRuleShort": "Supprimer",
+      "addRule": "Ajouter une règle",
+      "empty": "Aucune règle : la condition prend toujours la branche alors.",
+      "noData": "Aucune étape précédente ne publie de donnée à tester.",
+      "remove": "Supprimer la condition",
+      "brokenKey": "Cette donnée n'existe plus. Choisissez-en une autre.",
+      "expects": {
+        "number": "Saisissez un nombre.",
+        "boolean": "Choisissez vrai ou faux.",
+        "string": "Saisissez un texte."
+      },
+      "noRules": "Aucune règle",
+      "says": {
+        "compare": "{key} {op} « {value} »",
+        "exists": "{key} {op}"
+      },
+      "andJoin": ", et ",
+      "orJoin": ", ou ",
+      "op": {
+        "eq": "est",
+        "neq": "n'est pas",
+        "contains": "contient",
+        "starts_with": "commence par",
+        "gt": "est supérieur à",
+        "gte": "est au moins",
+        "lt": "est inférieur à",
+        "lte": "est au plus",
+        "exists": "a une valeur"
+      }
     }
   },
   "services": {

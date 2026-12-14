@@ -9,6 +9,7 @@ import BuilderAdd from '../builder/BuilderAdd.vue';
 import BuilderLink from '../builder/BuilderLink.vue';
 import BuilderPanel from '../builder/BuilderPanel.vue';
 import BuilderStep from '../builder/BuilderStep.vue';
+import ConditionPanel from '../builder/ConditionPanel.vue';
 import { useCatalogue, type CatalogueNode } from '../builder/catalogue';
 import { BUILDER } from '../builder/context';
 import { toFlow, type Wire } from '../builder/flow';
@@ -68,11 +69,13 @@ const flow = computed(() => {
     edges,
   };
 });
-/** The node whose parameters show in the panel (a condition's come with #250). */
-const panelNode = computed(() => {
-  const node = store.selected ? store.graph.nodes[store.selected] : undefined;
-  return node && node.kind !== 'condition' ? store.selected : undefined;
-});
+/** The node whose panel is open: its parameters, or a condition's rules. */
+const panelNode = computed(() =>
+  store.selected && store.graph.nodes[store.selected] ? store.selected : undefined,
+);
+const panelIsCondition = computed(
+  () => !!panelNode.value && store.graph.nodes[panelNode.value]?.kind === 'condition',
+);
 /**
  * The nodes are a one-way prop, so xyflow only asks for selection changes (a
  * click, Enter on a focused node, a click on the empty canvas): apply them here.
@@ -145,8 +148,10 @@ function pick(node: CatalogueNode) {
 }
 function addCondition() {
   const open = chooser.value;
-  if (open && 'slot' in open && open.slot)
-    store.edit(insert(store.graph, open.slot, { kind: 'condition' }));
+  if (open && 'slot' in open && open.slot) {
+    const result = insert(store.graph, open.slot, { kind: 'condition' });
+    if (store.edit(result) && result.id) store.selected = result.id;
+  }
 }
 function onConnect(connection: Connection) {
   if (connection.target.startsWith('add:')) return;
@@ -257,8 +262,14 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
           {{ t('builder.rejected') }}
         </p>
       </main>
+      <ConditionPanel
+        v-if="panelNode && panelIsCondition"
+        :node-id="panelNode"
+        @close="store.selected = undefined"
+        @remove="removeNode(panelNode!)"
+      />
       <BuilderPanel
-        v-if="panelNode"
+        v-else-if="panelNode"
         :node-id="panelNode"
         @close="store.selected = undefined"
         @change="chooser = { change: panelNode! }"

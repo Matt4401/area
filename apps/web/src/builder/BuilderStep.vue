@@ -5,6 +5,7 @@ import { computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBuilderStore } from '../stores/builder';
 import { useCatalogue } from './catalogue';
+import { useDataKeys } from './data';
 import { BUILDER } from './context';
 
 /** A node of the workflow on the canvas: kind, service, label, error count. */
@@ -17,6 +18,22 @@ const actions = inject(BUILDER)!;
 
 const node = computed(() => store.graph.nodes[data.nodeId]);
 const entry = computed(() => (node.value?.ref ? nodes.value.get(node.value.ref) : undefined));
+const { describe } = useDataKeys();
+/** The rules of a condition in words, e.g. "Trigger › Title contains “bug”, or …". */
+const summary = computed(() => {
+  if (node.value?.kind !== 'condition') return undefined;
+  const { join, rules } = node.value.params;
+  if (!rules.length) return t('builder.condition.noRules');
+  return rules
+    .map((rule) =>
+      t(`builder.condition.says.${rule.operator === 'exists' ? 'exists' : 'compare'}`, {
+        key: describe(rule.key)?.label ?? rule.key,
+        op: t(`builder.condition.op.${rule.operator}`),
+        value: String(rule.value ?? ''),
+      }),
+    )
+    .join(t(join === 'AND' ? 'builder.condition.andJoin' : 'builder.condition.orJoin'));
+});
 const problems = computed(() => store.errors.filter((e) => e.nodeId === data.nodeId).length);
 const kindLabel = computed(() => {
   if (node.value?.kind === 'condition') return t('builder.kind.condition');
@@ -54,6 +71,9 @@ const title = computed(() => {
       {{ kindLabel }}
     </span>
     <span class="text-title-small">{{ title }}</span>
+    <span v-if="summary" class="line-clamp-3 text-body-small text-on-surface-variant">
+      {{ summary }}
+    </span>
     <div class="nodrag nopan mt-1 flex justify-end gap-1">
       <button
         v-if="node.kind === 'trigger'"
