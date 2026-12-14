@@ -16,7 +16,8 @@ export const manifest = {
   color: '#6750a4',
   // An SVG logo (16 KB at most), sanitized and served by core.
   // icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">...</svg>',
-  // `none`, or `{ type: 'oauth2', scopes: [...] }` when users connect an account.
+  // `none`, or `{ type: 'oauth2', scopes, authorizationUrl, tokenUrl, revocationUrl? }` when
+  // users connect an account (ADR-0023); core then needs OAUTH_<NAME>_CLIENT_ID and _SECRET.
   auth: { type: 'none' },
   actions: [],
   reactions: [],

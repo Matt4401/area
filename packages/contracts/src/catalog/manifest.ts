@@ -152,6 +152,7 @@ export const serviceFields = {
   displayName: translatedText,
   description: translatedText,
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  /** As clients see it in about.json; the manifest adds the OAuth2 endpoints. */
   auth: z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('none') }),
     z.strictObject({ type: z.literal('oauth2'), scopes: z.array(z.string().min(1)) }),
@@ -211,10 +212,31 @@ export function checkService(service: ServiceShape, ctx: z.RefinementCtx): void 
   }
 }
 
+const httpsUrl = z.url({ protocol: /^https$/ });
+
+/**
+ * How users connect the service (ADR-0023). For OAuth2, the endpoints core calls: core sends
+ * the client secret only to hosts its `OAUTH_ALLOWED_HOSTS` lists. Not in about.json.
+ */
+export const manifestAuth = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('none') }),
+  z.strictObject({
+    type: z.literal('oauth2'),
+    /** Sent as `scope`; providers that set permissions on the app (GitHub Apps) ignore it. */
+    scopes: z.array(z.string().min(1)),
+    authorizationUrl: httpsUrl,
+    tokenUrl: httpsUrl,
+    /** RFC 7009 endpoint, called on disconnect when present. */
+    revocationUrl: httpsUrl.optional(),
+  }),
+]);
+export type ManifestAuth = z.infer<typeof manifestAuth>;
+
 /** What a connector offers, published as `manifest.v1` at every startup. */
 export const connectorManifest = z
   .strictObject({
     ...serviceFields,
+    auth: manifestAuth,
     /** SVG logo, sanitized and served by core. */
     icon: z
       .string()

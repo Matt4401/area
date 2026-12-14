@@ -24,7 +24,12 @@ const samples: Record<MessagePattern, unknown[]> = {
       displayName: { en: 'GitHub' },
       description: { en: 'Issues and pull requests' },
       color: '#24292f',
-      auth: { type: 'oauth2', scopes: ['repo'] },
+      auth: {
+        type: 'oauth2',
+        scopes: ['repo'],
+        authorizationUrl: 'https://github.com/login/oauth/authorize',
+        tokenUrl: 'https://github.com/login/oauth/access_token',
+      },
       actions: [
         {
           id: 'github.issue_opened',
@@ -133,7 +138,8 @@ test('no schema but the token reply has a field meant for a secret', () => {
   };
   for (const [pattern, schema] of Object.entries(messages)) {
     const names = fields(z.toJSONSchema(schema));
-    const secrets = names.filter((name) => secretLike.test(name));
+    // Endpoint URLs (the manifest's OAuth2 `tokenUrl`) name a place, not a secret.
+    const secrets = names.filter((name) => secretLike.test(name) && !name.endsWith('Url'));
     expect({ pattern, secrets }).toEqual({
       pattern,
       secrets: pattern === 'token.reply.v1' ? ['accessToken'] : [],

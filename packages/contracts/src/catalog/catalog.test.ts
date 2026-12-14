@@ -63,7 +63,13 @@ const base: ConnectorManifest = {
   description: { en: 'A chat service' },
   color: '#5865F2',
   icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>',
-  auth: { type: 'oauth2', scopes: ['identify', 'guilds'] },
+  auth: {
+    type: 'oauth2',
+    scopes: ['identify', 'guilds'],
+    authorizationUrl: 'https://chat.example/oauth2/authorize',
+    tokenUrl: 'https://chat.example/oauth2/token',
+    revocationUrl: 'https://chat.example/oauth2/revoke',
+  },
   actions: [
     {
       id: 'demo-chat.message_posted',
@@ -107,6 +113,15 @@ describe('connectorManifest', () => {
     const m = { ...manifest(), auth: { type: 'none' }, actions: [], reactions: [] };
     delete (m as Partial<ConnectorManifest>).icon;
     expect(connectorManifest.safeParse(m).success).toBe(true);
+  });
+
+  test('OAuth2 endpoints must be https', () => {
+    expect(
+      rejects((m) => {
+        if (m.auth.type === 'oauth2') m.auth.tokenUrl = 'http://chat.example/oauth2/token';
+      }),
+    ).toBe(true);
+    expect(rejects((m) => (m.auth = { type: 'oauth2', scopes: [] } as never))).toBe(true);
   });
 
   test('an unknown parameter type is rejected', () => {
@@ -180,6 +195,8 @@ describe('aboutJson', () => {
   test('a service from a manifest, with icon URL and availability, parses', () => {
     const service: Partial<ConnectorManifest> = manifest();
     delete service.icon;
+    // about.json shows clients the scopes, never the endpoints.
+    service.auth = { type: 'oauth2', scopes: ['identify', 'guilds'] } as ConnectorManifest['auth'];
     const doc = {
       schemaVersion: 1,
       generatedAt: new Date().toISOString(),
@@ -193,6 +210,19 @@ describe('aboutJson', () => {
       ],
     };
     expect(aboutJson.parse(doc)).toEqual(doc);
+  });
+
+  test('about.json never carries the OAuth2 endpoints', () => {
+    const service: Partial<ConnectorManifest> = manifest();
+    delete service.icon;
+    const doc = {
+      schemaVersion: 1,
+      generatedAt: new Date().toISOString(),
+      services: [
+        { ...service, iconUrl: null, available: true, lastSeenAt: new Date().toISOString() },
+      ],
+    };
+    expect(aboutJson.safeParse(doc).success).toBe(false);
   });
 
   test('about.json never carries the raw icon', () => {

@@ -16,7 +16,12 @@ vi.spyOn(CatalogReader.prototype, 'services').mockResolvedValue([
       displayName: { en: 'Demo', fr: 'Démo' },
       description: { en: 'A demo service' },
       color: '#123456',
-      auth: { type: 'oauth2', scopes: ['read'] },
+      auth: {
+        type: 'oauth2',
+        scopes: ['read'],
+        authorizationUrl: 'https://demo.example/authorize',
+        tokenUrl: 'https://demo.example/token',
+      },
       actions: [
         {
           id: 'demo.opened',
