@@ -1,6 +1,6 @@
 import type { OutputDescriptor } from '@area/contracts';
 import { useI18n } from 'vue-i18n';
-import { DEFAULT_LOCALE, isLocale } from '../i18n';
+import { useLocale } from '../i18n';
 import { localize } from '../i18n/translated';
 import { useBuilderStore } from '../stores/builder';
 import { useCatalogue } from './catalogue';
@@ -22,10 +22,10 @@ export interface DataKey {
  * chips of #249 and the rules of #250.
  */
 export function useDataKeys() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const store = useBuilderStore();
   const { nodes: catalogue } = useCatalogue();
-  const lang = () => (isLocale(locale.value) ? locale.value : DEFAULT_LOCALE);
+  const lang = useLocale();
 
   /** "Trigger" or the node's label, e.g. "Add a label". */
   function nodeName(id: string): string {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AreaIcon } from '@area/ui';
+import { AreaIconButton } from '@area/ui';
 import { onMounted, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -51,14 +51,7 @@ onMounted(() => heading.value?.focus());
         </h2>
         <p class="text-body-small text-on-surface-variant">{{ subtitle }}</p>
       </div>
-      <button
-        type="button"
-        class="state-layer grid size-10 place-items-center rounded-full text-on-surface-variant"
-        :aria-label="t('builder.panel.close')"
-        @click="emit('close')"
-      >
-        <AreaIcon name="close" />
-      </button>
+      <AreaIconButton icon="close" :label="t('builder.panel.close')" @click="emit('close')" />
     </header>
 
     <div class="flex flex-1 flex-col gap-4 overflow-y-auto p-4">

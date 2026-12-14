@@ -1,4 +1,5 @@
 import type { OutputDescriptor, Rule, WorkflowGraph } from '@area/contracts';
+import { clone } from './graph';
 
 /**
  * Rules of a condition (#250, ADR-0022): `key` (a reference path such as
@@ -70,8 +71,8 @@ export function setCondition(
   id: string,
   params: ConditionParams,
 ): WorkflowGraph {
-  const next: WorkflowGraph = JSON.parse(JSON.stringify(graph));
+  const next = clone(graph);
   const node = next.nodes[id];
-  if (node?.kind === 'condition') node.params = JSON.parse(JSON.stringify(params));
+  if (node?.kind === 'condition') node.params = clone(params);
   return next;
 }

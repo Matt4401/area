@@ -33,7 +33,7 @@ export type EditResult = { graph: WorkflowGraph } | { refused: Refusal };
 export const emptyGraph = (): WorkflowGraph => ({ nodes: {}, nextNodeId: 1 });
 
 // JSON, not structuredClone: the store hands in Vue reactive proxies, which cannot be cloned.
-const clone = (graph: WorkflowGraph): WorkflowGraph => JSON.parse(JSON.stringify(graph));
+export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 /** Each pointer of a node, by branch: `next`, or `then` then `else` for a condition. */
 export const pointers = (node: WorkflowNode): [Branch, string | null][] =>
