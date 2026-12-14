@@ -10,18 +10,19 @@ AREA is an automation platform inspired by IFTTT and Zapier. Users subscribe to 
 
 ## Where things live
 
-- **Subject (verbatim)**: `apps/docs/subject/` (`area-project.pdf`, `area-additional_features.pdf`, `area-security_evidence.pdf`). The pages below summarise it; read the PDF only for exact wording or unclear points.
+- **Subject (verbatim)**: `apps/docs/subject/` (`area-project.pdf`, `area-additional_features.pdf`, `area-security_evidence.pdf`). The pages below summarize it; read the PDF only for exact wording or unclear points.
 - **Stack decisions**: ADRs in [apps/docs/src/adr/](apps/docs/src/adr/), the source of truth. Do not assume a stack that is not in the code or an ADR; anything not covered by an ADR (e.g. the workflow engine) is still open. New ADRs: `apps/docs/templates/adr.md` via `apps/docs/scripts/new-adr.mjs`.
 - **Requirements** (common base: auth, workflows, data between nodes, hooks, clients, API, build): [apps/docs/src/requirements.md](apps/docs/src/requirements.md). Read it before touching workflow, auth, hook, client or API code.
 - **MVP scope**: [apps/docs/src/mvp.md](apps/docs/src/mvp.md).
 - **Milestones, quantities (S, A+R, D), documentation deliverables**: [apps/docs/src/project-management/milestones.md](apps/docs/src/project-management/milestones.md).
-- **Additional features catalogue**: skill `area-feature-catalogue`. **Security evidence notes**: skill `area-security-evidence`.
+- **Additional features catalog**: skill `area-feature-catalogue`. **Security evidence notes**: skill `area-security-evidence`.
 - The repo is a **pnpm workspace** (Node version in `.nvmrc`).
 
 ## Workflow
 
 **Core skills** (win over any overlapping skill): `commit`, `open-pr`, `issue`, `fix-conflicts`, and `grill-me` for questions. Order of use: `grill-me`, then the domain skills (NestJS, Vue, Android, `prototype`) while building, then `commit`, then `open-pr`; `issue` for tracking. `fix-conflicts` is called automatically, at any point, as soon as a conflict appears.
 
+- **Language**: always write in US English (code, comments, docs, commits, PRs, issues, replies): "color", "behavior", "summarize", "catalog".
 - **Worktree**: before starting a new task, if work is in progress (uncommitted changes, a non-main branch, another worktree or an open PR, unpushed commits), ask with `AskUserQuestion`: new worktree off `main` (recommended), continue in the current tree, or switch to an existing worktree. Once per task, not per message.
 - **Worktree cleanup**: only for worktrees you created (under `.claude/worktrees/`). Ask whether to delete it when you create it and again when its PR is opened. At the start of a session, remove those whose PR is merged or closed (`commit-commands:clean_gone`).
 - **grill-me**: required for new features, architecture decisions and ADRs, changes to workflow or tooling (CLAUDE.md, skills, CI), and requests that would make you guess a decision that is the user's. Skipped when the user says "just do it", for typos, and for straightforward bug fixes.
