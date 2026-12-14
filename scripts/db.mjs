@@ -8,7 +8,9 @@
 //
 // db:check runs `drizzle-kit check` (migration folder consistency), then
 // `drizzle-kit generate`, and fails if that created or changed any file under
-// a migrations folder. It needs no database. CI uses it (epic #25).
+// a migrations folder, naming the owner of each database that drifted. It
+// needs no database. CI runs it in the `migrations` job (#92); a new database
+// is picked up as soon as its drizzle.config.ts exists.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { dirname } from 'node:path';
 
@@ -36,6 +38,13 @@ if (configs.length === 0) {
   process.exit(0);
 }
 
+/** Who owns a database folder: `apps/core, module identity`, `apps/connector-x`, ... */
+const ownerOf = (dir) => {
+  const module = /^(apps\/[^/]+)\/src\/modules\/([^/]+)\//.exec(`${dir}/`);
+  if (module) return `${module[1]}, module ${module[2]}`;
+  return /^(?:apps|packages)\/[^/]+/.exec(dir)?.[0] ?? dir;
+};
+
 const kit = (dir, args) => {
   const run = spawnSync('pnpm', ['exec', 'drizzle-kit', ...args], { cwd: dir, stdio: 'inherit' });
   if (run.status !== 0) {
@@ -60,11 +69,23 @@ for (const config of configs) {
 }
 
 if (command === 'check') {
-  const dirs = configs.map((config) => `${dirname(config)}/migrations`);
-  const drift = git('status', '--porcelain', '--untracked-files=all', '--', ...dirs).trim();
-  if (drift) {
-    console.error(`\ndb: schema and migrations disagree:\n${drift}`);
-    console.error('Run `pnpm db:generate`, review the SQL and commit it.');
+  const drifted = configs
+    .map((config) => dirname(config))
+    .map((dir) => ({
+      dir,
+      files: git('status', '--porcelain', '--untracked-files=all', '--', `${dir}/migrations`)
+        .split('\n')
+        // .gitkeep only keeps an empty migrations folder in git: not a migration.
+        .filter((line) => line && !line.endsWith('/.gitkeep'))
+        .join('\n'),
+    }))
+    .filter(({ files }) => files);
+  if (drifted.length > 0) {
+    console.error('\ndb: schema and migrations disagree.');
+    for (const { dir, files } of drifted) {
+      console.error(`\n  owner: ${ownerOf(dir)} (${dir})\n${files.replace(/^/gm, '    ')}`);
+    }
+    console.error('\nRun `pnpm db:generate`, review the SQL and commit it with the schema change.');
     process.exit(1);
   }
   console.log('\ndb: every schema matches its committed migrations');

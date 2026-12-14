@@ -14,7 +14,8 @@
     "build": "pnpm assets && tsc -p tsconfig.build.json",
     "lint": "eslint .",
     "start": "node dist/main.js",
-    "test": "pnpm assets && vitest run",
+    "test": "pnpm assets && vitest run --exclude '**/*.db.test.ts'",
+    "test:db": "pnpm assets && vitest run .db.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

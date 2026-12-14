@@ -118,7 +118,8 @@ Skills in [.claude/skills/](.claude/skills/) are versioned with the code and loa
 pnpm build          # build every package, dependencies first
 pnpm lint           # ESLint on every package
 pnpm typecheck      # tsc / vue-tsc on every package
-pnpm test           # tests of every package
+pnpm test           # tests of every package (no Docker: *.db.test.ts excluded)
+pnpm test:db        # PostgreSQL tests (*.db.test.ts) of every package, needs Docker
 pnpm format         # Prettier, write
 pnpm format:check   # Prettier, check only (CI)
 pnpm web:dev        # run the web client locally (http://localhost:5173)
