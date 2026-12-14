@@ -72,6 +72,15 @@ const samples: Record<MessagePattern, unknown[]> = {
     { status: 'ok', accessToken: 'gho_x', expiresAt: new Date().toISOString() },
     { status: 'error', code: 'not_connected' },
   ],
+  'options.request.v1': [
+    { userId: uuid(), node: 'github.issue_opened', param: 'repo', values: {} },
+    { userId: uuid(), node: 'discord.message_posted', param: 'channel', values: { guild: '42' } },
+  ],
+  'options.reply.v1': [
+    { status: 'ok', options: [{ value: 'octo/hello', label: 'octo/hello' }] },
+    { status: 'ok', options: [] },
+    { status: 'error', code: 'not_connected' },
+  ],
 };
 
 describe.each(Object.keys(messages) as MessagePattern[])('%s', (pattern) => {

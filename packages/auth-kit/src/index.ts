@@ -6,4 +6,4 @@ export {
 } from './authenticator.ts';
 export { AuthGuard } from './auth.guard.ts';
 export { AuthKitModule, type AuthKitOptions } from './auth-kit.module.ts';
-export { CurrentUser, Public } from './decorators.ts';
+export { CurrentUser, principalOf, Public } from './decorators.ts';

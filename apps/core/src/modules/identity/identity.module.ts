@@ -10,7 +10,8 @@ import { mountOAuthCallback } from './auth-callback.ts';
 import { AuthController } from './auth.controller.ts';
 import { GoogleIdTokenController } from './google-id-token.controller.ts';
 import { AUTH, VERIFICATION_MAILER } from './identity.tokens.ts';
-import { LOGIN_THROTTLING } from './login-throttling.ts';
+import { USER_THROTTLER } from '#modules/gateway/http/throttling.ts';
+import { LOGIN_THROTTLERS, LOGIN_THROTTLING } from './login-throttling.ts';
 import { toMailLocale } from '#modules/identity/mail/confirmation-mail.ts';
 import { ConfirmationMailer } from '#modules/identity/mail/confirmation-mailer.ts';
 import { RegistrationController } from './registration.controller.ts';
@@ -26,7 +27,11 @@ const optional = <K extends string>(key: K, value: string | undefined) =>
 @Module({
   imports: [
     DbModule.forRoot({ name: 'identity', envPrefix: 'IDENTITY' }),
-    ThrottlerModule.forRoot(LOGIN_THROTTLING),
+    // The one throttler setup of core (global): login budgets, plus the per-user one.
+    ThrottlerModule.forRoot({
+      ...LOGIN_THROTTLING,
+      throttlers: [...LOGIN_THROTTLERS, USER_THROTTLER],
+    }),
   ],
   controllers: [AuthController, GoogleIdTokenController, RegistrationController],
   // The auth-kit adapter: AppModule hands it to AuthKitModule. Nothing else leaves identity.

@@ -2,6 +2,7 @@ export * from './messages/index.js';
 export * from './api/health.js';
 export * from './api/auth.js';
 export * from './api/connections.js';
+export * from './api/param-options.js';
 export * from './api/error.js';
 export * from './catalog/about.js';
 export * from './workflow/graph.js';

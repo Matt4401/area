@@ -30,6 +30,9 @@ export const queueTransport = (queue: string) => Symbol.for(`area.messaging.queu
 /** The work queue of a connector (ADR-0008): poll ticks and reaction jobs for it. */
 export const connectorQueue = (name: string) => `connector.${name}`;
 
+/** Broker user of core (ADR-0008): the only one connectors take requests from. */
+export const CORE_BROKER_USER = 'core';
+
 /** Queues of core the connectors publish to. */
 export const CORE_QUEUES = {
   catalog: 'core.catalog',

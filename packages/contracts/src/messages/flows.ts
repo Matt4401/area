@@ -106,3 +106,45 @@ export const tokenReplyV1 = envelope(
     }),
   ]),
 );
+
+/** A choice of a dynamic `select` parameter (#170). */
+export const paramOption = z.strictObject({
+  value: z.string().min(1).max(500),
+  label: z.string().min(1).max(200),
+});
+export type ParamOption = z.infer<typeof paramOption>;
+/** Most options one reply may carry. */
+export const MAX_PARAM_OPTIONS = 1000;
+const paramKey = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]*$/);
+
+/**
+ * core → connector (RPC, on `connector.<name>`): the options of a dynamic parameter for this
+ * user, given the values of the parameters it depends on. Answered over direct reply-to.
+ */
+export const optionsRequestV1 = envelope(
+  'options.request',
+  1,
+  z.strictObject({
+    userId: id,
+    node: capability,
+    param: paramKey,
+    values: z.record(paramKey, z.string().max(500)),
+  }),
+);
+
+/** connector → core: the options, or why there are none. Never persisted. */
+export const optionsReplyV1 = envelope(
+  'options.reply',
+  1,
+  z.discriminatedUnion('status', [
+    z.strictObject({
+      status: z.literal('ok'),
+      options: z.array(paramOption).max(MAX_PARAM_OPTIONS),
+    }),
+    z.strictObject({
+      status: z.literal('error'),
+      /** The user never connected the service, must reconnect it, or the service failed. */
+      code: z.enum(['not_connected', 'revoked', 'unavailable']),
+    }),
+  ]),
+);
