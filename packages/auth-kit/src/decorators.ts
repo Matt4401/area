@@ -10,6 +10,13 @@ export interface AuthenticatedRequest {
   [PRINCIPAL]?: Principal;
 }
 
+/**
+ * The {@link Principal} the guard found for this request, or undefined (public route, or before
+ * the guard ran). For code that sees the raw request, e.g. a rate limiter keyed by user.
+ */
+export const principalOf = (request: object): Principal | undefined =>
+  (request as AuthenticatedRequest)[PRINCIPAL];
+
 /** Opens a route, or every route of a controller, to anonymous requests. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
