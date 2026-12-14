@@ -124,6 +124,49 @@ export class EngineRepository {
     return rows.length > 0 ? 'written' : 'ignored';
   }
 
+  /** The run with the graph of its version, for the walk to read the graph the run really has. */
+  async getRun(id: string) {
+    const [row] = await this.db
+      .select({
+        id: runs.id,
+        userId: runs.userId,
+        attempt: runs.attempt,
+        status: runs.status,
+        graph: workflowVersions.graph,
+      })
+      .from(runs)
+      .innerJoin(
+        workflowVersions,
+        and(
+          eq(workflowVersions.workflowId, runs.workflowId),
+          eq(workflowVersions.version, runs.version),
+        ),
+      )
+      .where(eq(runs.id, id));
+    return row;
+  }
+
+  /** Ends a run and its current attempt; a run that already ended keeps its outcome. */
+  async finishRun(id: string, attempt: number, status: 'succeeded' | 'failed'): Promise<void> {
+    const finishedAt = new Date();
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(runs)
+        .set({ status, finishedAt })
+        .where(and(eq(runs.id, id), eq(runs.status, 'running')));
+      await tx
+        .update(runAttempts)
+        .set({ status, finishedAt })
+        .where(
+          and(
+            eq(runAttempts.runId, id),
+            eq(runAttempts.attempt, attempt),
+            eq(runAttempts.status, 'running'),
+          ),
+        );
+    });
+  }
+
   /** Records one try; a redelivered result for the same try changes nothing. */
   async writeTry(input: TryWrite): Promise<void> {
     await this.db.insert(nodeTries).values(input).onConflictDoNothing();
