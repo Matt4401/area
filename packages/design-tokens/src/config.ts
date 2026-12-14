@@ -89,7 +89,7 @@ export const springs = {
 } as const satisfies Record<string, Spring>;
 
 /** Font stack; Roboto Flex is self-hosted by packages/ui. */
-export const fontFamily = "'Roboto Flex', Roboto, system-ui, sans-serif";
+export const fontFamily = "'Roboto Flex Variable', 'Roboto Flex', Roboto, system-ui, sans-serif";
 
 /**
  * Role pairs checked against WCAG AA in light and dark: 4.5:1 for text,

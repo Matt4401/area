@@ -73,6 +73,17 @@ ${colorVars(dark, '    ')}
   }
 }
 
+/* Forced themes for previews only (Histoire, screenshots). The app follows the system setting. */
+[data-area-theme='light'] {
+  color-scheme: light;
+${colorVars(light, '  ')}
+}
+
+[data-area-theme='dark'] {
+  color-scheme: dark;
+${colorVars(dark, '  ')}
+}
+
 /* Spatial motion moves and resizes things: switched off on request. */
 @media (prefers-reduced-motion: reduce) {
   :root {

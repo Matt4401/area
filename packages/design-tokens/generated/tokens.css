@@ -40,7 +40,7 @@
   --md-sys-color-surface-container-lowest: #ffffff;
   --md-sys-color-surface-dim: #ecd5cd;
 
-  --md-sys-typescale-font: 'Roboto Flex', Roboto, system-ui, sans-serif;
+  --md-sys-typescale-font: 'Roboto Flex Variable', 'Roboto Flex', Roboto, system-ui, sans-serif;
   --md-sys-typescale-display-large-size: 3.5625rem;
   --md-sys-typescale-display-large-line-height: 4rem;
   --md-sys-typescale-display-large-tracking: -0.0044em;
@@ -226,6 +226,87 @@
     --md-sys-color-surface-container-lowest: #160c07;
     --md-sys-color-surface-dim: #1c110c;
   }
+}
+
+/* Forced themes for previews only (Histoire, screenshots). The app follows the system setting. */
+[data-area-theme='light'] {
+  color-scheme: light;
+  --md-sys-color-primary: #9e3d00;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #c55006;
+  --md-sys-color-on-primary-container: #fffbff;
+  --md-sys-color-inverse-primary: #ffb595;
+  --md-sys-color-secondary: #8b4e32;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #feae8b;
+  --md-sys-color-on-secondary-container: #783f24;
+  --md-sys-color-tertiary: #006290;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #007bb5;
+  --md-sys-color-on-tertiary-container: #fcfcff;
+  --md-sys-color-background: #fff8f6;
+  --md-sys-color-on-background: #251914;
+  --md-sys-color-surface: #fff8f6;
+  --md-sys-color-on-surface: #251914;
+  --md-sys-color-surface-variant: #fddcce;
+  --md-sys-color-on-surface-variant: #584238;
+  --md-sys-color-surface-tint: #a23f00;
+  --md-sys-color-inverse-surface: #3b2d28;
+  --md-sys-color-inverse-on-surface: #ffede7;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #93000a;
+  --md-sys-color-outline: #8c7167;
+  --md-sys-color-outline-variant: #dfc0b3;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-surface-bright: #fff8f6;
+  --md-sys-color-surface-container: #ffe9e1;
+  --md-sys-color-surface-container-high: #fbe3da;
+  --md-sys-color-surface-container-highest: #f5ded5;
+  --md-sys-color-surface-container-low: #fff1ec;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-dim: #ecd5cd;
+}
+
+[data-area-theme='dark'] {
+  color-scheme: dark;
+  --md-sys-color-primary: #ffb595;
+  --md-sys-color-on-primary: #571e00;
+  --md-sys-color-primary-container: #ea6b27;
+  --md-sys-color-on-primary-container: #4a1800;
+  --md-sys-color-inverse-primary: #a23f00;
+  --md-sys-color-secondary: #ffb595;
+  --md-sys-color-on-secondary: #532208;
+  --md-sys-color-secondary-container: #723a1f;
+  --md-sys-color-on-secondary-container: #f4a683;
+  --md-sys-color-tertiary: #8ecdff;
+  --md-sys-color-on-tertiary: #00344f;
+  --md-sys-color-tertiary-container: #0a99de;
+  --md-sys-color-on-tertiary-container: #002b42;
+  --md-sys-color-background: #1c110c;
+  --md-sys-color-on-background: #f5ded5;
+  --md-sys-color-surface: #1c110c;
+  --md-sys-color-on-surface: #f5ded5;
+  --md-sys-color-surface-variant: #584238;
+  --md-sys-color-on-surface-variant: #dfc0b3;
+  --md-sys-color-surface-tint: #ffb595;
+  --md-sys-color-inverse-surface: #f5ded5;
+  --md-sys-color-inverse-on-surface: #3b2d28;
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-outline: #a78b7f;
+  --md-sys-color-outline-variant: #584238;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-surface-bright: #443630;
+  --md-sys-color-surface-container: #291d18;
+  --md-sys-color-surface-container-high: #342721;
+  --md-sys-color-surface-container-highest: #40322c;
+  --md-sys-color-surface-container-low: #251914;
+  --md-sys-color-surface-container-lowest: #160c07;
+  --md-sys-color-surface-dim: #1c110c;
 }
 
 /* Spatial motion moves and resizes things: switched off on request. */
