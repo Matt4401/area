@@ -1,5 +1,14 @@
 import type { WorkflowGraph, WorkflowNode } from '@area/contracts';
-import { guard, target, type Branch, type EditResult, type Slot } from './graph';
+import {
+  clone,
+  guard,
+  point,
+  pointers,
+  successors,
+  target,
+  type EditResult,
+  type Slot,
+} from './graph';
 
 /**
  * Copy and paste of steps (#252). A copy keeps its wires and the `{{ node.key }}`
@@ -11,9 +20,6 @@ import { guard, target, type Branch, type EditResult, type Slot } from './graph'
 export interface Clip {
   steps: [string, WorkflowNode][];
 }
-
-const successors = (node: WorkflowNode): (string | null)[] =>
-  node.kind === 'condition' ? [node.then, node.else] : [node.next];
 
 /** Every node id in the order a reader follows the wires: trigger first, then loose chains. */
 export function workflowOrder(graph: WorkflowGraph): string[] {
@@ -32,7 +38,7 @@ export function workflowOrder(graph: WorkflowGraph): string[] {
 export function copy(graph: WorkflowGraph, ids: readonly string[]): Clip | undefined {
   const steps = workflowOrder(graph)
     .filter((id) => id !== 'trigger' && ids.includes(id))
-    .map((id): [string, WorkflowNode] => [id, JSON.parse(JSON.stringify(graph.nodes[id]))]);
+    .map((id): [string, WorkflowNode] => [id, clone(graph.nodes[id]!)]);
   return steps.length ? { steps } : undefined;
 }
 
@@ -61,18 +67,15 @@ const remapPath = (path: string, ids: Map<string, string>) => {
 function end(graph: WorkflowGraph, id: string): Slot {
   for (;;) {
     const node = graph.nodes[id]!;
-    const branches: Branch[] = node.kind === 'condition' ? ['then', 'else'] : ['next'];
+    const branches = pointers(node).map(([branch]) => branch);
     const open = branches.find((branch) => target(graph, { from: id, branch }) === null);
     if (open) return { from: id, branch: open };
     id = target(graph, { from: id, branch: branches[0]! })!;
   }
 }
 
-function setSlot(graph: WorkflowGraph, slot: Slot, to: string | null) {
-  const node = graph.nodes[slot.from]!;
-  if (node.kind === 'condition') node[slot.branch === 'else' ? 'else' : 'then'] = to;
-  else node.next = to;
-}
+const setSlot = (graph: WorkflowGraph, slot: Slot, to: string | null) =>
+  point(graph.nodes[slot.from]!, slot.branch, to);
 
 /**
  * Pastes a copy in a slot: its first steps one after the other, then what the
@@ -84,7 +87,7 @@ export function paste(
   clip: Clip,
   slot: Slot,
 ): EditResult & { ids?: string[] } {
-  const next: WorkflowGraph = JSON.parse(JSON.stringify(graph));
+  const next = clone(graph);
   if (!next.nodes[slot.from]) return { graph };
   const ids = new Map<string, string>();
   for (const [old] of clip.steps) ids.set(old, `node_${next.nextNodeId++}`);
@@ -111,7 +114,7 @@ export function paste(
           ? { ...node, next: inCopy(node.next), params: remapValue(node.params, ids) }
           : node;
     next.nodes[ids.get(old)!] = copied;
-    successors(copied).forEach((to) => to && targets.add(to));
+    successors(copied).forEach((to) => targets.add(to));
   }
 
   // Steps with no parent in the copy start a chain; chains follow each other.

@@ -132,23 +132,17 @@ export const useBuilderStore = defineStore('builder', () => {
     return true;
   }
 
-  /** Steps back through the edits; each step saves like any edit. */
-  function undo(): boolean {
-    if (!editable.value || !past.value.length) return false;
-    future.value.push(graph.value);
-    graph.value = past.value.pop()!;
+  /** Moves one graph from one history to the other; each step saves like any edit. */
+  function travel(from: typeof past, to: typeof past): boolean {
+    if (!editable.value || !from.value.length) return false;
+    to.value.push(graph.value);
+    graph.value = from.value.pop()!;
     lastGroup = undefined;
     schedule();
     return true;
   }
-  function redo(): boolean {
-    if (!editable.value || !future.value.length) return false;
-    past.value.push(graph.value);
-    graph.value = future.value.pop()!;
-    lastGroup = undefined;
-    schedule();
-    return true;
-  }
+  const undo = () => travel(past, future);
+  const redo = () => travel(future, past);
 
   function rename(value: string) {
     const trimmed = value.trim();

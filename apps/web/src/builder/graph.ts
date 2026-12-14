@@ -53,7 +53,8 @@ export function target(graph: WorkflowGraph, slot: Slot): string | null {
   return node.next;
 }
 
-function point(node: WorkflowNode, branch: Branch, to: string | null): void {
+/** Points a node's branch to `to`, in place. */
+export function point(node: WorkflowNode, branch: Branch, to: string | null): void {
   if (node.kind === 'condition') {
     if (branch === 'else') node.else = to;
     else node.then = to;
