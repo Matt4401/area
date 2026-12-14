@@ -653,6 +653,110 @@ describe('builder page', () => {
     expect(within(help).getByText('Remove the focused step')).toBeVisible();
   });
 
+  it('copies two steps, pastes them, and undoes and redoes from the keyboard', async () => {
+    const user = userEvent.setup();
+    const chain: WorkflowGraph = {
+      nodes: {
+        trigger: { ...graph.nodes.trigger!, next: 'node_1' } as WorkflowGraph['nodes'][string],
+        node_1: {
+          kind: 'reaction',
+          ref: 'github.add_label',
+          params: { label: '{{ trigger.title }}' },
+          next: 'node_2',
+        },
+        node_2: {
+          kind: 'reaction',
+          ref: 'discord.send_message',
+          params: { content: 'Labelled {{ node_1.label }}' },
+          next: null,
+        },
+      },
+      nextNodeId: 3,
+    };
+    const { fetch } = await openBuilder({
+      [`GET /api/workflows/${ID}`]: () => json(200, workflow({ graph: chain })),
+    });
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    expect(undo).toBeDisabled();
+
+    // Enter selects node_1, Shift+Enter adds node_2; Ctrl+C copies both.
+    await focusStep('node_1');
+    await user.keyboard('{Enter}');
+    await focusStep('node_2');
+    await user.keyboard('{Shift>}{Enter}{/Shift}');
+    await waitFor(() =>
+      expect(document.querySelectorAll('.vue-flow__node-step.selected')).toHaveLength(2),
+    );
+    expect(screen.queryByRole('complementary')).toBeNull();
+    await focusStep('node_2');
+    await user.keyboard('{Control>}c{/Control}');
+    expect(await screen.findByText('2 steps copied')).toBeInTheDocument();
+
+    await user.keyboard('{Control>}v{/Control}');
+    expect(
+      await screen.findByText('2 steps pasted after Send a message (Discord)'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-id', 'node_3'));
+    await waitFor(async () => {
+      const saved = await lastGraph(fetch);
+      expect(saved.nodes.node_2).toMatchObject({ next: 'node_3' });
+      expect(saved.nodes.node_3).toMatchObject({ params: { label: '{{ trigger.title }}' } });
+      // The copy of node_2 uses the copy of node_1.
+      expect(saved.nodes.node_4).toMatchObject({
+        next: null,
+        params: { content: 'Labelled {{ node_3.label }}' },
+      });
+    });
+
+    await user.keyboard('{Control>}z{/Control}');
+    expect(await screen.findByText('Undone')).toBeInTheDocument();
+    await waitFor(async () => expect(await lastGraph(fetch)).toEqual(chain));
+    expect(document.querySelector('.vue-flow__node[data-id="node_3"]')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Redo' }));
+    expect(await screen.findByText('Redone')).toBeInTheDocument();
+    await waitFor(async () => expect(Object.keys((await lastGraph(fetch)).nodes)).toHaveLength(5));
+    expect(screen.getByRole('button', { name: 'Redo' })).toBeDisabled();
+  });
+
+  it('undoes a typed parameter in one step, and refuses to paste a second condition', async () => {
+    const user = userEvent.setup();
+    const withCondition: WorkflowGraph = {
+      nodes: {
+        trigger: { ...graph.nodes.trigger!, next: 'node_1' } as WorkflowGraph['nodes'][string],
+        node_1: {
+          kind: 'condition',
+          ref: null,
+          params: { join: 'AND', rules: [] },
+          then: 'node_2',
+          else: null,
+        },
+        node_2: { kind: 'reaction', ref: 'github.add_label', params: {}, next: null },
+      },
+      nextNodeId: 3,
+    };
+    const { fetch } = await openBuilder({
+      [`GET /api/workflows/${ID}`]: () => json(200, workflow({ graph: withCondition })),
+    });
+    await focusStep('node_1');
+    await user.keyboard('{Control>}c{/Control}');
+    await focusStep('node_2');
+    await user.keyboard('{Control>}v{/Control}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/one condition/i);
+
+    await focusStep('node_2');
+    await user.keyboard('{Enter}');
+    const panel = await screen.findByRole('complementary');
+    await user.type(within(panel).getByRole('textbox', { name: /Label/ }), 'bug');
+    await waitFor(async () =>
+      expect((await lastGraph(fetch)).nodes.node_2).toMatchObject({ params: { label: 'bug' } }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () =>
+      expect((await lastGraph(fetch)).nodes.node_2).toMatchObject({ params: {} }),
+    );
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  });
+
   it('shows a saved error under its field, then changes and removes the step', async () => {
     const user = userEvent.setup();
     const { fetch } = await openBuilder({

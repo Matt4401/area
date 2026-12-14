@@ -265,8 +265,14 @@
       "added": "{name} ajouté après {after}",
       "removed": "{name} supprimé",
       "linked": "{from} mène maintenant à {to}",
-      "unlinked": "{from} se termine maintenant ici. Les étapes suivantes ne sont plus reliées."
+      "unlinked": "{from} se termine maintenant ici. Les étapes suivantes ne sont plus reliées.",
+      "undone": "Annulé",
+      "redone": "Rétabli",
+      "copied": "{n} étape copiée | {n} étapes copiées",
+      "pasted": "{n} étape collée après {after} | {n} étapes collées après {after}"
     },
+    "undo": "Annuler",
+    "redo": "Rétablir",
     "links": {
       "title": "Liens de {name}",
       "hint": "Choisissez la suite. Les étapes auxquelles rien ne mène restent sur le canevas, non reliées, jusqu'à ce que vous les reliiez.",
@@ -287,6 +293,11 @@
       "link": "Changer les liens de l'étape : relier ou délier",
       "delete": "Supprimer l'étape",
       "escape": "Fermer les réglages et revenir à l'étape",
+      "select": "Ajouter une étape à la sélection, ou l'en retirer",
+      "undo": "Annuler la dernière modification",
+      "redo": "Rétablir ce qui a été annulé",
+      "copy": "Copier les étapes sélectionnées, ou l'étape active",
+      "paste": "Coller les étapes copiées après l'étape active",
       "help": "Afficher cette liste"
     }
   },

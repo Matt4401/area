@@ -48,7 +48,7 @@ const broken = computed(
 const typeOf = (rule: Rule): KeyType | undefined => describe(rule.key)?.type;
 
 function save(next: ConditionParams) {
-  store.edit({ graph: setCondition(store.graph, nodeId, next) });
+  store.edit({ graph: setCondition(store.graph, nodeId, next) }, `${nodeId}:condition`);
 }
 /** `refit` after the data or the test changed: the operator and value must still fit its type. */
 function change(index: number, rule: Rule, refit = false) {

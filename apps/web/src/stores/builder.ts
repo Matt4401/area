@@ -2,6 +2,7 @@ import type { WorkflowError, WorkflowGraph, WorkflowResponse } from '@area/contr
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { api, ApiError, unwrap } from '../api/client';
+import type { Clip } from '../builder/clipboard';
 import { emptyGraph, type EditResult, type Refusal } from '../builder/graph';
 
 /**
@@ -36,8 +37,17 @@ export const useBuilderStore = defineStore('builder', () => {
   const state = ref<SaveState>('saved');
   /** Last edit the guard refused, for the toast. */
   const refusal = ref<Refusal>();
-  /** The node whose parameter panel is open. */
+  /** The node whose panel is open. */
   const selected = ref<string>();
+  /** The steps selected on the canvas (Shift adds), what Copy takes (#252). */
+  const chosen = ref<string[]>([]);
+  /** Graphs before each edit, and after each undo (#252). */
+  const past = ref<WorkflowGraph[]>([]);
+  const future = ref<WorkflowGraph[]>([]);
+  /** Copied steps; kept when another workflow is opened, to paste them there. */
+  const clip = ref<Clip>();
+  let lastGroup: string | undefined;
+  let lastAt = 0;
   /** Milliseconds between the last edit and the save; tests set 0. */
   const saveDelay = ref(1000);
 
@@ -60,7 +70,8 @@ export const useBuilderStore = defineStore('builder', () => {
   async function open(workflowId: string | undefined, defaultName: string) {
     clearTimeout(timer);
     refusal.value = undefined;
-    selected.value = undefined;
+    select(undefined);
+    forget();
     state.value = 'saved';
     if (workflowId) {
       apply(
@@ -85,15 +96,56 @@ export const useBuilderStore = defineStore('builder', () => {
     timer = setTimeout(() => void save(), saveDelay.value);
   }
 
-  /** Applies an edit unless the guard refused it. Returns whether it was applied. */
-  function edit(result: EditResult): boolean {
+  /** Opens the panel of one node (or closes it), and makes it the only selected step. */
+  function select(nodeId: string | undefined) {
+    selected.value = nodeId;
+    chosen.value = nodeId ? [nodeId] : [];
+  }
+
+  function forget() {
+    past.value = [];
+    future.value = [];
+    lastGroup = undefined;
+  }
+
+  /**
+   * Applies an edit unless the guard refused it. Returns whether it was applied.
+   * Edits of one `group` in a row (typing in one field) undo as one step.
+   */
+  function edit(result: EditResult, group?: string): boolean {
     if (!editable.value) return false;
     if ('refused' in result) {
       refusal.value = result.refused;
       return false;
     }
     refusal.value = undefined;
+    const now = Date.now();
+    if (!group || group !== lastGroup || now - lastAt > 2000) {
+      past.value.push(graph.value);
+      if (past.value.length > 100) past.value.shift();
+    }
+    future.value = [];
+    lastGroup = group;
+    lastAt = now;
     graph.value = result.graph;
+    schedule();
+    return true;
+  }
+
+  /** Steps back through the edits; each step saves like any edit. */
+  function undo(): boolean {
+    if (!editable.value || !past.value.length) return false;
+    future.value.push(graph.value);
+    graph.value = past.value.pop()!;
+    lastGroup = undefined;
+    schedule();
+    return true;
+  }
+  function redo(): boolean {
+    if (!editable.value || !future.value.length) return false;
+    past.value.push(graph.value);
+    graph.value = future.value.pop()!;
+    lastGroup = undefined;
     schedule();
     return true;
   }
@@ -162,6 +214,7 @@ export const useBuilderStore = defineStore('builder', () => {
     );
     if (keep === 'theirs') {
       apply(latest);
+      forget();
       state.value = 'saved';
       return;
     }
@@ -200,10 +253,17 @@ export const useBuilderStore = defineStore('builder', () => {
     state,
     refusal,
     selected,
+    chosen,
+    clip,
+    past,
+    future,
     saveDelay,
     editable,
     open,
     edit,
+    select,
+    undo,
+    redo,
     rename,
     save,
     flush,

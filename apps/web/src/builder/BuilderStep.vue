@@ -52,7 +52,7 @@ const title = computed(() => {
     class="relative flex w-56 flex-col gap-1 rounded-large border border-t-4 bg-surface-container px-3.5 py-3 text-on-surface"
     :class="[
       problems ? 'border-error' : 'border-outline-variant',
-      { 'outline-3 outline-offset-2 outline-primary': store.selected === data.nodeId },
+      { 'outline-3 outline-offset-2 outline-primary': store.chosen.includes(data.nodeId) },
       node.kind === 'trigger'
         ? 'border-t-primary'
         : node.kind === 'condition'

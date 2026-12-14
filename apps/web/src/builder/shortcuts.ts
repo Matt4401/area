@@ -1,11 +1,23 @@
 /**
- * The canvas shortcuts (#251): one table for what the keys do (BuilderPage)
+ * The canvas shortcuts (#251, #252): one table for what the keys do (BuilderPage)
  * and what the help lists (ShortcutsDialog), so the two cannot drift apart.
  * Each action's help text is `builder.keys.<action>`.
  */
 
 export type ShortcutAction =
-  'tab' | 'arrows' | 'enter' | 'add' | 'link' | 'delete' | 'escape' | 'help';
+  | 'tab'
+  | 'arrows'
+  | 'enter'
+  | 'add'
+  | 'link'
+  | 'delete'
+  | 'escape'
+  | 'select'
+  | 'undo'
+  | 'redo'
+  | 'copy'
+  | 'paste'
+  | 'help';
 
 /**
  * A key press. `key` is `KeyboardEvent.key`, compared without case. `mod` is
@@ -22,7 +34,7 @@ export interface Shortcut {
   action: ShortcutAction;
   /** The keys as the help shows them. */
   keys: string;
-  /** The presses the canvas handles; none when xyflow or the browser does (Tab, Enter, Escape). */
+  /** The presses the canvas handles; none when xyflow or the browser does (Tab, Enter, Escape, Shift + Enter). */
   combos: Combo[];
   /** Acts on the focused step, so only fires when a step has focus. */
   onStep?: boolean;
@@ -43,6 +55,18 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { action: 'link', keys: 'L', combos: press('l'), onStep: true },
   { action: 'delete', keys: 'Delete', combos: press('Delete', 'Backspace'), onStep: true },
   { action: 'escape', keys: 'Escape', combos: [] },
+  { action: 'select', keys: 'Shift + Enter', combos: [] },
+  { action: 'undo', keys: 'Ctrl + Z', combos: [{ key: 'z', mod: true, shift: false }] },
+  {
+    action: 'redo',
+    keys: 'Ctrl + Shift + Z',
+    combos: [
+      { key: 'z', mod: true, shift: true },
+      { key: 'y', mod: true },
+    ],
+  },
+  { action: 'copy', keys: 'Ctrl + C', combos: [{ key: 'c', mod: true }] },
+  { action: 'paste', keys: 'Ctrl + V', combos: [{ key: 'v', mod: true }] },
   { action: 'help', keys: '?', combos: press('?') },
 ];
 

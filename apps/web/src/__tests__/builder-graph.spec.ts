@@ -12,6 +12,7 @@ import {
   setTrigger,
   type EditResult,
 } from '../builder/graph';
+import { copy, paste } from '../builder/clipboard';
 import { fit, OPERATORS, valueProblem } from '../builder/condition';
 import { earlierNodes, insertAt, removeAt, segments } from '../builder/mapping';
 import {
@@ -300,6 +301,82 @@ describe('builder wires', () => {
     const loose = graphOf(disconnect(chain(), { from: 'node_1', branch: 'next' }));
     expect(connect(loose, { from: 'node_2', branch: 'next' }, 'node_2')).toEqual({
       refused: 'cycle',
+    });
+  });
+});
+
+describe('copy and paste (#252)', () => {
+  /** trigger → node_1 (uses the trigger) → node_2 (uses node_1 and the trigger). */
+  const source = (): WorkflowGraph => ({
+    nodes: {
+      trigger: { kind: 'trigger', ref: 'github.issue_opened', params: {}, next: 'node_1' },
+      node_1: {
+        kind: 'reaction',
+        ref: 'github.create_issue',
+        params: { title: 'Copy of {{ trigger.title }}' },
+        next: 'node_2',
+      },
+      node_2: {
+        kind: 'reaction',
+        ref: 'discord.send_message',
+        params: { content: 'See {{node_1.url}} by {{ trigger.author }}, \\{{ node_1.url }}' },
+        next: null,
+      },
+    },
+    nextNodeId: 3,
+  });
+
+  it('pastes a chain with new ids, its wires, and references moved to the copies', () => {
+    const graph = source();
+    const clip = copy(graph, ['node_2', 'node_1', 'trigger'])!;
+    expect(clip.steps.map(([id]) => id)).toEqual(['node_1', 'node_2']);
+    const result = paste(graph, clip, { from: 'node_2', branch: 'next' });
+    const pasted = graphOf(result);
+    expect(result.ids).toEqual(['node_3', 'node_4']);
+    expect(pasted.nextNodeId).toBe(5);
+    expect(pasted.nodes.node_2).toMatchObject({ next: 'node_3' });
+    expect(pasted.nodes.node_3).toMatchObject({
+      next: 'node_4',
+      params: { title: 'Copy of {{ trigger.title }}' },
+    });
+    // node_1 was copied: its reference follows; the trigger was not; the escaped one is text.
+    expect(pasted.nodes.node_4).toMatchObject({
+      next: null,
+      params: { content: 'See {{node_3.url}} by {{ trigger.author }}, \\{{ node_1.url }}' },
+    });
+    expect(validateStructure(pasted)).toEqual([]);
+    // The original is left alone.
+    expect(graph).toEqual(source());
+  });
+
+  it('pastes steps that were apart one after the other, before what followed the slot', () => {
+    const graph = source();
+    const pasted = graphOf(
+      paste(graph, copy(graph, ['node_2'])!, { from: 'trigger', branch: 'next' }),
+    );
+    expect(pasted.nodes.trigger).toMatchObject({ next: 'node_3' });
+    expect(pasted.nodes.node_3).toMatchObject({ next: 'node_1' });
+    // Outside the copy, node_1 is still the one it points to.
+    expect(pasted.nodes.node_3).toMatchObject({
+      params: { content: expect.stringContaining('{{node_1.url}}') },
+    });
+  });
+
+  it('moves the rule keys of a copied condition and refuses a second condition', () => {
+    let graph = source();
+    const withCondition = insert(graph, { from: 'node_1', branch: 'next' }, { kind: 'condition' });
+    graph = graphOf(withCondition);
+    const id = withCondition.id!;
+    const cond = graph.nodes[id]!;
+    if (cond.kind === 'condition') cond.params.rules = [{ key: 'node_1.url', operator: 'exists' }];
+    const clip = copy(graph, ['node_1', id])!;
+    expect(paste(graph, clip, { from: 'node_2', branch: 'next' })).toEqual({
+      refused: 'second_condition',
+    });
+    const alone = graphOf(paste(source(), clip, { from: 'node_2', branch: 'next' }));
+    expect(alone.nodes.node_4).toMatchObject({
+      kind: 'condition',
+      params: { rules: [{ key: 'node_3.url', operator: 'exists' }] },
     });
   });
 });

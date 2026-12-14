@@ -89,7 +89,7 @@ const context = computed(() => ({
 
 function update(key: string, value: Params[string] | undefined) {
   touched.value.add(key);
-  store.edit({ graph: setParam(store.graph, nodeId, key, value) });
+  store.edit({ graph: setParam(store.graph, nodeId, key, value) }, `${nodeId}:${key}`);
 }
 </script>
 

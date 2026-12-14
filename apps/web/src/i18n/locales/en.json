@@ -265,8 +265,14 @@
       "added": "{name} added after {after}",
       "removed": "{name} removed",
       "linked": "{from} now leads to {to}",
-      "unlinked": "{from} now ends here. The steps after it are no longer connected."
+      "unlinked": "{from} now ends here. The steps after it are no longer connected.",
+      "undone": "Undone",
+      "redone": "Redone",
+      "copied": "{n} step copied | {n} steps copied",
+      "pasted": "{n} step pasted after {after} | {n} steps pasted after {after}"
     },
+    "undo": "Undo",
+    "redo": "Redo",
     "links": {
       "title": "Wires from {name}",
       "hint": "Choose what comes next. Steps that nothing leads to stay on the canvas, unconnected, until you link them again.",
@@ -287,6 +293,11 @@
       "link": "Change the wires of the focused step: link or unlink",
       "delete": "Remove the focused step",
       "escape": "Close the settings and go back to the step",
+      "select": "Add a step to the selection, or take it out",
+      "undo": "Undo the last change",
+      "redo": "Redo what was undone",
+      "copy": "Copy the selected steps, or the focused one",
+      "paste": "Paste the copied steps after the focused step",
       "help": "Show this list"
     }
   },

@@ -3,7 +3,7 @@ import { AreaDialog } from '@area/ui';
 import { useI18n } from 'vue-i18n';
 import { SHORTCUTS } from './shortcuts';
 
-/** The keyboard shortcuts of the canvas (#251), opened with `?` or the top bar button. */
+/** The keyboard shortcuts of the canvas (#251, #252), opened with `?` or the top bar button. Cmd on a Mac. */
 const open = defineModel<boolean>('open', { default: false });
 const { t } = useI18n();
 </script>

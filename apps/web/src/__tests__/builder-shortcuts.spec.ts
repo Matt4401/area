@@ -24,7 +24,16 @@ describe('builder shortcuts (#251)', () => {
     expect(shortcutFor(key('?', { shiftKey: true }), false)).toBe('help');
   });
 
-  it('leaves presses with Ctrl, Cmd or Alt to the browser', () => {
+  it('finds the Ctrl or Cmd commands anywhere on the canvas (#252)', () => {
+    expect(shortcutFor(key('z', { ctrlKey: true }), false)).toBe('undo');
+    expect(shortcutFor(key('Z', { metaKey: true, shiftKey: true }), false)).toBe('redo');
+    expect(shortcutFor(key('y', { ctrlKey: true }), false)).toBe('redo');
+    expect(shortcutFor(key('c', { metaKey: true }), true)).toBe('copy');
+    expect(shortcutFor(key('v', { ctrlKey: true }), false)).toBe('paste');
+    expect(shortcutFor(key('z', { ctrlKey: true, altKey: true }), false)).toBeUndefined();
+  });
+
+  it('leaves other presses with Ctrl, Cmd or Alt to the browser', () => {
     expect(shortcutFor(key('a', { ctrlKey: true }), true)).toBeUndefined();
     expect(shortcutFor(key('l', { metaKey: true }), true)).toBeUndefined();
     expect(shortcutFor(key('ArrowRight', { altKey: true }), true)).toBeUndefined();

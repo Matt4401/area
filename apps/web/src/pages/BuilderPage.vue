@@ -13,6 +13,7 @@ import ConditionPanel from '../builder/ConditionPanel.vue';
 import LinkDialog from '../builder/LinkDialog.vue';
 import ShortcutsDialog from '../builder/ShortcutsDialog.vue';
 import { useCatalogue, type CatalogueNode } from '../builder/catalogue';
+import { copy, paste } from '../builder/clipboard';
 import { BUILDER } from '../builder/context';
 import { toFlow, type Wire } from '../builder/flow';
 import {
@@ -71,7 +72,7 @@ const flow = computed(() => {
   return {
     nodes: nodes.map((node) =>
       node.type === 'step'
-        ? { ...node, selected: node.id === store.selected, ariaLabel: nameOf(node.id) }
+        ? { ...node, selected: store.chosen.includes(node.id), ariaLabel: nameOf(node.id) }
         : node,
     ),
     edges: edges.map((edge) => ({
@@ -97,14 +98,19 @@ const panelIsCondition = computed(
 );
 /**
  * The nodes are a one-way prop, so xyflow only asks for selection changes (a
- * click, Enter on a focused node, a click on the empty canvas): apply them here.
+ * click, Enter on a focused node, Shift to add one, a click on the empty
+ * canvas): apply them here. One selected step opens its panel; several are
+ * what Copy takes (#252).
  */
 function onNodesChange(changes: NodeChangeset) {
   const selects = changes.toArray().filter((change) => change.type === 'select');
-  const picked = selects.find((change) => change.selected && store.graph.nodes[change.id]);
-  if (picked) store.selected = picked.id;
-  else if (selects.some((change) => !change.selected && change.id === store.selected))
-    store.selected = undefined;
+  if (!selects.length) return;
+  const chosen = new Set(store.chosen);
+  for (const change of selects)
+    if (change.selected && store.graph.nodes[change.id]) chosen.add(change.id);
+    else chosen.delete(change.id);
+  store.chosen = [...chosen];
+  store.selected = store.chosen.length === 1 ? store.chosen[0] : undefined;
 }
 // xyflow puts aria-label="Handle" on role-less divs (an axe error). Handles are a
 // mouse shortcut for wires; the keyboard has the L shortcut (#251).
@@ -166,13 +172,13 @@ function removeNode(nodeId: string) {
   const name = nameOf(nodeId);
   const before = parents.value.get(nodeId);
   if (!store.edit(remove(store.graph, nodeId))) return;
-  if (store.selected === nodeId) store.selected = undefined;
+  if (store.chosen.includes(nodeId)) store.select(undefined);
   announce(t('builder.announce.removed', { name }));
   void focusNode(before ?? 'trigger');
 }
 function closePanel() {
   const id = store.selected;
-  store.selected = undefined;
+  store.select(undefined);
   void focusNode(id);
 }
 
@@ -199,20 +205,59 @@ function onLinked(from: string, _branch: Branch, to: string | null) {
 }
 const helpOpen = ref(false);
 
+/** Undo and redo (#252); the restored graph is saved like any edit. */
+function undo() {
+  if (store.undo()) announce(t('builder.announce.undone'));
+}
+function redo() {
+  if (store.redo()) announce(t('builder.announce.redone'));
+}
+/** Copies the selected steps, or the focused one. */
+function copySteps(focused: string | undefined) {
+  const ids = store.chosen.length ? store.chosen : focused ? [focused] : [];
+  const clip = copy(store.graph, ids);
+  if (!clip) return;
+  store.clip = clip;
+  announce(t('builder.announce.copied', clip.steps.length));
+}
+/** Pastes after the focused step, or after the selected one. */
+function pasteSteps(focused: string | undefined) {
+  const at = focused ?? store.selected;
+  if (!store.clip || !at || !store.graph.nodes[at]) return;
+  const result = paste(store.graph, store.clip, slotAfter(at));
+  if (!store.edit(result) || !result.ids) return;
+  store.chosen = result.ids;
+  store.selected = result.ids.length === 1 ? result.ids[0] : undefined;
+  const n = result.ids.length;
+  announce(t('builder.announce.pasted', { n, after: nameOf(at) }, n));
+  void focusNode(result.ids[0]);
+}
+
 /**
  * Keyboard on the canvas (#251). Which key does what is in builder/shortcuts.ts,
  * which the help lists too; this runs each action. Enter selects a step (xyflow).
  */
 function onCanvasKey(event: KeyboardEvent) {
   const element = event.target as HTMLElement;
+  if (element.closest?.('input, textarea, select, [contenteditable]')) return;
   const id = element.classList?.contains('vue-flow__node-step') ? element.dataset.id : undefined;
   const node = id ? store.graph.nodes[id] : undefined;
   const action = shortcutFor(event, !!node);
   if (!action) return;
   event.preventDefault();
-  if (action === 'help') {
-    helpOpen.value = true;
-    return;
+  switch (action) {
+    case 'help':
+      helpOpen.value = true;
+      return;
+    case 'undo':
+      return undo();
+    case 'redo':
+      return redo();
+    case 'copy':
+      return copySteps(id);
+    case 'paste':
+      if (store.editable) pasteSteps(id);
+      return;
   }
   if (!id || !node) return;
   switch (action) {
@@ -236,7 +281,7 @@ function onCanvasKey(event: KeyboardEvent) {
 provide(BUILDER, {
   insert: (slot) => (chooser.value = { slot }),
   remove: removeNode,
-  select: (nodeId) => (store.selected = nodeId),
+  select: (nodeId) => store.select(nodeId),
   change: (nodeId) => (chooser.value = { change: nodeId }),
   nameOf,
 });
@@ -248,13 +293,13 @@ function pick(node: CatalogueNode) {
   const params = defaultsOf(node.descriptor);
   if ('change' in open) {
     store.edit({ graph: changeRef(store.graph, open.change, node.id, params) });
-    store.selected = open.change;
+    store.select(open.change);
   } else if (open.slot === null) {
-    if (store.edit({ graph: setTrigger(store.graph, node.id, params) })) store.selected = 'trigger';
+    if (store.edit({ graph: setTrigger(store.graph, node.id, params) })) store.select('trigger');
   } else {
     const result = insert(store.graph, open.slot, { kind: 'reaction', ref: node.id, params });
     if (store.edit(result) && result.id) {
-      store.selected = result.id;
+      store.select(result.id);
       announce(
         t('builder.announce.added', { name: nameOf(result.id), after: nameOf(open.slot.from) }),
       );
@@ -266,7 +311,7 @@ function addCondition() {
   if (open && 'slot' in open && open.slot) {
     const result = insert(store.graph, open.slot, { kind: 'condition' });
     if (store.edit(result) && result.id) {
-      store.selected = result.id;
+      store.select(result.id);
       announce(
         t('builder.announce.added', { name: nameOf(result.id), after: nameOf(open.slot.from) }),
       );
@@ -313,6 +358,18 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
         {{ stateText }}
       </span>
       <span class="flex-1" />
+      <AreaIconButton
+        icon="undo"
+        :label="t('builder.undo')"
+        :disabled="!store.editable || !store.past.length"
+        @click="undo"
+      />
+      <AreaIconButton
+        icon="redo"
+        :label="t('builder.redo')"
+        :disabled="!store.editable || !store.future.length"
+        @click="redo"
+      />
       <AreaIconButton icon="keyboard" :label="t('builder.keys.title')" @click="helpOpen = true" />
       <span
         class="hidden rounded-small border border-outline-variant px-2.5 py-1 text-label-medium text-on-surface-variant min-[600px]:inline"
@@ -346,6 +403,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
           :nodes-draggable="false"
           :nodes-connectable="store.editable"
           :delete-key-code="null"
+          multi-selection-key-code="Shift"
           :min-zoom="0.3"
           v-bind="{ ariaLabelConfig: ARIA }"
           fit-view
