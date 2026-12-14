@@ -84,11 +84,7 @@ export function toFlow(graph: WorkflowGraph): Flow {
         const targetId = to ?? `add:${id}:${branch}`;
         if (to === null)
           flow.nodes.push(
-            addButton(
-              targetId,
-              { x: (column + 1) * COLUMN, y: nextRow * ROW + ADD_OFFSET },
-              slot,
-            ),
+            addButton(targetId, { x: (column + 1) * COLUMN, y: nextRow * ROW + ADD_OFFSET }, slot),
           );
         else queue.push({ id: to, column: column + 1, row: nextRow });
         flow.edges.push({

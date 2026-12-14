@@ -3,7 +3,7 @@ import { AreaButton, AreaDialog, AreaSelect } from '@area/ui';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBuilderStore } from '../stores/builder';
-import { connect, disconnect, target, type Branch, type EditResult } from './graph';
+import { connect, disconnect, pointers, target, type Branch, type EditResult } from './graph';
 
 /**
  * Wires from one node, from the keyboard (#251): where each of its slots leads,
@@ -19,7 +19,7 @@ const store = useBuilderStore();
 
 const node = computed(() => store.graph.nodes[nodeId]);
 const slots = computed<Branch[]>(() =>
-  node.value?.kind === 'condition' ? ['then', 'else'] : ['next'],
+  node.value ? pointers(node.value).map(([branch]) => branch) : [],
 );
 const END = '-';
 const options = computed(() => [

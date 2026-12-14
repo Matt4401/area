@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AreaButton, AreaDialog, AreaIcon, AreaSwitch } from '@area/ui';
+import { AreaButton, AreaDialog, AreaIcon, AreaIconButton, AreaSwitch } from '@area/ui';
 import { Background, Controls, VueFlow, type Connection, type NodeChangeset } from '@xyflow/vue';
 import '@xyflow/vue/dist/style.css';
 import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from 'vue';
@@ -20,11 +20,14 @@ import {
   connect,
   hasCondition,
   insert,
+  pointers,
   remove,
   setTrigger,
+  successors,
   type Branch,
   type Slot,
 } from '../builder/graph';
+import { shortcutFor } from '../builder/shortcuts';
 import NodePicker from '../builder/NodePicker.vue';
 import { defaultsOf } from '../builder/params';
 import { useBuilderStore } from '../stores/builder';
@@ -155,8 +158,7 @@ async function focusNode(id: string | undefined) {
 const parents = computed(() => {
   const map = new Map<string, string>();
   for (const [id, node] of Object.entries(store.graph.nodes))
-    for (const to of node.kind === 'condition' ? [node.then, node.else] : [node.next])
-      if (to) map.set(to, id);
+    for (const to of successors(node)) map.set(to, id);
   return map;
 });
 
@@ -198,47 +200,36 @@ function onLinked(from: string, _branch: Branch, to: string | null) {
 const helpOpen = ref(false);
 
 /**
- * Keyboard on the canvas (#251), on a focused step: arrows follow the wires,
- * A adds after it, L changes its wires, Delete removes it. Enter selects it (xyflow).
+ * Keyboard on the canvas (#251). Which key does what is in builder/shortcuts.ts,
+ * which the help lists too; this runs each action. Enter selects a step (xyflow).
  */
 function onCanvasKey(event: KeyboardEvent) {
-  if (event.key === '?') {
-    event.preventDefault();
+  const element = event.target as HTMLElement;
+  const id = element.classList?.contains('vue-flow__node-step') ? element.dataset.id : undefined;
+  const node = id ? store.graph.nodes[id] : undefined;
+  const action = shortcutFor(event, !!node);
+  if (!action) return;
+  event.preventDefault();
+  if (action === 'help') {
     helpOpen.value = true;
     return;
   }
-  const element = event.target as HTMLElement;
-  if (!element.classList?.contains('vue-flow__node-step')) return;
-  const id = element.dataset.id;
-  const node = id ? store.graph.nodes[id] : undefined;
-  if (!id || !node || event.ctrlKey || event.metaKey || event.altKey) return;
-  const next = node.kind === 'condition' ? [node.then, node.else] : [node.next];
-  const go = (to: string | null | undefined) => {
-    event.preventDefault();
-    void focusNode(to ?? undefined);
-  };
-  switch (event.key) {
-    case 'ArrowRight':
-      return go(next[0] ?? next[1]);
-    case 'ArrowDown':
-      return go(next[1] ?? next[0]);
-    case 'ArrowLeft':
-    case 'ArrowUp':
-      return go(parents.value.get(id));
-    case 'a':
-    case 'A':
-    case '+':
-      event.preventDefault();
+  if (!id || !node) return;
+  switch (action) {
+    case 'arrows': {
+      const [first, second] = pointers(node).map(([, to]) => to);
+      if (event.key === 'ArrowRight') void focusNode(first ?? second ?? undefined);
+      else if (event.key === 'ArrowDown') void focusNode(second ?? first ?? undefined);
+      else void focusNode(parents.value.get(id));
+      return;
+    }
+    case 'add':
       if (store.editable) chooser.value = { slot: slotAfter(id) };
       return;
-    case 'l':
-    case 'L':
-      event.preventDefault();
+    case 'link':
       if (store.editable) linking.value = id;
       return;
-    case 'Delete':
-    case 'Backspace':
-      event.preventDefault();
+    case 'delete':
       if (store.editable) removeNode(id);
   }
 }
@@ -322,14 +313,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
         {{ stateText }}
       </span>
       <span class="flex-1" />
-      <button
-        type="button"
-        class="state-layer grid size-10 shrink-0 place-items-center rounded-full text-on-surface-variant"
-        :aria-label="t('builder.keys.title')"
-        @click="helpOpen = true"
-      >
-        <AreaIcon name="keyboard" />
-      </button>
+      <AreaIconButton icon="keyboard" :label="t('builder.keys.title')" @click="helpOpen = true" />
       <span
         class="hidden rounded-small border border-outline-variant px-2.5 py-1 text-label-medium text-on-surface-variant min-[600px]:inline"
       >
