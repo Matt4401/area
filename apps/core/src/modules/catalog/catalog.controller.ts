@@ -45,6 +45,11 @@ export class CatalogController {
     for (const service of await this.reader.services()) {
       const parsed = aboutService.safeParse({
         ...service.manifest,
+        // Clients see the scopes; the OAuth2 endpoints are for core only (ADR-0023).
+        auth:
+          service.manifest.auth.type === 'oauth2'
+            ? { type: 'oauth2', scopes: service.manifest.auth.scopes }
+            : service.manifest.auth,
         iconUrl: service.iconUrl,
         available: service.available,
         lastSeenAt: service.lastSeenAt.toISOString(),

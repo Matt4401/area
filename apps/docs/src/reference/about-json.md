@@ -24,7 +24,7 @@ Published by `connector-kit` to `core.catalog` at every startup, from the connec
 | `description` | [text](#texts) | yes | One sentence on what the Service offers. |
 | `color` | `#rrggbb` | yes | Brand colour. |
 | `icon` | SVG string, 16 KB at most | no | Logo. Sanitized by `core`, which serves it; see [Icons](#icons). |
-| `auth` | `{ type: 'none' }` or `{ type: 'oauth2', scopes: string[] }` | yes | Whether the user must connect an account first, and the scopes asked. |
+| `auth` | `{ type: 'none' }`, or `{ type: 'oauth2', scopes, authorizationUrl, tokenUrl, revocationUrl? }` | yes | Whether the user must connect an account first. For OAuth2: the scopes asked (GitHub Apps ignore them) and the provider's `https` endpoints; `revocationUrl` (RFC 7009) is called on disconnect. `core` calls them only if their host is in its `OAUTH_ALLOWED_HOSTS`, with the client from `OAUTH_<SERVICE>_CLIENT_ID` and `_SECRET` ([ADR-0023](../adr/0023-delegated-credentials.md)). |
 | `actions` | [node](#nodes)[] | yes | Events the connector detects. |
 | `reactions` | [node](#nodes)[] | yes | Tasks the connector performs. |
 
@@ -96,6 +96,7 @@ A service in `about.json` is its manifest, with these differences:
 | `iconUrl` | URL of the sanitized icon, or `null` when the manifest has none. Replaces `icon`. |
 | `available` | `false` when the connector has not been heard from for three heartbeat intervals. |
 | `lastSeenAt` | Time of the last manifest or heartbeat received. |
+| `auth` | For OAuth2, `{ type: 'oauth2', scopes }` only: the endpoints stay in `core`. |
 
 ### Example
 
