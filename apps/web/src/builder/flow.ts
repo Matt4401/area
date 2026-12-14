@@ -51,17 +51,20 @@ const pointers = (node: WorkflowGraph['nodes'][string]): [Branch, string | null]
       ]
     : [['next', node.next]];
 
+/** An add button: at an open end (`slot`), or the empty workflow's "Add a trigger" (`null`). */
+const addButton = (id: string, position: AddButton['position'], slot: Slot | null): AddButton => ({
+  id,
+  type: 'add',
+  selectable: false,
+  style: { pointerEvents: 'all' },
+  position,
+  data: { slot },
+});
+
 export function toFlow(graph: WorkflowGraph): Flow {
   const flow: Flow = { nodes: [], edges: [] };
   if (!graph.nodes.trigger) {
-    flow.nodes.push({
-      id: 'add:trigger',
-      type: 'add',
-      selectable: false,
-      style: { pointerEvents: 'all' },
-      position: { x: 0, y: 0 },
-      data: { slot: null },
-    });
+    flow.nodes.push(addButton('add:trigger', { x: 0, y: 0 }, null));
     return flow;
   }
   // Walk from the trigger; a graph that passed the guard is a tree with one path per branch.
@@ -85,14 +88,9 @@ export function toFlow(graph: WorkflowGraph): Flow {
       const nextRow = branch === 'else' ? row + 1 : row;
       const targetId = to ?? `add:${id}:${branch}`;
       if (to === null)
-        flow.nodes.push({
-          id: targetId,
-          type: 'add',
-          selectable: false,
-          style: { pointerEvents: 'all' },
-          position: { x: (column + 1) * COLUMN, y: nextRow * ROW + ADD_OFFSET },
-          data: { slot },
-        });
+        flow.nodes.push(
+          addButton(targetId, { x: (column + 1) * COLUMN, y: nextRow * ROW + ADD_OFFSET }, slot),
+        );
       else queue.push({ id: to, column: column + 1, row: nextRow });
       flow.edges.push({
         id: `${id}:${branch}`,

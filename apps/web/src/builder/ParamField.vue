@@ -3,7 +3,7 @@ import type { ParamDescriptor } from '@area/contracts';
 import { AreaButton, AreaCheckbox, AreaSelect, AreaSwitch, AreaTextField } from '@area/ui';
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { DEFAULT_LOCALE, isLocale } from '../i18n';
+import { useLocale } from '../i18n';
 import { localize } from '../i18n/translated';
 import type { Params } from './graph';
 import { useParamOptions } from './options';
@@ -37,10 +37,10 @@ const {
 }>();
 const emit = defineEmits<{ update: [value: Params[string] | undefined] }>();
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const uid = useId();
-const text = (value: Parameters<typeof localize>[0]) =>
-  localize(value, isLocale(locale.value) ? locale.value : DEFAULT_LOCALE).text;
+const lang = useLocale();
+const text = (value: Parameters<typeof localize>[0]) => localize(value, lang()).text;
 
 const label = computed(() => text(param.label));
 const required = computed(() => param.required !== false);

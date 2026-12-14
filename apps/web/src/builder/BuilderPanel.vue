@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { validateCatalogue, type ParamDescriptor } from '@area/contracts';
-import { AreaButton, AreaIcon } from '@area/ui';
+import { AreaButton, AreaIconButton } from '@area/ui';
 import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { DEFAULT_LOCALE, isLocale } from '../i18n';
+import { useLocale } from '../i18n';
 import { localize } from '../i18n/translated';
 import { useBuilderStore } from '../stores/builder';
 import { useCatalogue } from './catalogue';
@@ -18,8 +18,8 @@ import ParamField from './ParamField.vue';
 const { nodeId } = defineProps<{ nodeId: string }>();
 const emit = defineEmits<{ close: []; change: []; remove: [] }>();
 
-const { t, locale } = useI18n();
-const lang = () => (isLocale(locale.value) ? locale.value : DEFAULT_LOCALE);
+const { t } = useI18n();
+const lang = useLocale();
 const store = useBuilderStore();
 const { nodes, forValidation, about } = useCatalogue();
 const uid = useId();
@@ -132,14 +132,7 @@ function update(key: string, value: Params[string] | undefined) {
           {{ entry ? `${entry.service.label} · ${kindName}` : kindName }}
         </p>
       </div>
-      <button
-        type="button"
-        class="state-layer grid size-10 place-items-center rounded-full text-on-surface-variant"
-        :aria-label="t('builder.panel.close')"
-        @click="emit('close')"
-      >
-        <AreaIcon name="close" />
-      </button>
+      <AreaIconButton icon="close" :label="t('builder.panel.close')" @click="emit('close')" />
     </header>
 
     <div class="flex flex-1 flex-col gap-4 overflow-y-auto p-4">

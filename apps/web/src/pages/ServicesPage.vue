@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { connectionResult, type ConnectionResult, type TranslatedText } from '@area/contracts';
 import { AreaButton, AreaDialog, AreaIcon, AreaIconButton } from '@area/ui';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useAbout } from '../api/about';
+import { CONNECTIONS_KEY, useConnections } from '../api/connections';
 import { api, unwrap } from '../api/client';
 import ServiceConnection from '../components/ServiceConnection.vue';
 import { useLocale } from '../i18n';
@@ -20,10 +21,7 @@ const { t, locale } = useI18n();
 const about = useAbout();
 
 // The user's OAuth2 connections (#190), by service name.
-const connections = useQuery({
-  queryKey: ['connections'],
-  queryFn: () => unwrap(api.GET('/api/connections')),
-});
+const connections = useConnections();
 const connectionOf = (service: string) =>
   connections.data.value?.connections.find((c) => c.service === service);
 
@@ -69,7 +67,7 @@ const disconnect = useMutation({
   mutationFn: (service: string) =>
     unwrap(api.DELETE('/api/connections/{service}', { params: { path: { service } } })),
   onSuccess: () => (confirming.value = undefined),
-  onSettled: () => queryClient.invalidateQueries({ queryKey: ['connections'] }),
+  onSettled: () => queryClient.invalidateQueries({ queryKey: CONNECTIONS_KEY }),
 });
 
 const statusLabel = (service: string) => {

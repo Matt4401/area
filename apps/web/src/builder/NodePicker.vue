@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { AreaDialog, AreaIcon } from '@area/ui';
-import { useQuery } from '@tanstack/vue-query';
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { api, unwrap } from '../api/client';
+import { useConnections } from '../api/connections';
 import { useCatalogue, type CatalogueNode } from './catalogue';
 
 /**
@@ -21,10 +20,7 @@ const emit = defineEmits<{ pick: [node: CatalogueNode]; condition: [] }>();
 
 const { t } = useI18n();
 const { offered } = useCatalogue();
-const connections = useQuery({
-  queryKey: ['connections'],
-  queryFn: () => unwrap(api.GET('/api/connections')),
-});
+const connections = useConnections();
 const uid = useId();
 
 const search = ref('');
