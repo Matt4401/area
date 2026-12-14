@@ -1777,6 +1777,26 @@
               "nextNodeId"
             ],
             "additionalProperties": false
+          },
+          "layout": {
+            "type": "object",
+            "description": "Node positions on the canvas; absent: none",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -2025,6 +2045,26 @@
             ],
             "additionalProperties": false
           },
+          "layout": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Node positions on the canvas; empty when none were saved"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -2094,6 +2134,7 @@
           "version",
           "updatedAt",
           "graph",
+          "layout",
           "createdAt",
           "errors"
         ]
@@ -2355,6 +2396,26 @@
               "nextNodeId"
             ],
             "additionalProperties": false
+          },
+          "layout": {
+            "type": "object",
+            "description": "Node positions on the canvas; absent: none",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            }
           },
           "version": {
             "type": "integer",

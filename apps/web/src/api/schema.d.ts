@@ -701,6 +701,13 @@ export interface components {
                     };
                 };
             };
+            /** @description Node positions on the canvas; absent: none */
+            layout?: {
+                [key: string]: {
+                    x: number;
+                    y: number;
+                };
+            };
             name: string;
         };
         CreateWorkflowDto__schema0: string | number | boolean | components["schemas"]["CreateWorkflowDto__schema0"][] | {
@@ -847,6 +854,13 @@ export interface components {
                     };
                 };
             };
+            /** @description Node positions on the canvas; absent: none */
+            layout?: {
+                [key: string]: {
+                    x: number;
+                    y: number;
+                };
+            };
             name: string;
             /** @description The `version` the client read: a stale one answers 409 */
             version: number;
@@ -922,6 +936,13 @@ export interface components {
             };
             /** Format: uuid */
             id: string;
+            /** @description Node positions on the canvas; empty when none were saved */
+            layout: {
+                [key: string]: {
+                    x: number;
+                    y: number;
+                };
+            };
             name: string;
             /** @enum {string} */
             status: "draft" | "valid";

@@ -41,7 +41,12 @@ const graph: WorkflowGraph = workflowGraph.parse({
     node_5: reaction(null),
   },
 });
-const draft = (name = 'w', status: 'draft' | 'valid' = 'valid') => ({ name, status, graph });
+const draft = (name = 'w', status: 'draft' | 'valid' = 'valid') => ({
+  name,
+  status,
+  graph,
+  layout: {},
+});
 
 beforeAll(async () => {
   pg = await new PostgreSqlContainer(IMAGE).start();
@@ -90,7 +95,10 @@ describe('WorkflowRepository', () => {
 
   test('a list carries no graph', async () => {
     await repo.create(alice, draft());
-    for (const row of await repo.list(alice)) expect(row).not.toHaveProperty('graph');
+    for (const row of await repo.list(alice)) {
+      expect(row).not.toHaveProperty('graph');
+      expect(row).not.toHaveProperty('layout');
+    }
   });
 
   test('a soft-deleted workflow is not returned and is disabled', async () => {

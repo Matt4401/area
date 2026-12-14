@@ -10,6 +10,7 @@ import {
   type ReplaceWorkflowRequest,
   type WorkflowError,
   type WorkflowGraph,
+  type WorkflowLayout,
   type WorkflowResponse,
   type WorkflowSummary,
   validateCatalogue,
@@ -39,10 +40,15 @@ const response = (workflow: Workflow, errors: WorkflowError[]): WorkflowResponse
   enabled: workflow.enabled,
   version: workflow.version,
   graph: workflow.graph,
+  layout: workflow.layout,
   errors,
   createdAt: workflow.createdAt.toISOString(),
   updatedAt: workflow.updatedAt.toISOString(),
 });
+
+/** The positions of nodes the graph has; the others are dropped (#246). */
+const placed = (graph: WorkflowGraph, layout: WorkflowLayout = {}): WorkflowLayout =>
+  Object.fromEntries(Object.entries(layout).filter(([id]) => Object.hasOwn(graph.nodes, id)));
 
 /** Rules of ADR-0022: every save validates and stores the result as `status`. */
 @Injectable()
@@ -52,7 +58,10 @@ export class WorkflowService {
     private readonly catalogue: CatalogueProvider,
   ) {}
 
-  async create(userId: string, { name, graph }: CreateWorkflowRequest): Promise<WorkflowResponse> {
+  async create(
+    userId: string,
+    { name, graph, layout }: CreateWorkflowRequest,
+  ): Promise<WorkflowResponse> {
     if ((await this.repository.count(userId)) >= MAX_WORKFLOWS_PER_USER)
       throw new ConflictException({
         code: 'workflow_limit',
@@ -60,7 +69,10 @@ export class WorkflowService {
       });
     const { errors } = await this.validate(graph);
     const status = errors.length ? 'draft' : 'valid';
-    return response(await this.repository.create(userId, { name, graph, status }), errors);
+    return response(
+      await this.repository.create(userId, { name, graph, status, layout: placed(graph, layout) }),
+      errors,
+    );
   }
 
   async list(userId: string): Promise<WorkflowSummary[]> {
@@ -79,7 +91,7 @@ export class WorkflowService {
   async replace(
     userId: string,
     id: string,
-    { name, graph, version }: ReplaceWorkflowRequest,
+    { name, graph, layout, version }: ReplaceWorkflowRequest,
   ): Promise<WorkflowResponse> {
     const current = await this.repository.byId(userId, id);
     if (!current) throw notFound();
@@ -89,6 +101,7 @@ export class WorkflowService {
     const saved = await this.repository.replace(userId, id, version, {
       name,
       graph,
+      layout: placed(graph, layout),
       status: errors.length ? 'draft' : 'valid',
     });
     if (!saved.ok) throw saved.reason === 'stale' ? stale() : notFound();
