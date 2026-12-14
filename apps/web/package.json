@@ -9,16 +9,18 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && vue-tsc --noEmit -p tsconfig.node.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "api:generate": "node scripts/generate-api.ts"
   },
   "dependencies": {
+    "@area/contracts": "workspace:*",
     "@area/ui": "workspace:*",
+    "openapi-fetch": "^0.17.0",
     "vue": "^3.5.46",
     "vue-i18n": "^11.4.25",
     "vue-router": "^5.6.0"
   },
   "devDependencies": {
-    "@area/contracts": "workspace:*",
     "@area/eslint-config": "workspace:*",
     "@area/tsconfig": "workspace:*",
     "@area/vitest-config": "workspace:*",
@@ -29,6 +31,7 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "eslint-plugin-vuejs-accessibility": "^2.6.3",
     "jsdom": "^31.0.1",
+    "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
