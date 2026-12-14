@@ -50,7 +50,14 @@ const about = aboutJson.parse({
       actions: [],
       reactions: [
         node('discord.send_message', 'Send a message', [
-          { key: 'channel', type: 'select', source: 'dynamic', label: { en: 'Channel' } },
+          { key: 'server', type: 'select', source: 'dynamic', label: { en: 'Server' } },
+          {
+            key: 'channel',
+            type: 'select',
+            source: 'dynamic',
+            dependsOn: ['server'],
+            label: { en: 'Channel' },
+          },
           { key: 'message', type: 'text', label: { en: 'Message' } },
           { key: 'everyone', type: 'boolean', label: { en: 'Mention everyone' } },
           {
@@ -130,6 +137,10 @@ describe('builder page', () => {
       backend: {
         ...signedIn,
         'GET /api/about.json': () => json(200, about),
+        'POST /api/catalog/nodes/discord.send_message/params/server/options': () =>
+          problem(409, 'not_connected'),
+        'POST /api/catalog/nodes/discord.send_message/params/channel/options': () =>
+          problem(409, 'not_connected'),
         'GET /api/connections': () =>
           json(200, {
             connections: [{ service: 'discord', status: 'not_connected', connectable: true }],
@@ -235,8 +246,20 @@ describe('builder page', () => {
     const panel = await screen.findByRole('complementary', { name: 'Send a message' });
     expect(within(panel).getByRole('heading', { name: 'Send a message' })).toHaveFocus();
     expect(within(panel).getByRole('switch', { name: 'Mention everyone' })).not.toBeChecked();
-    const channel = within(panel).getByRole('textbox', { name: 'Channel' });
-    expect(channel).toHaveAccessibleDescription('Type the value by hand.');
+    // Discord is not connected: no list, the value is typed, and the panel says how to get one.
+    const server = await within(panel).findByRole('textbox', { name: 'Server' });
+    expect(server).toHaveAccessibleDescription(
+      'Connect Discord to choose from a list. Until then, type the value.',
+    );
+    expect(within(panel).getAllByRole('link', { name: 'Connect Discord' })[0]).toHaveAttribute(
+      'href',
+      '/services',
+    );
+    expect(
+      within(panel).getByText('Fill in Server first: the choices depend on it.'),
+    ).toBeVisible();
+    await user.type(server, 'g1');
+    const channel = await within(panel).findByRole('textbox', { name: 'Channel' });
     await user.type(channel, '1123');
     await user.type(within(panel).getByRole('textbox', { name: 'Message' }), 'Hi');
     await user.type(within(panel).getByRole('spinbutton', { name: 'Amount' }), '5');
@@ -246,7 +269,13 @@ describe('builder page', () => {
       expect((await lastGraph(fetch)).nodes.node_2).toEqual({
         kind: 'reaction',
         ref: 'discord.send_message',
-        params: { channel: '1123', message: 'Hi', everyone: false, deleteAfter: 300 },
+        params: {
+          server: 'g1',
+          channel: '1123',
+          message: 'Hi',
+          everyone: false,
+          deleteAfter: 300,
+        },
         next: null,
       }),
     );
@@ -254,6 +283,70 @@ describe('builder page', () => {
     expect(
       await axe(document.body, { rules: { 'color-contrast': { enabled: false } } }),
     ).toHaveNoViolations();
+  });
+
+  it('lists the choices of a dynamic select from the account, with what it depends on', async () => {
+    const user = userEvent.setup();
+    const sendMessage = {
+      kind: 'reaction',
+      ref: 'discord.send_message',
+      params: { everyone: false, channel: 'old' },
+      next: null,
+    };
+    let down = false;
+    const { fetch } = await openBuilder({
+      [`GET /api/workflows/${ID}`]: () =>
+        json(
+          200,
+          workflow({ graph: { ...graph, nodes: { ...graph.nodes, node_1: sendMessage } } }),
+        ),
+      'POST /api/catalog/nodes/discord.send_message/params/server/options': () => {
+        // Fails once, then answers.
+        down = !down;
+        return down
+          ? problem(503, 'service_unavailable')
+          : json(200, { options: [{ value: 'g1', label: 'AREA HQ' }] });
+      },
+      'POST /api/catalog/nodes/discord.send_message/params/channel/options': async (r: Request) => {
+        const { values } = (await r.clone().json()) as { values: Record<string, string> };
+        return json(200, {
+          options: values.server === 'g1' ? [{ value: 'c1', label: '#general' }] : [],
+        });
+      },
+    });
+    await screen.findByText('Send a message');
+    document.querySelector<HTMLElement>('[data-id="node_1"]')!.focus();
+    await user.keyboard('{Enter}');
+    const panel = await screen.findByRole('complementary', { name: 'Send a message' });
+
+    // The first try fails: the value can be typed, or the list asked again.
+    await within(panel).findByText('The choices could not be loaded. You can type the value.');
+    await user.click(within(panel).getByRole('button', { name: 'Load the choices again' }));
+    const server = await within(panel).findByRole('combobox', { name: /^Server/ });
+    // Channel waits for a server, and keeps its saved value visible.
+    expect(within(panel).getByRole('combobox', { name: /^Channel/ })).toBeDisabled();
+
+    server.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(screen.getByRole('option', { name: 'AREA HQ' })).toHaveFocus());
+    await user.keyboard('{Enter}');
+    const channel = await within(panel).findByRole('combobox', { name: /^Channel/ });
+    await waitFor(() => expect(channel).toBeEnabled());
+    channel.focus();
+    await user.keyboard('{Enter}');
+    // The saved value is still offered, named for what it is; the account's choices come first.
+    await waitFor(() =>
+      expect(screen.getByRole('option', { name: 'old (no longer in your account)' })).toHaveFocus(),
+    );
+    await user.keyboard('{ArrowUp}');
+    expect(screen.getByRole('option', { name: '#general' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+
+    await waitFor(async () =>
+      expect((await lastGraph(fetch)).nodes.node_1).toMatchObject({
+        params: { server: 'g1', channel: 'c1' },
+      }),
+    );
   });
 
   it('shows a saved error under its field, then changes and removes the step', async () => {

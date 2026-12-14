@@ -172,7 +172,6 @@
       "atMost": "Au plus {max}.",
       "integer": "Un nombre entier.",
       "maxLength": "{n} caractères au plus.",
-      "dynamic": "Saisissez la valeur à la main.",
       "choose": "Choisir…",
       "amount": "Valeur",
       "unitLabel": "Unité",
@@ -194,7 +193,17 @@
       "deprecated": "Cette étape va être retirée de son service. Changez-la dès que possible.",
       "unused": "Des réglages enregistrés ne servent plus : {keys}. Ils disparaîtront au prochain changement d'étape.",
       "changeAction": "Changer d'Action",
-      "changeReaction": "Changer de REAction"
+      "changeReaction": "Changer de REAction",
+      "fillFirst": "Renseignez d'abord {names} : les choix en dépendent.",
+      "loadingChoices": "Chargement des choix depuis votre compte…",
+      "noChoices": "Rien à choisir dans votre compte {name}.",
+      "not_connected": "Connectez {name} pour choisir dans une liste. En attendant, saisissez la valeur.",
+      "connection_revoked": "{name} doit être reconnecté pour afficher la liste. En attendant, saisissez la valeur.",
+      "choicesFailed": "Les choix n'ont pas pu être chargés. Vous pouvez saisir la valeur.",
+      "retryChoices": "Recharger les choix",
+      "connect": "Connecter {name}",
+      "reconnect": "Reconnecter {name}",
+      "notInList": "{value} (n'est plus dans votre compte)"
     }
   },
   "services": {

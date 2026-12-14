@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { ParamDescriptor } from '@area/contracts';
-import { AreaCheckbox, AreaSelect, AreaSwitch, AreaTextField } from '@area/ui';
+import { AreaButton, AreaCheckbox, AreaSelect, AreaSwitch, AreaTextField } from '@area/ui';
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DEFAULT_LOCALE, isLocale } from '../i18n';
 import { localize } from '../i18n/translated';
 import type { Params } from './graph';
+import { useParamOptions } from './options';
 import {
   DURATION_UNITS,
   fromLocalInput,
@@ -23,11 +24,14 @@ import {
 const {
   param,
   value,
+  node,
   error = undefined,
   disabled = false,
 } = defineProps<{
   param: ParamDescriptor;
   value: Params[string] | undefined;
+  /** The node the param belongs to: a dynamic select asks its choices with the others' values. */
+  node: { ref: string; service: string; params: Params; labelOf: (key: string) => string };
   error?: string;
   disabled?: boolean;
 }>();
@@ -45,11 +49,20 @@ const required = computed(() => param.required !== false);
 const isReference = computed(
   () => typeof value === 'string' && /^\{\{[^{}]*\}\}$/.test(value.trim()),
 );
+const { state: list, retry } = useParamOptions(
+  () => node.ref,
+  () => param,
+  () => node.params,
+);
+/** A dynamic list that cannot be shown yet: the select stays, disabled, until it can. */
+const listPending = computed(() => ['waiting', 'loading'].includes(list.value.status));
 const widget = computed(() => {
   if (isReference.value) return 'text';
   if (param.type === 'select') {
-    if (!('options' in param)) return 'dynamic';
-    return param.multiple ? 'checkboxes' : 'select';
+    const status = list.value.status;
+    // Without its list (not connected, connector down), the value can still be typed.
+    if (status !== 'static' && status !== 'ready' && !listPending.value) return 'dynamic';
+    return param.multiple && !listPending.value ? 'checkboxes' : 'select';
   }
   return param.type;
 });
@@ -75,7 +88,15 @@ const limits = computed(() => {
 });
 const help = computed(() => {
   const parts = [param.description && text(param.description), limits.value];
-  if (widget.value === 'dynamic') parts.push(t('builder.panel.dynamic'));
+  const state = list.value;
+  if (state.status === 'waiting')
+    parts.push(t('builder.panel.fillFirst', { names: state.missing.map(node.labelOf).join(', ') }));
+  else if (state.status === 'loading') parts.push(t('builder.panel.loadingChoices'));
+  else if (state.status === 'ready' && !state.options.length)
+    parts.push(t('builder.panel.noChoices', { name: node.service }));
+  else if (state.status === 'not_connected' || state.status === 'connection_revoked')
+    parts.push(t(`builder.panel.${state.status}`, { name: node.service }));
+  else if (state.status === 'failed') parts.push(t('builder.panel.choicesFailed'));
   return parts.filter(Boolean).join(' ') || undefined;
 });
 const shownError = computed(() =>
@@ -99,12 +120,20 @@ function setText(next: string) {
   } else emit('update', next === '' ? undefined : next);
 }
 
-const options = computed(() =>
-  'options' in param
-    ? param.options.map((option) => ({ value: option.value, label: text(option.label) }))
-    : [],
+const chosen = computed(() =>
+  Array.isArray(value) ? (value as string[]) : typeof value === 'string' ? [value] : [],
 );
-const chosen = computed(() => (Array.isArray(value) ? (value as string[]) : []));
+const options = computed(() => {
+  if ('options' in param)
+    return param.options.map((option) => ({ value: option.value, label: text(option.label) }));
+  if (list.value.status !== 'ready') return [];
+  // A saved value missing from the account's list (deleted channel, other account) stays visible.
+  const fetched = list.value.options;
+  const gone = chosen.value
+    .filter((v) => !fetched.some((option) => option.value === v))
+    .map((v) => ({ value: v, label: t('builder.panel.notInList', { value: v }) }));
+  return [...fetched, ...gone];
+});
 function toggle(option: string, on: boolean | 'indeterminate') {
   const next = on === true ? [...chosen.value, option] : chosen.value.filter((v) => v !== option);
   emit('update', next.length ? next : undefined);
@@ -190,7 +219,7 @@ const units = computed(() =>
       :options="options"
       :model-value="typeof value === 'string' ? value : undefined"
       :placeholder="t('builder.panel.choose')"
-      :disabled="disabled"
+      :disabled="disabled || listPending"
       @update:model-value="(next?: string) => emit('update', next)"
     />
     <fieldset v-else-if="widget === 'checkboxes'" class="flex flex-col gap-1">
@@ -237,5 +266,17 @@ const units = computed(() =>
     >
       {{ shownError ?? help }}
     </p>
+  </div>
+  <div v-if="list.status === 'not_connected' || list.status === 'connection_revoked'" class="-mt-2">
+    <RouterLink :to="{ name: 'services' }" class="text-label-large text-primary underline">
+      {{
+        t(list.status === 'not_connected' ? 'builder.panel.connect' : 'builder.panel.reconnect', {
+          name: node.service,
+        })
+      }}
+    </RouterLink>
+  </div>
+  <div v-else-if="list.status === 'failed'" class="-mt-2">
+    <AreaButton variant="text" @click="retry">{{ t('builder.panel.retryChoices') }}</AreaButton>
   </div>
 </template>

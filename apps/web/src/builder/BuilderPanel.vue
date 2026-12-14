@@ -3,6 +3,8 @@ import { validateCatalogue, type ParamDescriptor } from '@area/contracts';
 import { AreaButton, AreaIcon } from '@area/ui';
 import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { DEFAULT_LOCALE, isLocale } from '../i18n';
+import { localize } from '../i18n/translated';
 import { useBuilderStore } from '../stores/builder';
 import { useCatalogue } from './catalogue';
 import { setParam, type Params } from './graph';
@@ -16,7 +18,8 @@ import ParamField from './ParamField.vue';
 const { nodeId } = defineProps<{ nodeId: string }>();
 const emit = defineEmits<{ close: []; change: []; remove: [] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const lang = () => (isLocale(locale.value) ? locale.value : DEFAULT_LOCALE);
 const store = useBuilderStore();
 const { nodes, forValidation, about } = useCatalogue();
 const uid = useId();
@@ -78,6 +81,17 @@ const alerts = computed(() => {
   if (unused.length) list.push(t('builder.panel.unused', { keys: unused.join(', ') }));
   return list;
 });
+
+/** What a dynamic select needs to ask for its choices. */
+const context = computed(() => ({
+  ref: node.value?.ref ?? '',
+  service: entry.value?.service.label ?? '',
+  params: node.value?.params ?? {},
+  labelOf: (key: string) => {
+    const param = entry.value?.descriptor.params.find((p) => p.key === key);
+    return param ? localize(param.label, lang()).text : key;
+  },
+}));
 
 function update(key: string, value: Params[string] | undefined) {
   touched.value.add(key);
@@ -144,6 +158,7 @@ function update(key: string, value: Params[string] | undefined) {
         :key="`${node.ref}:${param.key}`"
         :param="param"
         :value="node.params[param.key]"
+        :node="context"
         :error="fieldError(param)"
         :disabled="!store.editable"
         @update="(value) => update(param.key, value)"

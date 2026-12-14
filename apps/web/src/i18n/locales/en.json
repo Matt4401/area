@@ -172,7 +172,6 @@
       "atMost": "At most {max}.",
       "integer": "A whole number.",
       "maxLength": "At most {n} characters.",
-      "dynamic": "Type the value by hand.",
       "choose": "Choose…",
       "amount": "Amount",
       "unitLabel": "Unit",
@@ -194,7 +193,17 @@
       "deprecated": "This step will be removed from its service. Change it when you can.",
       "unused": "Some saved settings are no longer used: {keys}. They go away on the next change of step.",
       "changeAction": "Change Action",
-      "changeReaction": "Change REAction"
+      "changeReaction": "Change REAction",
+      "fillFirst": "Fill in {names} first: the choices depend on it.",
+      "loadingChoices": "Loading the choices from your account…",
+      "noChoices": "Nothing to choose from in your {name} account.",
+      "not_connected": "Connect {name} to choose from a list. Until then, type the value.",
+      "connection_revoked": "{name} needs reconnecting to show the list. Until then, type the value.",
+      "choicesFailed": "The choices could not be loaded. You can type the value.",
+      "retryChoices": "Load the choices again",
+      "connect": "Connect {name}",
+      "reconnect": "Reconnect {name}",
+      "notInList": "{value} (no longer in your account)"
     }
   },
   "services": {
