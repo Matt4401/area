@@ -13,6 +13,7 @@ import deleteIcon from '@material-symbols/svg-400/outlined/delete.svg?raw';
 import edit from '@material-symbols/svg-400/outlined/edit.svg?raw';
 import error from '@material-symbols/svg-400/outlined/error.svg?raw';
 import history from '@material-symbols/svg-400/outlined/history.svg?raw';
+import keyboard from '@material-symbols/svg-400/outlined/keyboard.svg?raw';
 import keyboardArrowDown from '@material-symbols/svg-400/outlined/keyboard_arrow_down.svg?raw';
 import logout from '@material-symbols/svg-400/outlined/logout.svg?raw';
 import remove from '@material-symbols/svg-400/outlined/remove.svg?raw';
@@ -36,6 +37,7 @@ export const icons = {
   edit: pathOf(edit),
   error: pathOf(error),
   history: pathOf(history),
+  keyboard: pathOf(keyboard),
   keyboardArrowDown: pathOf(keyboardArrowDown),
   logout: pathOf(logout),
   remove: pathOf(remove),
