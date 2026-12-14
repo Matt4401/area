@@ -2,6 +2,7 @@ import { UNAVAILABLE_AFTER_MS } from '@area/contracts';
 import { dbEnv } from '@area/db';
 import { brokerEnv } from '@area/messaging';
 import { z } from 'zod';
+import { credentialsEnv } from '#modules/credentials/credentials.env.ts';
 import { identityEnv } from '#modules/identity/identity.env.ts';
 
 export const coreEnv = z
@@ -18,6 +19,7 @@ export const coreEnv = z
     /** A connector not heard from this long is unavailable: three heartbeat intervals (ADR-0020). */
     CATALOG_UNAVAILABLE_AFTER_MS: z.coerce.number().int().min(1_000).default(UNAVAILABLE_AFTER_MS),
     ...identityEnv,
+    ...credentialsEnv,
   })
   .refine((env) => !env.GOOGLE_CLIENT_ID === !env.GOOGLE_CLIENT_SECRET, {
     message: 'Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither',

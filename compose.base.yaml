@@ -74,6 +74,8 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:?see .env.example}
+      # Delegated tokens, encrypted at rest (credentials module, ADR-0023).
+      CREDENTIALS_ENCRYPTION_KEYS: ${CREDENTIALS_ENCRYPTION_KEYS:?see .env.example}
     tmpfs:
       - /tmp
     networks: [default, data]
