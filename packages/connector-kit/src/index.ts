@@ -11,3 +11,4 @@ export { migrateConnector, type MigrateConnectorOptions } from './migrate.ts';
 export { CONNECTOR_MANIFEST } from './manifest.token.ts';
 export { CORE_QUEUES, connectorQueue } from '@area/messaging';
 export { TokenClient } from './token.client.ts';
+export { OptionsFor, type OptionsContext, type OptionsProvider } from './options.ts';

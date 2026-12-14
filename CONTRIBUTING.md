@@ -156,7 +156,7 @@ To add a table, a migration or a database, follow [packages/db/README.md](packag
 
 ### Connectors
 
-A connector (one per Service) is a service of its own (ADR-0001, ADR-0006), generated from [`apps/connector-template`](apps/connector-template/). Shared logic lives in [`@area/connector-kit`](packages/connector-kit/): `bootstrapConnector` (Nest on Fastify, validated config, its `DbModule`, its broker client and outbox relay, a heartbeat to `core.catalog` every 30 s, `GET /health`, manifest validated at boot then published to `core.catalog`, consumer of its queue `connector.<name>`), `TokenClient` and `migrateConnector`. A connector holds only what is specific to it.
+A connector (one per Service) is a service of its own (ADR-0001, ADR-0006), generated from [`apps/connector-template`](apps/connector-template/). Shared logic lives in [`@area/connector-kit`](packages/connector-kit/): `bootstrapConnector` (Nest on Fastify, validated config, its `DbModule`, its broker client and outbox relay, a heartbeat to `core.catalog` every 30 s, `GET /health`, manifest validated at boot then published to `core.catalog`, consumer of its queue `connector.<name>`), `TokenClient`, `@OptionsFor` (the options of a dynamic `select` parameter, from the user's account) and `migrateConnector`. A connector holds only what is specific to it.
 
 ```sh
 pnpm new-connector github

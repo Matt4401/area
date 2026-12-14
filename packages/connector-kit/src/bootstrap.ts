@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { type DynamicModule, Logger, type LogLevel, Module } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { DiscoveryModule, NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ConfigService, createConfigModule, type ServiceConfigOptions } from '@area/config';
 import { type ConnectorManifest, connectorManifest } from '@area/contracts';
@@ -18,6 +18,7 @@ import type { ConnectorEnvSchema } from './env.ts';
 import { HealthController } from './health.controller.ts';
 import { Heartbeat } from './heartbeat.ts';
 import { CONNECTOR_MANIFEST } from './manifest.token.ts';
+import { OptionsRegistry, optionsController } from './options.ts';
 import { TokenClient } from './token.client.ts';
 
 /**
@@ -64,10 +65,17 @@ export async function createConnectorApp(
       // ADR-0008: talks to core through RabbitMQ only; its outbox is in its own database.
       MessagingModule.forRoot({ envPrefix }),
       OutboxModule.forRoot({ db: options.db.name }),
+      // Finds the @OptionsFor providers of the connector's own modules (#170).
+      DiscoveryModule,
       ...(options.imports ?? []),
     ],
-    controllers: [HealthController],
-    providers: [{ provide: CONNECTOR_MANIFEST, useValue: manifest }, TokenClient, Heartbeat],
+    controllers: [HealthController, optionsController(connectorQueue(manifest.name))],
+    providers: [
+      { provide: CONNECTOR_MANIFEST, useValue: manifest },
+      TokenClient,
+      Heartbeat,
+      OptionsRegistry,
+    ],
     exports: [CONNECTOR_MANIFEST, TokenClient],
   };
   const app = await NestFactory.create<NestFastifyApplication>(root, new FastifyAdapter(), {
