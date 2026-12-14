@@ -82,13 +82,13 @@ Alternatives considered: a graph snapshot copied into every run (self-contained,
 | Level | Statuses |
 | :-- | :-- |
 | Run | `running`, `succeeded`, `failed` |
-| Node | `pending`, `running`, `succeeded`, `failed`, `skipped`, `cancelled` |
+| Node | `pending`, `running`, `succeeded`, `failed`, `skipped`, `canceled` |
 
 - `skipped`: the node is on the **untaken branch** of a condition. When a condition resolves, the engine writes a `skipped` result for every node of that branch, with `skippedBy` set to the condition's id.
-- `cancelled`: the node **never ran because an earlier node failed**. The engine writes it when the run ends `failed`, with `skippedBy` set to the failed node's id.
+- `canceled`: the node **never ran because an earlier node failed**. The engine writes it when the run ends `failed`, with `skippedBy` set to the failed node's id.
 - An empty branch writes nothing and ends the run `succeeded`.
-- `cancelled` here is not user cancel, which is left for the Final and will need its own name.
-- Every node of the version has a row in every attempt, so a client never diffs the graph against results to show greyed nodes.
+- `canceled` here is not user cancel, which is left for the Final and will need its own name.
+- A node the walk has not reached has **no row**, and no row means `pending`. Rows exist once a node is running, ended, `skipped` or `canceled`, so the engine writes nothing up front and a crashed walk leaves no holes to repair. The run history API fills the missing nodes from the version's graph.
 
 ### Node result
 
@@ -103,7 +103,7 @@ A result holds, per `(run_id, attempt, node_id)`:
 | `error` | `code`, `message`, `retryable` |
 | `tries[]` | Per try: number, start, duration, error code, delay before the next try |
 | `deadLettered` | `true` when the job went to the dead-letter queue |
-| `skippedBy` | The node that caused `skipped` or `cancelled` |
+| `skippedBy` | The node that caused `skipped` or `canceled` |
 | `logs[]` | Log lines of the node |
 | timestamps | `startedAt`, `finishedAt` |
 
@@ -124,7 +124,7 @@ This completes the table of [MVP scope](../mvp.md).
 | Situation | Behaviour |
 | :-- | :-- |
 | Transient error (5xx, timeout, rate limit) | Retried up to 3 times with exponential backoff, by the engine |
-| Retries exhausted | Node `failed`, job dead-lettered, following nodes `cancelled`, run `failed` |
+| Retries exhausted | Node `failed`, job dead-lettered, following nodes `canceled`, run `failed` |
 | `missing_key` (a declared key with no value in the run context; `null` is a value) | Node `failed` at once, no retry; the error lists every missing node and key. `is_null`, `not_null`, `empty` and `not_empty` read an absent key as `null` and never raise it |
 | Rule compares incompatible types (for example `gt` on a string or `contains` on a number; no coercion, and `eq` between different types is simply false) | The condition node fails with `type_mismatch`, no retry, even if another rule already decides the outcome; the `decision` lists every rule with its actual value and, for the failing ones, an `error`; its `branch` is `null`; run `failed` |
 | Connector restarts during a job | The job is redelivered (acknowledged after processing) and ignored if its key already completed |
@@ -161,7 +161,7 @@ The `engine` module owns the tables (`engine.schema.ts`); no other module import
 
 - `workflow_versions(workflow_id, version, graph)`, written by `createRun` with an idempotent insert and never updated. `runs` references it.
 - `runs` carries `user_id` (copied at creation, for ownership checks) and a unique `(workflow_id, event_key)`. `run_attempts(run_id, attempt)` holds one row per attempt.
-- `node_results` is keyed `(run_id, attempt, node_id)`; `node_tries` adds `try`, so a redelivered result hits the key. A result already `succeeded`, `failed`, `skipped` or `cancelled` is not rewritten.
+- `node_results` is keyed `(run_id, attempt, node_id)`; `node_tries` adds `try`, so a redelivered result hits the key. A result already `succeeded`, `failed`, `skipped` or `canceled` is not rewritten.
 - `input`, `output` and the trigger are stored as the `{ value, truncated, sizeBytes }` wrapper, cut per field above `RUN_VALUE_MAX_BYTES` (default 65536, bytes of JSON). `decision`, `error` and `logs` are redacted but not cut.
 - The graph comes from `WorkflowReader.current(workflowId)`, which returns the owner, version and graph together; the workflow module keeps only the current graph.
 
@@ -180,7 +180,9 @@ The `engine` module owns the tables (`engine.schema.ts`); no other module import
 - Every result row and job message carries `attempt` and `try`, and connectors dedupe on `run_id + attempt + node_id`.
 - [ADR-0008](0008-message-broker.md) says the connector retries; here the engine decides and republishes to the retry queues, so the retry queues are written by the engine. An amendment note is added there.
 - The catalogue manifest gains a `sensitive` marker on output keys ([ADR-0020](0020-service-catalogue-and-about-json.md)).
-- A run writes a row for every node of its version in every attempt, including `skipped` and `cancelled` ones.
+- A run writes a row for every node the walk reaches, plus `skipped` and `canceled` ones; a node without a row is `pending`, which the run history API derives from the version's graph ([#228](https://github.com/Matt4401/area/issues/228)).
+- The engine reads `triggerId` of a detected event as the workflow id, since an MVP workflow has one trigger. Several triggers per workflow need a mapping ([#288](https://github.com/Matt4401/area/issues/288)).
+- The engine redacts with the key denylist only until the catalogue's `sensitive` keys are wired in ([#289](https://github.com/Matt4401/area/issues/289)).
 - A re-run of a purged run is refused, so retention bounds how long a failure can be replayed.
 - The dead-letter queue and re-run stay independent, so a replayed dead letter in the Final must reconcile with the run's attempts.
 
@@ -188,7 +190,7 @@ The `engine` module owns the tables (`engine.schema.ts`); no other module import
 
 - [ ] A redelivered job (same `run_id + attempt + node_id`) is ignored, and a re-run (new attempt) executes.
 - [ ] A re-run requested while an attempt is `running` answers `409`.
-- [ ] A reaction failing with 503 is retried 3 times by the engine, then the node is `failed`, `deadLettered` is set and the later nodes are `cancelled`.
+- [ ] A reaction failing with 503 is retried 3 times by the engine, then the node is `failed`, `deadLettered` is set and the later nodes are `canceled`.
 - [ ] A condition on an untaken branch leaves `skipped` results with `skippedBy` set to the condition.
 - [ ] A value above 64 KB is stored truncated and the next node still receives it whole; re-run failed on it is refused.
 - [ ] A payload with a `token` key, or a key marked `sensitive`, is stored as `[redacted]`.
