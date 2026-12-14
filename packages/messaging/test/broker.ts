@@ -1,11 +1,11 @@
 // RabbitMQ for integration tests (Testcontainers), provisioned by the same
 // broker-bootstrap image as Docker Compose (ADR-0008).
-import { fileURLToPath } from 'node:url';
 import amqp from 'amqplib';
 import { GenericContainer, Network, type StartedTestContainer, Wait } from 'testcontainers';
 
 const IMAGE = 'rabbitmq:4.4.1-management-alpine'; // same tag as compose.yaml
-const bootstrapDir = fileURLToPath(new URL('../../../infra/rabbitmq', import.meta.url));
+/** Built once from infra/rabbitmq by global-setup.ts. */
+export const BOOTSTRAP_IMAGE = 'area/broker-bootstrap:test';
 const ADMIN = { user: 'area-admin', password: 'admin-pw' };
 
 export interface TestBroker {
@@ -36,12 +36,8 @@ export async function startBroker(options: {
     .withWaitStrategy(Wait.forLogMessage(/Server startup complete/))
     .start();
 
-  const image = await GenericContainer.fromDockerfile(bootstrapDir).build(
-    'area/broker-bootstrap:test',
-    { deleteOnExit: false },
-  );
   const upper = options.user.toUpperCase().replaceAll('-', '_');
-  await image
+  await new GenericContainer(BOOTSTRAP_IMAGE)
     .withNetwork(network)
     .withEnvironment({
       RABBITMQ_ADMIN_PASSWORD: ADMIN.password,
