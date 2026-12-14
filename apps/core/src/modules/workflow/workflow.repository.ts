@@ -70,6 +70,15 @@ export class WorkflowRepository {
     return row && parsed(row);
   }
 
+  /** Any user's live workflow, for the engine through `WorkflowReader`. */
+  async current(id: string): Promise<Workflow | undefined> {
+    const [row] = await this.db
+      .select()
+      .from(workflows)
+      .where(and(eq(workflows.id, id), isNull(workflows.deletedAt)));
+    return row && parsed(row);
+  }
+
   /** Replaces name, graph and layout if `version` is still the stored one, and increments it. */
   async replace(
     userId: string,
