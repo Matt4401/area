@@ -80,7 +80,7 @@ const full = (mutate: (nodes: Nodes) => void = () => {}): WorkflowGraph => {
     node_1: {
       kind: 'condition',
       ref: null,
-      params: { join: 'AND', rules: [{ key: 'trigger.title', operator: 'exists' }] },
+      params: { join: 'AND', rules: [{ key: 'trigger.title', operator: 'not_null' }] },
       then: 'node_2',
       else: null,
     },

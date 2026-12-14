@@ -29,7 +29,7 @@ const graph = (kind: string) => ({
     node_1: {
       kind: 'condition',
       ref: null,
-      params: { join: 'OR', rules: [{ key: 'trigger.x', operator: 'exists' }] },
+      params: { join: 'OR', rules: [{ key: 'trigger.x', operator: 'not_null' }] },
       then: null,
       else: null,
     },

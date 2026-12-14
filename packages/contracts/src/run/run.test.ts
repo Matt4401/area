@@ -51,6 +51,23 @@ describe('decision', () => {
     rules: [{ key: 'trigger.n', operator: 'gt', value: 3, actual: 5, matched: true }],
     branch: 'then',
   };
+  test('a failed rule leaves no branch', () =>
+    expect(
+      decision.safeParse({
+        join: 'AND',
+        rules: [
+          {
+            key: 'trigger.n',
+            operator: 'gt',
+            value: 3,
+            actual: 'x',
+            matched: false,
+            error: 'type_mismatch',
+          },
+        ],
+        branch: null,
+      }).success,
+    ).toBe(true));
   test('a decision with its rules parses', () => expect(decision.safeParse(ok).success).toBe(true));
   test('an unknown branch or a rule without `matched` is rejected', () => {
     expect(decision.safeParse({ ...ok, branch: 'maybe' }).success).toBe(false);

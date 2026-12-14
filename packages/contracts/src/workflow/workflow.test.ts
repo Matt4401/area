@@ -26,7 +26,7 @@ const graph = (): Loose => ({
         join: 'OR',
         rules: [
           { key: 'trigger.title', operator: 'contains', value: 'bug' },
-          { key: 'trigger.assignee', operator: 'exists' },
+          { key: 'trigger.assignee', operator: 'not_null' },
         ],
       },
       then: 'node_2',
@@ -39,6 +39,8 @@ const graph = (): Loose => ({
     node_6: reaction(null),
   },
 });
+
+const rules = (g: Loose) => (g.nodes.node_1!.params as { rules: Record<string, unknown>[] }).rules;
 
 describe('workflowGraph', () => {
   test('accepts a trigger, five reactions and a condition', () => {
@@ -59,6 +61,9 @@ describe('workflowGraph', () => {
     ['unknown field', (g: Loose) => (g.nodes.node_2!.extra = 1)],
     ['condition without then', (g: Loose) => delete g.nodes.node_1!.then],
     ['condition without else', (g: Loose) => delete g.nodes.node_1!.else],
+    ['a binary rule without value', (g: Loose) => delete rules(g)[0]!.value],
+    ['a unary rule with a value', (g: Loose) => (rules(g)[1]!.value = 'x')],
+    ['the removed exists operator', (g: Loose) => (rules(g)[1]!.operator = 'exists')],
   ])('rejects %s', (_, mutate) => {
     const g = graph();
     mutate(g);

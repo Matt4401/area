@@ -30,6 +30,12 @@ const graph = (params: Record<string, unknown> = {}, rules: unknown[] = []) =>
 const codes = (g: WorkflowGraph) => validateReferences(g, catalogue).map((e) => e.code);
 
 describe('validateReferences', () => {
+  test('str() wraps a reference; other functions are refused', () => {
+    expect(validateReferences(graph({ a: '{{ str(trigger.title) }}' }), catalogue)).toEqual([]);
+    expect(codes(graph({ a: '{{ upper(trigger.title) }}' }))).toEqual(['unknown_function']);
+    expect(codes(graph({ a: '{{ str(trigger.nope) }}' }))).toEqual(['unknown_key']);
+  });
+
   test('accepts references to declared keys of earlier nodes, nested and in rules', () => {
     const g = graph(
       { a: 'hi {{ trigger.title }}', b: ['{{trigger.url}}', { c: '{{ trigger.title }}' }] },
@@ -61,7 +67,9 @@ describe('validateReferences', () => {
   });
 
   test('skips an escaped brace pair', () => {
-    expect(codes(graph({ a: 'literal \\{{ nope }} and {{ trigger.title }}' }))).toEqual([]);
+    expect(codes(graph({ a: 'literal \\{{ nope \\}} and {{ trigger.title }}' }))).toEqual([]);
+    expect(codes(graph({ a: '\\\\{{ nope.x }}' }))).toEqual(['unknown_node']);
+    expect(codes(graph({ a: 'stray }}' }))).toEqual(['invalid_reference']);
   });
 
   test('refuses an unknown node id', () => {
@@ -76,7 +84,7 @@ describe('validateReferences', () => {
 
   test('checks rule keys and values', () => {
     const g = graph({}, [
-      { key: 'node_2.messageId', operator: 'exists' },
+      { key: 'node_2.messageId', operator: 'not_null' },
       { key: 'trigger.title', operator: 'eq', value: '{{ x }}' },
     ]);
     expect(codes(g)).toEqual(['not_earlier', 'invalid_reference']);

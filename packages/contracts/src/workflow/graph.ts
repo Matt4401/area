@@ -19,16 +19,36 @@ export const ruleOperators = [
   'gte',
   'lt',
   'lte',
-  'exists',
+  'is_null',
+  'not_null',
+  'empty',
+  'not_empty',
 ] as const;
 
-export const rule = z.strictObject({
+/** Operators that take no `value`. */
+export const unaryOperators: readonly (typeof ruleOperators)[number][] = [
+  'is_null',
+  'not_null',
+  'empty',
+  'not_empty',
+];
+
+export const ruleBase = z.strictObject({
   /** Reference path without braces, e.g. `trigger.title`. */
   key: z.string().min(1),
   operator: z.enum(ruleOperators),
-  /** Unused by `exists`. */
+  /** Required by every operator but `is_null`, `not_null`, `empty` and `not_empty`, which refuse it. */
   value: z.union([z.string(), z.number(), z.boolean()]).optional(),
 });
+
+export const rule = ruleBase.refine(
+  (r) => unaryOperators.includes(r.operator) === (r.value === undefined),
+  {
+    message:
+      'value is required, except for is_null, not_null, empty and not_empty, which refuse it',
+    path: ['value'],
+  },
+);
 export type Rule = z.infer<typeof rule>;
 
 const trigger = z.strictObject({

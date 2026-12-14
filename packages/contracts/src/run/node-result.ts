@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { nodeId, rule } from '../workflow/graph.js';
+import { nodeId, ruleBase } from '../workflow/graph.js';
 import { jobError } from '../messages/flows.js';
 
 /** Run model (ADR-0024). Optional or nullable fields are the ones retention can purge. */
@@ -37,13 +37,18 @@ export type Payload = z.infer<typeof payload>;
 export const decision = z.strictObject({
   join: z.enum(['AND', 'OR']),
   rules: z.array(
-    rule.extend({
+    ruleBase.extend({
+      /** The expected value once references are resolved; absent for unary operators. */
+      value: z.json().optional(),
       /** Absent when the key did not resolve. */
       actual: z.json().optional(),
       matched: z.boolean(),
+      /** Set when the rule could not be evaluated; `matched` is then false. */
+      error: z.enum(['missing_key', 'type_mismatch']).optional(),
     }),
   ),
-  branch: z.enum(['then', 'else']),
+  /** Null when a rule failed: no branch was taken. */
+  branch: z.enum(['then', 'else']).nullable(),
 });
 export type Decision = z.infer<typeof decision>;
 
