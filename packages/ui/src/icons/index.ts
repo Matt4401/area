@@ -15,6 +15,7 @@ import history from '@material-symbols/svg-400/outlined/history.svg?raw';
 import keyboardArrowDown from '@material-symbols/svg-400/outlined/keyboard_arrow_down.svg?raw';
 import logout from '@material-symbols/svg-400/outlined/logout.svg?raw';
 import remove from '@material-symbols/svg-400/outlined/remove.svg?raw';
+import search from '@material-symbols/svg-400/outlined/search.svg?raw';
 import settingsFill from '@material-symbols/svg-400/outlined/settings-fill.svg?raw';
 import settings from '@material-symbols/svg-400/outlined/settings.svg?raw';
 
@@ -36,6 +37,7 @@ export const icons = {
   keyboardArrowDown: pathOf(keyboardArrowDown),
   logout: pathOf(logout),
   remove: pathOf(remove),
+  search: pathOf(search),
   settings: pathOf(settings),
   settingsFill: pathOf(settingsFill),
 } as const;

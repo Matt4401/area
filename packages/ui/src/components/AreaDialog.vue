@@ -26,6 +26,8 @@ const {
   description?: string;
 }>();
 const open = defineModel<boolean>('open', { default: false });
+/** Fired before focus moves into the dialog; `preventDefault()` it to focus another field. */
+const emit = defineEmits<{ openAutoFocus: [event: Event] }>();
 </script>
 
 <template>
@@ -37,6 +39,7 @@ const open = defineModel<boolean>('open', { default: false });
       <DialogOverlay class="animate-fade fixed inset-0 z-40 bg-scrim/32" />
       <DialogContent
         class="animate-pop fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[min(560px,calc(100vw-48px))] -translate-1/2 flex-col gap-4 overflow-y-auto rounded-extra-large bg-surface-container-high p-6 text-on-surface-variant shadow-lg outline-none"
+        @open-auto-focus="emit('openAutoFocus', $event)"
       >
         <div class="flex items-start justify-between gap-4">
           <DialogTitle class="text-headline-small text-on-surface">{{ title }}</DialogTitle>
