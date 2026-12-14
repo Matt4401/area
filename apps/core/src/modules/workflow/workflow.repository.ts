@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { workflowGraph } from '@area/contracts';
 import { type Db, InjectDb } from '@area/db';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import { workflows } from './workflow.schema.ts';
 
 type Row = typeof workflows.$inferSelect;
@@ -44,6 +44,15 @@ export class WorkflowRepository {
     return parsed(row!);
   }
 
+  /** Live workflows of the user. */
+  async count(userId: string): Promise<number> {
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(workflows)
+      .where(and(eq(workflows.userId, userId), isNull(workflows.deletedAt)));
+    return row?.n ?? 0;
+  }
+
   list(userId: string): Promise<WorkflowSummary[]> {
     return this.db
       .select(summary)
@@ -73,11 +82,22 @@ export class WorkflowRepository {
     return { ok: false, reason: (await this.byId(userId, id)) ? 'stale' : 'not_found' };
   }
 
-  async setEnabled(userId: string, id: string, enabled: boolean): Promise<Workflow | undefined> {
+  /**
+   * Enabling passes `validated`: the version whose graph was just checked. The update only applies
+   * to that version, so a save that landed meanwhile is never enabled unvalidated, and it stores
+   * `status: 'valid'` with it, which a draft that validates now needs for the table's check.
+   * Disabling needs nothing. Returns undefined when there is no such workflow or it moved on.
+   */
+  async setEnabled(
+    userId: string,
+    id: string,
+    enabled: boolean,
+    validated?: { version: number },
+  ): Promise<Workflow | undefined> {
     const [row] = await this.db
       .update(workflows)
-      .set({ enabled, updatedAt: new Date() })
-      .where(mine(userId, id))
+      .set({ enabled, ...(validated && { status: 'valid' as const }), updatedAt: new Date() })
+      .where(and(mine(userId, id), validated && eq(workflows.version, validated.version)))
       .returning();
     return row && parsed(row);
   }

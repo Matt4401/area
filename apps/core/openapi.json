@@ -452,6 +452,404 @@
         ]
       }
     },
+    "/api/workflows": {
+      "post": {
+        "operationId": "WorkflowController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorkflowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: one `errors[]` entry per invalid field",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`foreign_origin`: cross-site request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`workflow_limit`: the user already has the most workflows allowed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Workflows"
+        ]
+      },
+      "get": {
+        "operationId": "WorkflowController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Newest first, without the graph",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Workflows"
+        ]
+      }
+    },
+    "/api/workflows/{id}": {
+      "get": {
+        "operationId": "WorkflowController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workflow, or it belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Workflows"
+        ]
+      },
+      "put": {
+        "operationId": "WorkflowController_replace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceWorkflowDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: one `errors[]` entry per invalid field",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`foreign_origin`: cross-site request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workflow, or it belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`workflow_stale`: the version is behind, reload the workflow",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`workflow_invalid`: the workflow does not validate; `workflowErrors` says why (only on an enabled workflow)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Workflows"
+        ]
+      },
+      "patch": {
+        "operationId": "WorkflowController_setEnabled",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetEnabledDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`validation_failed`: one `errors[]` entry per invalid field",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`foreign_origin`: cross-site request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workflow, or it belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`workflow_invalid`: the workflow does not validate; `workflowErrors` says why",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Workflows"
+        ]
+      },
+      "delete": {
+        "operationId": "WorkflowController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "`unauthorized`: no valid session",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`foreign_origin`: cross-site request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: no such workflow, or it belongs to someone else",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Workflows"
+        ]
+      }
+    },
     "/api/about.json": {
       "get": {
         "operationId": "CatalogController_about",
@@ -577,6 +975,61 @@
               },
               "required": [
                 "path",
+                "message"
+              ]
+            }
+          },
+          "workflowErrors": {
+            "description": "Only with `code: \"workflow_invalid\"`: why the workflow cannot be saved or enabled",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "missing_trigger",
+                    "trigger_kind",
+                    "extra_trigger",
+                    "trigger_target",
+                    "dangling_pointer",
+                    "merge",
+                    "cycle",
+                    "orphan",
+                    "second_condition",
+                    "next_node_id",
+                    "invalid_reference",
+                    "unknown_node",
+                    "not_earlier",
+                    "condition_source",
+                    "unknown_ref",
+                    "unknown_key",
+                    "wrong_kind",
+                    "missing_param",
+                    "unknown_param",
+                    "invalid_value",
+                    "service_unavailable"
+                  ]
+                },
+                "nodeId": {
+                  "description": "The node to highlight; absent for a whole-graph error",
+                  "type": "string"
+                },
+                "param": {
+                  "description": "The parameter that failed, for a catalogue error",
+                  "type": "string"
+                },
+                "reference": {
+                  "description": "The `{{ }}` reference that failed, without braces",
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "English, for developers: clients show their own text per `code`"
+                }
+              },
+              "required": [
+                "code",
                 "message"
               ]
             }
@@ -791,6 +1244,827 @@
         "required": [
           "email"
         ]
+      },
+      "CreateWorkflowDto__schema0": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateWorkflowDto__schema0"
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CreateWorkflowDto__schema0"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "CreateWorkflowDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "graph": {
+            "type": "object",
+            "properties": {
+              "nodes": {
+                "type": "object",
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "trigger"
+                          ]
+                        },
+                        "ref": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "params": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "$ref": "#/components/schemas/CreateWorkflowDto__schema0"
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "ref",
+                        "params",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "reaction"
+                          ]
+                        },
+                        "ref": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "params": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "$ref": "#/components/schemas/CreateWorkflowDto__schema0"
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "ref",
+                        "params",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "condition"
+                          ]
+                        },
+                        "ref": {
+                          "type": "null"
+                        },
+                        "params": {
+                          "type": "object",
+                          "properties": {
+                            "join": {
+                              "type": "string",
+                              "enum": [
+                                "AND",
+                                "OR"
+                              ]
+                            },
+                            "rules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "operator": {
+                                    "type": "string",
+                                    "enum": [
+                                      "eq",
+                                      "neq",
+                                      "contains",
+                                      "starts_with",
+                                      "gt",
+                                      "gte",
+                                      "lt",
+                                      "lte",
+                                      "exists"
+                                    ]
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "operator"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "join",
+                            "rules"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "then": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        },
+                        "else": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "ref",
+                        "params",
+                        "then",
+                        "else"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "nextNodeId": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "nodes",
+              "nextNodeId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "name",
+          "graph"
+        ],
+        "additionalProperties": false
+      },
+      "WorkflowDto__schema0": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDto__schema0"
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/WorkflowDto__schema0"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "WorkflowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "valid"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "graph": {
+            "type": "object",
+            "properties": {
+              "nodes": {
+                "type": "object",
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "trigger"
+                          ]
+                        },
+                        "ref": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "params": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "$ref": "#/components/schemas/WorkflowDto__schema0"
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "ref",
+                        "params",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "reaction"
+                          ]
+                        },
+                        "ref": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "params": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "$ref": "#/components/schemas/WorkflowDto__schema0"
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "ref",
+                        "params",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "condition"
+                          ]
+                        },
+                        "ref": {
+                          "type": "null"
+                        },
+                        "params": {
+                          "type": "object",
+                          "properties": {
+                            "join": {
+                              "type": "string",
+                              "enum": [
+                                "AND",
+                                "OR"
+                              ]
+                            },
+                            "rules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "operator": {
+                                    "type": "string",
+                                    "enum": [
+                                      "eq",
+                                      "neq",
+                                      "contains",
+                                      "starts_with",
+                                      "gt",
+                                      "gte",
+                                      "lt",
+                                      "lte",
+                                      "exists"
+                                    ]
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "operator"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "join",
+                            "rules"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "then": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        },
+                        "else": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "ref",
+                        "params",
+                        "then",
+                        "else"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "nextNodeId": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "nodes",
+              "nextNodeId"
+            ],
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "missing_trigger",
+                    "trigger_kind",
+                    "extra_trigger",
+                    "trigger_target",
+                    "dangling_pointer",
+                    "merge",
+                    "cycle",
+                    "orphan",
+                    "second_condition",
+                    "next_node_id",
+                    "invalid_reference",
+                    "unknown_node",
+                    "not_earlier",
+                    "condition_source",
+                    "unknown_ref",
+                    "unknown_key",
+                    "wrong_kind",
+                    "missing_param",
+                    "unknown_param",
+                    "invalid_value",
+                    "service_unavailable"
+                  ]
+                },
+                "nodeId": {
+                  "description": "The node to highlight; absent for a whole-graph error",
+                  "type": "string"
+                },
+                "param": {
+                  "description": "The parameter that failed, for a catalogue error",
+                  "type": "string"
+                },
+                "reference": {
+                  "description": "The `{{ }}` reference that failed, without braces",
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "English, for developers: clients show their own text per `code`"
+                }
+              },
+              "required": [
+                "code",
+                "message"
+              ]
+            },
+            "description": "Why the workflow is a draft; empty when valid"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "enabled",
+          "version",
+          "updatedAt",
+          "graph",
+          "createdAt",
+          "errors"
+        ]
+      },
+      "WorkflowSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "valid"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "enabled",
+          "version",
+          "updatedAt"
+        ]
+      },
+      "ReplaceWorkflowDto__schema0": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplaceWorkflowDto__schema0"
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ReplaceWorkflowDto__schema0"
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "ReplaceWorkflowDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "graph": {
+            "type": "object",
+            "properties": {
+              "nodes": {
+                "type": "object",
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "trigger"
+                          ]
+                        },
+                        "ref": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "params": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "$ref": "#/components/schemas/ReplaceWorkflowDto__schema0"
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "ref",
+                        "params",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "reaction"
+                          ]
+                        },
+                        "ref": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "params": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "$ref": "#/components/schemas/ReplaceWorkflowDto__schema0"
+                          }
+                        },
+                        "next": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "ref",
+                        "params",
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "condition"
+                          ]
+                        },
+                        "ref": {
+                          "type": "null"
+                        },
+                        "params": {
+                          "type": "object",
+                          "properties": {
+                            "join": {
+                              "type": "string",
+                              "enum": [
+                                "AND",
+                                "OR"
+                              ]
+                            },
+                            "rules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "operator": {
+                                    "type": "string",
+                                    "enum": [
+                                      "eq",
+                                      "neq",
+                                      "contains",
+                                      "starts_with",
+                                      "gt",
+                                      "gte",
+                                      "lt",
+                                      "lte",
+                                      "exists"
+                                    ]
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "boolean"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "operator"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "join",
+                            "rules"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "then": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        },
+                        "else": {
+                          "type": "string",
+                          "pattern": "^(trigger|node_\\d+)$",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "ref",
+                        "params",
+                        "then",
+                        "else"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "nextNodeId": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "nodes",
+              "nextNodeId"
+            ],
+            "additionalProperties": false
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "The `version` the client read: a stale one answers 409"
+          }
+        },
+        "required": [
+          "name",
+          "graph",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "SetEnabledDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
       },
       "AboutJsonDto": {
         "type": "object",
