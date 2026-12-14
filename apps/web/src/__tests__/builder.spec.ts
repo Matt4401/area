@@ -1,4 +1,4 @@
-import { aboutJson, type WorkflowGraph } from '@area/contracts';
+import { aboutJson, validateStructure, type WorkflowGraph } from '@area/contracts';
 import { screen, waitFor, within } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
 import { createPinia, setActivePinia } from 'pinia';
@@ -533,6 +533,124 @@ describe('builder page', () => {
         rules: [{}, { key: 'trigger.comments', operator: 'gt', value: 5 }],
       }),
     );
+  });
+
+  const focusStep = (id: string) =>
+    waitFor(() => {
+      const step = document.querySelector<HTMLElement>(`.vue-flow__node[data-id="${id}"]`);
+      expect(step).not.toBeNull();
+      step!.focus();
+      expect(step).toHaveFocus();
+    });
+
+  it('builds a trigger, 4 reactions and a two-branch condition with the keyboard only', async () => {
+    const user = userEvent.setup();
+    const { fetch } = await openBuilder({
+      [`GET /api/workflows/${ID}`]: () =>
+        json(200, workflow({ status: 'draft', graph: { nodes: {}, nextNodeId: 1 } })),
+    });
+    /** Picks the first result of a search in the picker, then leaves the panel with Escape. */
+    const pickFirst = async (search: string) => {
+      const dialog = await screen.findByRole('dialog');
+      await waitFor(() => expect(within(dialog).getByRole('searchbox')).toHaveFocus());
+      await user.keyboard(`${search}{Enter}`);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      const panel = await screen.findByRole('complementary');
+      await waitFor(() => expect(within(panel).getByRole('heading')).toHaveFocus());
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
+    };
+
+    (await screen.findByRole('button', { name: /Add a trigger/ })).focus();
+    await user.keyboard('{Enter}');
+    await pickFirst('issue');
+    // Escape put focus back on the trigger: A adds after it.
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-id', 'trigger'));
+    await user.keyboard('a');
+    await pickFirst('label'); // node_1
+    await user.keyboard('a');
+    await pickFirst('condition'); // node_2
+    await user.keyboard('a');
+    await pickFirst('message'); // node_3, then branch
+    await user.keyboard('{ArrowLeft}');
+    expect(document.activeElement).toHaveAttribute('data-id', 'node_2');
+    await user.keyboard('a');
+    await pickFirst('label'); // node_4, else branch
+    await user.keyboard('a');
+    await pickFirst('message'); // node_5 after node_4
+    expect(
+      screen.getByText('Send a message (Discord) added after Add a label (GitHub)'),
+    ).toBeInTheDocument();
+
+    await waitFor(async () => {
+      const saved = await lastGraph(fetch);
+      expect(saved.nodes.node_2).toMatchObject({
+        kind: 'condition',
+        then: 'node_3',
+        else: 'node_4',
+      });
+      expect(saved.nodes.node_4).toMatchObject({ next: 'node_5' });
+      expect(Object.values(saved.nodes).filter((n) => n.kind === 'reaction')).toHaveLength(4);
+      expect(validateStructure(saved)).toEqual([]);
+    });
+    expect(
+      await axe(document.body, { rules: { 'color-contrast': { enabled: false } } }),
+    ).toHaveNoViolations();
+  });
+
+  it('links, unlinks and removes from the keyboard, under the same guard as the mouse', async () => {
+    const user = userEvent.setup();
+    const chain: WorkflowGraph = {
+      nodes: {
+        trigger: { ...graph.nodes.trigger!, next: 'node_1' } as WorkflowGraph['nodes'][string],
+        node_1: { kind: 'reaction', ref: 'github.add_label', params: {}, next: 'node_2' },
+        node_2: { kind: 'reaction', ref: 'github.add_label', params: {}, next: null },
+      },
+      nextNodeId: 3,
+    };
+    const { fetch } = await openBuilder({
+      [`GET /api/workflows/${ID}`]: () => json(200, workflow({ graph: chain })),
+    });
+    await focusStep('node_2');
+    await user.keyboard('l');
+    let dialog = await screen.findByRole('dialog', { name: 'Wires from Add a label (GitHub)' });
+    const leadsTo = within(dialog).getByRole('combobox', { name: 'Leads to' });
+    // node_1 already has a way in: a second one is a merge, refused and said in the dialog.
+    leadsTo.focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('listbox');
+    await user.keyboard('{ArrowDown}{Enter}'); // the trigger is not offered: node_1
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      "Branches can't merge: each step has one way in.",
+    );
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // Unlink node_1: node_2 stays on the canvas, unconnected, and can be linked back.
+    await focusStep('node_1');
+    await user.keyboard('l');
+    dialog = await screen.findByRole('dialog', { name: 'Wires from Add a label (GitHub)' });
+    within(dialog).getByRole('combobox', { name: 'Leads to' }).focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('listbox');
+    await user.keyboard('{Home}{Enter}');
+    await waitFor(async () =>
+      expect((await lastGraph(fetch)).nodes.node_1).toMatchObject({ next: null }),
+    );
+    expect(document.querySelector('.vue-flow__node[data-id="node_2"]')).not.toBeNull();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByText(/now ends here/)).toBeInTheDocument();
+
+    // Delete removes the focused step and puts focus on the one before.
+    await focusStep('node_1');
+    await user.keyboard('{Delete}');
+    await waitFor(() => expect(document.activeElement).toHaveAttribute('data-id', 'trigger'));
+    expect(screen.getByText('Add a label (GitHub) removed')).toBeInTheDocument();
+
+    await user.keyboard('?');
+    const help = await screen.findByRole('dialog', { name: 'Keyboard shortcuts' });
+    expect(within(help).getByText('Remove the focused step')).toBeVisible();
   });
 
   it('shows a saved error under its field, then changes and removes the step', async () => {

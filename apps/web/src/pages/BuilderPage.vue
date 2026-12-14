@@ -2,7 +2,7 @@
 import { AreaButton, AreaDialog, AreaIcon, AreaSwitch } from '@area/ui';
 import { Background, Controls, VueFlow, type Connection, type NodeChangeset } from '@xyflow/vue';
 import '@xyflow/vue/dist/style.css';
-import { computed, onBeforeUnmount, provide, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import BuilderAdd from '../builder/BuilderAdd.vue';
@@ -10,6 +10,8 @@ import BuilderLink from '../builder/BuilderLink.vue';
 import BuilderPanel from '../builder/BuilderPanel.vue';
 import BuilderStep from '../builder/BuilderStep.vue';
 import ConditionPanel from '../builder/ConditionPanel.vue';
+import LinkDialog from '../builder/LinkDialog.vue';
+import ShortcutsDialog from '../builder/ShortcutsDialog.vue';
 import { useCatalogue, type CatalogueNode } from '../builder/catalogue';
 import { BUILDER } from '../builder/context';
 import { toFlow, type Wire } from '../builder/flow';
@@ -62,13 +64,27 @@ watch(
 const flow = computed(() => {
   const { nodes, edges } = toFlow(store.graph);
   // The selection lives in the store: the panel and the canvas show the same node.
+  // Steps and wires are named for screen readers, not by their ids.
   return {
     nodes: nodes.map((node) =>
-      node.type === 'step' ? { ...node, selected: node.id === store.selected } : node,
+      node.type === 'step'
+        ? { ...node, selected: node.id === store.selected, ariaLabel: nameOf(node.id) }
+        : node,
     ),
-    edges,
+    edges: edges.map((edge) => ({
+      ...edge,
+      ariaLabel: edge.target.startsWith('add:')
+        ? t('builder.wireEnd', { from: nameOf(edge.source), branch: branchName(edge.sourceHandle) })
+        : t('builder.wire', {
+            from: nameOf(edge.source),
+            to: nameOf(edge.target),
+            branch: branchName(edge.sourceHandle),
+          }),
+    })),
   };
 });
+const branchName = (branch: Branch) =>
+  branch === 'next' ? '' : ` (${t(`builder.branch.${branch}`)})`;
 /** The node whose panel is open: its parameters, or a condition's rules. */
 const panelNode = computed(() =>
   store.selected && store.graph.nodes[store.selected] ? store.selected : undefined,
@@ -88,8 +104,11 @@ function onNodesChange(changes: NodeChangeset) {
     store.selected = undefined;
 }
 // xyflow puts aria-label="Handle" on role-less divs (an axe error). Handles are a
-// mouse shortcut for wires; the keyboard path comes with #251.
-const ARIA = { 'handle.ariaLabel': undefined as unknown as string };
+// mouse shortcut for wires; the keyboard has the L shortcut (#251).
+const ARIA = computed(() => ({
+  'handle.ariaLabel': undefined as unknown as string,
+  'node.a11yDescription.default': t('builder.keys.nodeHint'),
+}));
 
 function nameOf(nodeId: string): string {
   const node = store.graph.nodes[nodeId];
@@ -119,9 +138,109 @@ const chooserTitle = computed(() => {
   return t(forAction.value ? 'builder.picker.triggerTitle' : 'builder.picker.title');
 });
 
+/** What the last action did, for screen readers ("Send a message added after Trigger"). */
+const announced = ref('');
+function announce(text: string) {
+  announced.value = '';
+  void nextTick(() => (announced.value = text));
+}
+/** Moves focus to a step on the canvas once it is drawn. */
+async function focusNode(id: string | undefined) {
+  if (!id) return;
+  await nextTick();
+  document.querySelector<HTMLElement>(`.vue-flow__node[data-id="${id}"]`)?.focus();
+}
+
+/** The step before each step, from its pointers. */
+const parents = computed(() => {
+  const map = new Map<string, string>();
+  for (const [id, node] of Object.entries(store.graph.nodes))
+    for (const to of node.kind === 'condition' ? [node.then, node.else] : [node.next])
+      if (to) map.set(to, id);
+  return map;
+});
+
 function removeNode(nodeId: string) {
-  if (store.edit(remove(store.graph, nodeId)) && store.selected === nodeId)
-    store.selected = undefined;
+  const name = nameOf(nodeId);
+  const before = parents.value.get(nodeId);
+  if (!store.edit(remove(store.graph, nodeId))) return;
+  if (store.selected === nodeId) store.selected = undefined;
+  announce(t('builder.announce.removed', { name }));
+  void focusNode(before ?? 'trigger');
+}
+function closePanel() {
+  const id = store.selected;
+  store.selected = undefined;
+  void focusNode(id);
+}
+
+/** Where a new step goes from a node: after it, or the first empty branch of a condition. */
+function slotAfter(nodeId: string): Slot {
+  const node = store.graph.nodes[nodeId];
+  if (node?.kind !== 'condition') return { from: nodeId, branch: 'next' };
+  return { from: nodeId, branch: node.then !== null && node.else === null ? 'else' : 'then' };
+}
+
+const linking = ref<string>();
+const linkOpen = computed({
+  get: () => linking.value !== undefined,
+  set: (value) => {
+    if (!value) linking.value = undefined;
+  },
+});
+function onLinked(from: string, _branch: Branch, to: string | null) {
+  announce(
+    to
+      ? t('builder.announce.linked', { from: nameOf(from), to: nameOf(to) })
+      : t('builder.announce.unlinked', { from: nameOf(from) }),
+  );
+}
+const helpOpen = ref(false);
+
+/**
+ * Keyboard on the canvas (#251), on a focused step: arrows follow the wires,
+ * A adds after it, L changes its wires, Delete removes it. Enter selects it (xyflow).
+ */
+function onCanvasKey(event: KeyboardEvent) {
+  if (event.key === '?') {
+    event.preventDefault();
+    helpOpen.value = true;
+    return;
+  }
+  const element = event.target as HTMLElement;
+  if (!element.classList?.contains('vue-flow__node-step')) return;
+  const id = element.dataset.id;
+  const node = id ? store.graph.nodes[id] : undefined;
+  if (!id || !node || event.ctrlKey || event.metaKey || event.altKey) return;
+  const next = node.kind === 'condition' ? [node.then, node.else] : [node.next];
+  const go = (to: string | null | undefined) => {
+    event.preventDefault();
+    void focusNode(to ?? undefined);
+  };
+  switch (event.key) {
+    case 'ArrowRight':
+      return go(next[0] ?? next[1]);
+    case 'ArrowDown':
+      return go(next[1] ?? next[0]);
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      return go(parents.value.get(id));
+    case 'a':
+    case 'A':
+    case '+':
+      event.preventDefault();
+      if (store.editable) chooser.value = { slot: slotAfter(id) };
+      return;
+    case 'l':
+    case 'L':
+      event.preventDefault();
+      if (store.editable) linking.value = id;
+      return;
+    case 'Delete':
+    case 'Backspace':
+      event.preventDefault();
+      if (store.editable) removeNode(id);
+  }
 }
 provide(BUILDER, {
   insert: (slot) => (chooser.value = { slot }),
@@ -143,14 +262,24 @@ function pick(node: CatalogueNode) {
     if (store.edit({ graph: setTrigger(store.graph, node.id, params) })) store.selected = 'trigger';
   } else {
     const result = insert(store.graph, open.slot, { kind: 'reaction', ref: node.id, params });
-    if (store.edit(result) && result.id) store.selected = result.id;
+    if (store.edit(result) && result.id) {
+      store.selected = result.id;
+      announce(
+        t('builder.announce.added', { name: nameOf(result.id), after: nameOf(open.slot.from) }),
+      );
+    }
   }
 }
 function addCondition() {
   const open = chooser.value;
   if (open && 'slot' in open && open.slot) {
     const result = insert(store.graph, open.slot, { kind: 'condition' });
-    if (store.edit(result) && result.id) store.selected = result.id;
+    if (store.edit(result) && result.id) {
+      store.selected = result.id;
+      announce(
+        t('builder.announce.added', { name: nameOf(result.id), after: nameOf(open.slot.from) }),
+      );
+    }
   }
 }
 function onConnect(connection: Connection) {
@@ -193,6 +322,14 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
         {{ stateText }}
       </span>
       <span class="flex-1" />
+      <button
+        type="button"
+        class="state-layer grid size-10 shrink-0 place-items-center rounded-full text-on-surface-variant"
+        :aria-label="t('builder.keys.title')"
+        @click="helpOpen = true"
+      >
+        <AreaIcon name="keyboard" />
+      </button>
       <span
         class="hidden rounded-small border border-outline-variant px-2.5 py-1 text-label-medium text-on-surface-variant min-[600px]:inline"
       >
@@ -207,7 +344,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
     </header>
 
     <div class="relative flex min-h-0 flex-1">
-      <main id="main" tabindex="-1" class="relative flex-1 outline-none">
+      <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- shortcuts of the focused step, see onCanvasKey -->
+      <main id="main" tabindex="-1" class="relative flex-1 outline-none" @keydown="onCanvasKey">
         <div
           v-if="loadError"
           role="alert"
@@ -261,17 +399,18 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
         >
           {{ t('builder.rejected') }}
         </p>
+        <p role="status" class="sr-only">{{ announced }}</p>
       </main>
       <ConditionPanel
         v-if="panelNode && panelIsCondition"
         :node-id="panelNode"
-        @close="store.selected = undefined"
+        @close="closePanel"
         @remove="removeNode(panelNode!)"
       />
       <BuilderPanel
         v-else-if="panelNode"
         :node-id="panelNode"
-        @close="store.selected = undefined"
+        @close="closePanel"
         @change="chooser = { change: panelNode! }"
         @remove="removeNode(panelNode!)"
       />
@@ -287,6 +426,14 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
       @pick="pick"
       @condition="addCondition"
     />
+    <LinkDialog
+      v-if="linking"
+      v-model:open="linkOpen"
+      :node-id="linking"
+      :name-of="nameOf"
+      @changed="onLinked"
+    />
+    <ShortcutsDialog v-model:open="helpOpen" />
     <AreaDialog
       v-model:open="conflictOpen"
       :title="t('builder.conflict.title')"

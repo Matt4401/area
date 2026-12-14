@@ -59,41 +59,59 @@ export function toFlow(graph: WorkflowGraph): Flow {
     flow.nodes.push(addButton('add:trigger', { x: 0, y: 0 }, null));
     return flow;
   }
-  // Walk from the trigger; a graph that passed the guard is a tree with one path per branch.
   const seen = new Set<string>();
-  const queue: { id: string; column: number; row: number }[] = [
-    { id: 'trigger', column: 0, row: 0 },
-  ];
-  while (queue.length) {
-    const { id, column, row } = queue.shift()!;
-    const node = graph.nodes[id];
-    if (!node || seen.has(id)) continue;
-    seen.add(id);
-    flow.nodes.push({
-      id,
-      type: 'step',
-      position: { x: column * COLUMN, y: row * ROW },
-      data: { nodeId: id },
-    });
-    for (const [branch, to] of pointers(node)) {
-      const slot: Slot = { from: id, branch };
-      const nextRow = branch === 'else' ? row + 1 : row;
-      const targetId = to ?? `add:${id}:${branch}`;
-      if (to === null)
-        flow.nodes.push(
-          addButton(targetId, { x: (column + 1) * COLUMN, y: nextRow * ROW + ADD_OFFSET }, slot),
-        );
-      else queue.push({ id: to, column: column + 1, row: nextRow });
-      flow.edges.push({
-        id: `${id}:${branch}`,
-        type: 'link',
-        source: id,
-        target: targetId,
-        sourceHandle: branch,
-        // The wire to an open end already ends in an add button.
-        data: { slot, insertable: to !== null },
+  let lastRow = 0;
+  // Walk from a root; a graph that passed the guard is a tree with one path per branch.
+  const walk = (root: string, startRow: number) => {
+    const queue: { id: string; column: number; row: number }[] = [
+      { id: root, column: root === 'trigger' ? 0 : 1, row: startRow },
+    ];
+    while (queue.length) {
+      const { id, column, row } = queue.shift()!;
+      const node = graph.nodes[id];
+      if (!node || seen.has(id)) continue;
+      seen.add(id);
+      lastRow = Math.max(lastRow, row);
+      flow.nodes.push({
+        id,
+        type: 'step',
+        position: { x: column * COLUMN, y: row * ROW },
+        data: { nodeId: id },
       });
+      for (const [branch, to] of pointers(node)) {
+        const slot: Slot = { from: id, branch };
+        const nextRow = branch === 'else' ? row + 1 : row;
+        const targetId = to ?? `add:${id}:${branch}`;
+        if (to === null)
+          flow.nodes.push(
+            addButton(
+              targetId,
+              { x: (column + 1) * COLUMN, y: nextRow * ROW + ADD_OFFSET },
+              slot,
+            ),
+          );
+        else queue.push({ id: to, column: column + 1, row: nextRow });
+        flow.edges.push({
+          id: `${id}:${branch}`,
+          type: 'link',
+          source: id,
+          target: targetId,
+          sourceHandle: branch,
+          // The wire to an open end already ends in an add button.
+          data: { slot, insertable: to !== null },
+        });
+      }
     }
-  }
+  };
+  walk('trigger', 0);
+
+  // Steps unlinked from the trigger (a draft, ADR-0022) get their own rows below,
+  // so they can be linked again. Each loose chain starts at a step nothing points to.
+  const pointed = new Set(
+    Object.values(graph.nodes).flatMap((node) => pointers(node).map(([, to]) => to)),
+  );
+  const loose = Object.keys(graph.nodes).filter((id) => !seen.has(id));
+  for (const id of [...loose.filter((id) => !pointed.has(id)), ...loose])
+    if (!seen.has(id)) walk(id, lastRow + 2);
   return flow;
 }

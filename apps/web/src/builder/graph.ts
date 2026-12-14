@@ -21,10 +21,7 @@ export interface Slot {
 
 /** Why an edit was refused; shown to the user, never applied to the graph. */
 export type Refusal =
-  | Extract<
-      StructuralErrorCode,
-      'merge' | 'cycle' | 'second_condition' | 'trigger_target' | 'orphan'
-    >
+  | Extract<StructuralErrorCode, 'merge' | 'cycle' | 'second_condition' | 'trigger_target'>
   | 'trigger_delete'
   | 'condition_branches';
 
@@ -163,6 +160,18 @@ export function remove(graph: WorkflowGraph, id: string): EditResult {
   return guard(graph, next);
 }
 
+/**
+ * Empties a slot: what followed is unlinked from the trigger. That is a draft
+ * (ADR-0022), drawn apart on the canvas until it is linked again.
+ */
+export function disconnect(graph: WorkflowGraph, slot: Slot): EditResult {
+  const next = clone(graph);
+  const from = next.nodes[slot.from];
+  if (!from) return { graph };
+  point(from, slot.branch, null);
+  return guard(graph, next);
+}
+
 /** Points a slot to an existing node (a wire drawn on the canvas). */
 export function connect(graph: WorkflowGraph, slot: Slot, to: string): EditResult {
   const next = clone(graph);
@@ -177,7 +186,6 @@ const GUARDED = new Set<StructuralErrorCode>([
   'cycle',
   'second_condition',
   'trigger_target',
-  'orphan',
 ]);
 
 /**

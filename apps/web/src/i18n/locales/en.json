@@ -136,7 +136,6 @@
       "cycle": "A workflow can't loop back on itself.",
       "second_condition": "A workflow has at most one condition, and never one inside a branch.",
       "trigger_target": "Nothing can lead back to the trigger.",
-      "orphan": "This would leave steps unreachable.",
       "trigger_delete": "The trigger can't be removed. Change it instead.",
       "condition_branches": "Empty one branch of the condition before removing it."
     },
@@ -259,6 +258,36 @@
         "lte": "is at most",
         "exists": "has a value"
       }
+    },
+    "wire": "Wire from {from}{branch} to {to}",
+    "wireEnd": "Wire from {from}{branch} to its end",
+    "announce": {
+      "added": "{name} added after {after}",
+      "removed": "{name} removed",
+      "linked": "{from} now leads to {to}",
+      "unlinked": "{from} now ends here. The steps after it are no longer connected."
+    },
+    "links": {
+      "title": "Wires from {name}",
+      "hint": "Choose what comes next. Steps that nothing leads to stay on the canvas, unconnected, until you link them again.",
+      "next": "Leads to",
+      "then": "Then leads to",
+      "else": "Else leads to",
+      "end": "Nothing: the workflow ends here",
+      "done": "Done"
+    },
+    "keys": {
+      "title": "Keyboard shortcuts",
+      "close": "Close",
+      "nodeHint": "Enter opens its settings. Arrows follow the wires. A adds a step after it, L changes its wires, Delete removes it. Question mark lists the shortcuts.",
+      "tab": "Move between steps, add buttons and wires",
+      "arrows": "Follow the wires: right and down go forward (down takes the else branch), left and up go back",
+      "enter": "Open the settings of the focused step",
+      "add": "Add a step after the focused step (in an empty branch for a condition)",
+      "link": "Change the wires of the focused step: link or unlink",
+      "delete": "Remove the focused step",
+      "escape": "Close the settings and go back to the step",
+      "help": "Show this list"
     }
   },
   "services": {

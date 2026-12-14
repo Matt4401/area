@@ -4,6 +4,7 @@ import type { NodeDescriptor } from '@area/contracts';
 import {
   changeRef,
   connect,
+  disconnect,
   emptyGraph,
   insert,
   remove,
@@ -274,5 +275,31 @@ describe('builder condition rules', () => {
       valueProblem({ key: 'a.b', operator: 'contains', value: 'x' }, 'string'),
     ).toBeUndefined();
     expect(valueProblem({ key: 'a.b', operator: 'exists' }, 'number')).toBeUndefined();
+  });
+});
+
+describe('builder wires', () => {
+  it('unlinks into a draft whose loose steps are still drawn, and links them back', () => {
+    const loose = graphOf(disconnect(chain(), { from: 'trigger', branch: 'next' }));
+    expect(loose.nodes.trigger).toMatchObject({ next: null });
+    expect(validateStructure(loose).map((e) => e.code)).toContain('orphan');
+    const flow = toFlow(loose);
+    const y = (id: string) => flow.nodes.find((n) => n.id === id)!.position.y;
+    expect(y('node_1')).toBeGreaterThan(y('trigger'));
+    expect(flow.nodes.some((n) => n.id === 'node_2')).toBe(true);
+
+    const back = graphOf(connect(loose, { from: 'trigger', branch: 'next' }, 'node_1'));
+    expect(validateStructure(back)).toEqual([]);
+  });
+
+  it('still refuses a wire that merges or loops', () => {
+    // node_2 already has a way in (node_1): pointing the trigger at it merges.
+    expect(connect(chain(), { from: 'trigger', branch: 'next' }, 'node_2')).toEqual({
+      refused: 'merge',
+    });
+    const loose = graphOf(disconnect(chain(), { from: 'node_1', branch: 'next' }));
+    expect(connect(loose, { from: 'node_2', branch: 'next' }, 'node_2')).toEqual({
+      refused: 'cycle',
+    });
   });
 });

@@ -136,7 +136,6 @@
       "cycle": "Un workflow ne peut pas boucler sur lui-même.",
       "second_condition": "Un workflow a au plus une condition, jamais dans une branche.",
       "trigger_target": "Rien ne peut ramener au déclencheur.",
-      "orphan": "Des étapes deviendraient inaccessibles.",
       "trigger_delete": "Le déclencheur ne peut pas être supprimé. Changez-le plutôt.",
       "condition_branches": "Videz une branche de la condition avant de la supprimer."
     },
@@ -259,6 +258,36 @@
         "lte": "est au plus",
         "exists": "a une valeur"
       }
+    },
+    "wire": "Lien de {from}{branch} vers {to}",
+    "wireEnd": "Lien de {from}{branch} vers sa fin",
+    "announce": {
+      "added": "{name} ajouté après {after}",
+      "removed": "{name} supprimé",
+      "linked": "{from} mène maintenant à {to}",
+      "unlinked": "{from} se termine maintenant ici. Les étapes suivantes ne sont plus reliées."
+    },
+    "links": {
+      "title": "Liens de {name}",
+      "hint": "Choisissez la suite. Les étapes auxquelles rien ne mène restent sur le canevas, non reliées, jusqu'à ce que vous les reliiez.",
+      "next": "Mène à",
+      "then": "Alors mène à",
+      "else": "Sinon mène à",
+      "end": "Rien : le workflow s'arrête ici",
+      "done": "Terminé"
+    },
+    "keys": {
+      "title": "Raccourcis clavier",
+      "close": "Fermer",
+      "nodeHint": "Entrée ouvre ses réglages. Les flèches suivent les liens. A ajoute une étape après, L change ses liens, Suppr la supprime. Point d'interrogation liste les raccourcis.",
+      "tab": "Passer d'une étape, d'un bouton d'ajout ou d'un lien à l'autre",
+      "arrows": "Suivre les liens : droite et bas avancent (bas prend la branche sinon), gauche et haut reviennent",
+      "enter": "Ouvrir les réglages de l'étape",
+      "add": "Ajouter une étape après l'étape (dans une branche vide pour une condition)",
+      "link": "Changer les liens de l'étape : relier ou délier",
+      "delete": "Supprimer l'étape",
+      "escape": "Fermer les réglages et revenir à l'étape",
+      "help": "Afficher cette liste"
     }
   },
   "services": {
