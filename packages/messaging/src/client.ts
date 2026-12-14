@@ -1,6 +1,6 @@
 import { type Message, type MessagePattern, parseMessage } from '@area/contracts';
 import { Logger, type OnModuleDestroy } from '@nestjs/common';
-import { ClientRMQ } from '@nestjs/microservices';
+import { ClientRMQ, RmqRecord } from '@nestjs/microservices';
 import amqp, { type AmqpConnectionManager, type ChannelWrapper } from 'amqp-connection-manager';
 import { firstValueFrom, timeout } from 'rxjs';
 import { PUBLISHER_HEADER } from './queues.ts';
@@ -85,6 +85,7 @@ export class MessagingClient implements OnModuleDestroy {
   /**
    * Sends a request to `queue` and returns its validated reply, over direct
    * reply-to (the reply is never stored). Rejects after the request timeout.
+   * Carries this service's broker user, verified by RabbitMQ, like `publish`.
    */
   async request<R extends MessagePattern>(
     queue: string,
@@ -95,7 +96,8 @@ export class MessagingClient implements OnModuleDestroy {
     assertValid(pattern, message);
     const reply = await firstValueFrom(
       this.requestClient(queue)
-        .send<unknown>(pattern, message)
+        // user-id as in publish: the responder can trust who asks (publisherOf).
+        .send<unknown>(pattern, new RmqRecord(message, { userId: this.user }))
         .pipe(timeout(this.options.requestTimeoutMs)),
     );
     const parsed = parseMessage(replyPattern, reply);
