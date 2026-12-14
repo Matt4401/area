@@ -7,7 +7,13 @@ import type { paths } from './schema';
  * come from the generated schema: a call to a route or a field that core does
  * not serve fails `typecheck`. Same origin, so the session cookie is sent.
  */
-export const api = createClient<paths>({ baseUrl: '/', credentials: 'same-origin' });
+export const api = createClient<paths>({
+  // Absolute, so Request accepts it outside a browser page too (tests).
+  baseUrl: globalThis.location?.origin ?? '',
+  credentials: 'same-origin',
+  // Looked up on each call, so tests can stub the global fetch.
+  fetch: (request) => globalThis.fetch(request),
+});
 
 /** A failed API call, with the common error body (RFC 9457) when core sent one. */
 export class ApiError extends Error {
