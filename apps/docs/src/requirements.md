@@ -39,7 +39,7 @@ The common base every group delivers, summarised from the Epitech **AREA** subje
 - Nodes reference earlier results with key paths, e.g. `{{ trigger.subject }}`, `{{ node_2.file_id }}`.
 - Each node type declares the keys it may publish.
 - References to undeclared keys are rejected at save time.
-- Missing values at runtime are handled deterministically, following a documented model.
+- Missing values at runtime are handled deterministically, following a documented model ([ADR-0024](adr/0024-run-model.md)).
 - Substitution replaces data only and **never evaluates user-supplied code**.
 
 ## Hooks
