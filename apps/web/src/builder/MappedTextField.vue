@@ -3,7 +3,7 @@ import { validateReferences } from '@area/contracts';
 import { AreaButton, AreaDialog, AreaIcon, AreaTextField } from '@area/ui';
 import { computed, nextTick, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { DEFAULT_LOCALE, isLocale } from '../i18n';
+import { useLocale } from '../i18n';
 import { localize } from '../i18n/translated';
 import { useBuilderStore } from '../stores/builder';
 import { useCatalogue } from './catalogue';
@@ -34,11 +34,11 @@ const {
 }>();
 const model = defineModel<string>({ required: true });
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const store = useBuilderStore();
 const { nodes: catalogue, forReferences } = useCatalogue();
 const uid = useId();
-const lang = () => (isLocale(locale.value) ? locale.value : DEFAULT_LOCALE);
+const lang = useLocale();
 
 /** "Trigger" or the node's label, e.g. "Add a label". */
 function nodeName(id: string): string {

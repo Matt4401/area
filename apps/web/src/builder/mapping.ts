@@ -1,4 +1,5 @@
-import type { WorkflowGraph, WorkflowNode } from '@area/contracts';
+import type { WorkflowGraph } from '@area/contracts';
+import { successors } from './graph';
 
 /**
  * Data mapping (#249): `{{ node.key }}` references of ADR-0022 inside text
@@ -27,11 +28,6 @@ export function segments(text: string): Segment[] {
 }
 
 export const referenceTo = (nodeId: string, key: string) => `{{ ${nodeId}.${key} }}`;
-
-const successors = (node: WorkflowNode): string[] =>
-  (node.kind === 'condition' ? [node.then, node.else] : [node.next]).filter(
-    (id): id is string => id !== null,
-  );
 
 /**
  * The nodes before `nodeId` on its path, trigger first: the only ones whose data

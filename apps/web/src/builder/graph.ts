@@ -35,6 +35,19 @@ export const emptyGraph = (): WorkflowGraph => ({ nodes: {}, nextNodeId: 1 });
 // JSON, not structuredClone: the store hands in Vue reactive proxies, which cannot be cloned.
 const clone = (graph: WorkflowGraph): WorkflowGraph => JSON.parse(JSON.stringify(graph));
 
+/** Each pointer of a node, by branch: `next`, or `then` then `else` for a condition. */
+export const pointers = (node: WorkflowNode): [Branch, string | null][] =>
+  node.kind === 'condition'
+    ? [
+        ['then', node.then],
+        ['else', node.else],
+      ]
+    : [['next', node.next]];
+
+/** The nodes a node leads to, in branch order. */
+export const successors = (node: WorkflowNode): string[] =>
+  pointers(node).flatMap(([, to]) => (to === null ? [] : [to]));
+
 /** The pointer a slot holds: `next`, `then` or `else` of its node. */
 export function target(graph: WorkflowGraph, slot: Slot): string | null {
   const node = graph.nodes[slot.from];

@@ -1,5 +1,5 @@
 import type { WorkflowGraph } from '@area/contracts';
-import type { Branch, Slot } from './graph';
+import { pointers, type Branch, type Slot } from './graph';
 
 /**
  * What the canvas draws for a graph (#247): one card per node, one wire per
@@ -42,14 +42,6 @@ export interface Flow {
   nodes: (StepCard | AddButton)[];
   edges: Wire[];
 }
-
-const pointers = (node: WorkflowGraph['nodes'][string]): [Branch, string | null][] =>
-  node.kind === 'condition'
-    ? [
-        ['then', node.then],
-        ['else', node.else],
-      ]
-    : [['next', node.next]];
 
 /** An add button: at an open end (`slot`), or the empty workflow's "Add a trigger" (`null`). */
 const addButton = (id: string, position: AddButton['position'], slot: Slot | null): AddButton => ({
