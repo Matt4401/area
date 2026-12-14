@@ -117,10 +117,30 @@ describe('WorkflowRepository', () => {
     expect((await repo.byId(alice, id))?.name).toBe('v2');
   });
 
+  test('enabling only applies to the version that was validated', async () => {
+    const { id } = await repo.create(alice, draft('race'));
+    await repo.replace(alice, id, 1, draft('race', 'draft')); // lands after the read at version 1
+    expect(await repo.setEnabled(alice, id, true, { version: 1 })).toBeUndefined();
+    expect(await repo.byId(alice, id)).toMatchObject({ enabled: false, status: 'draft' });
+  });
+
   test('the table refuses an enabled draft', async () => {
     const { id } = await repo.create(alice, draft('d', 'draft'));
     await expect(repo.setEnabled(alice, id, true)).rejects.toThrow();
     expect((await repo.byId(alice, id))?.enabled).toBe(false);
+  });
+
+  test('counts live workflows only, and enabling can store the valid status', async () => {
+    const user = '00000000-0000-4000-8000-0000000000d1';
+    const a = await repo.create(user, draft('a', 'draft'));
+    await repo.create(user, draft('b'));
+    expect(await repo.count(user)).toBe(2);
+    expect(await repo.setEnabled(user, a.id, true, { version: 1 })).toMatchObject({
+      enabled: true,
+      status: 'valid',
+    });
+    await repo.softDelete(user, a.id);
+    expect(await repo.count(user)).toBe(1);
   });
 
   test('a stored graph that no longer parses fails loudly', async () => {

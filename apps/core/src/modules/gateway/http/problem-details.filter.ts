@@ -21,7 +21,12 @@ const codeOf = (status: number) =>
 
 const problem = (
   status: number,
-  extra: { code?: string; detail?: string; errors?: ProblemDetails['errors'] } = {},
+  extra: {
+    code?: string;
+    detail?: string;
+    errors?: ProblemDetails['errors'];
+    workflowErrors?: ProblemDetails['workflowErrors'];
+  } = {},
 ): ProblemDetails => ({
   type: 'about:blank',
   title: STATUS_CODES[status] ?? 'Error',
@@ -29,6 +34,7 @@ const problem = (
   code: extra.code ?? codeOf(status),
   ...(extra.detail ? { detail: extra.detail } : {}),
   ...(extra.errors ? { errors: extra.errors } : {}),
+  ...(extra.workflowErrors ? { workflowErrors: extra.workflowErrors } : {}),
 });
 
 /** A Fastify error before the handler runs: malformed JSON, body too large, bad content type. */
@@ -67,10 +73,17 @@ export function toProblem(exception: unknown): ProblemDetails {
     if (status === 500) return problem(status);
     const body = exception.getResponse();
     if (typeof body === 'string') return problem(status, { detail: body });
-    const { code, message } = body as { code?: unknown; message?: unknown };
+    const { code, message, workflowErrors } = body as {
+      code?: unknown;
+      message?: unknown;
+      workflowErrors?: unknown;
+    };
     return problem(status, {
       ...(typeof code === 'string' && /^[a-z][a-z0-9_]*$/.test(code) ? { code } : {}),
       ...(typeof message === 'string' ? { detail: message } : {}),
+      ...(Array.isArray(workflowErrors)
+        ? { workflowErrors: workflowErrors as ProblemDetails['workflowErrors'] }
+        : {}),
     });
   }
   if (isFastifyClientError(exception)) {
