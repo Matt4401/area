@@ -79,7 +79,7 @@ A node is `{ kind, ref, params }` plus its successor fields:
 
 - `kind`: `trigger`, `reaction` or `condition`.
 - `ref`: a catalogue node id (`<service>.<name>`, [ADR-0020](0020-service-catalogue-and-about-json.md)). A condition is not a catalogue node, so its `ref` is `null`.
-- `params`: the node's parameters. For `trigger` and `reaction`, values may contain `{{ node.key }}`; a reference replaces data only, nothing is evaluated.
+- `params`: the node's parameters. For `trigger` and `reaction`, values may contain `{{ node.key }}`; a reference replaces data only, nothing is evaluated. A `{{` that does not open a valid `node.key` reference is an error; write `\{{` for a literal `{{`.
 
 ### Ids
 
