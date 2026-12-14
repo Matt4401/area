@@ -108,6 +108,35 @@
     "deprecated": "Deprecated",
     "none": "None."
   },
+  "connections": {
+    "connect": "Connect",
+    "reconnect": "Reconnect",
+    "disconnect": "Disconnect",
+    "connectNamed": "Connect {name}",
+    "reconnectNamed": "Reconnect {name}",
+    "disconnectNamed": "Disconnect {name}",
+    "status": {
+      "connected": "Connected",
+      "not_connected": "Not connected",
+      "revoked": "Reconnect needed"
+    },
+    "revokedNote": "{name} stopped accepting AREA's access. Reconnect to use it in workflows again.",
+    "notConnectable": "Not available on this server yet.",
+    "loadError": "Your connections could not be loaded.",
+    "dismiss": "Dismiss",
+    "result": {
+      "connected": "{name} is connected.",
+      "access_denied": "{name} was not connected: you declined on its page.",
+      "invalid_state": "{name} was not connected: the request expired. Try again.",
+      "exchange_failed": "{name} did not complete the connection. Try again."
+    },
+    "confirm": {
+      "title": "Disconnect {name}?",
+      "body": "AREA revokes its access at {name} and deletes it. Workflows that use {name} cannot act there until you connect it again.",
+      "cancel": "Cancel",
+      "error": "The service could not be disconnected. Try again."
+    }
+  },
   "notFound": {
     "title": "Page not found",
     "message": "The page you are looking for does not exist.",

@@ -72,6 +72,8 @@ export function setupRouter(
             component: () => import('../pages/ServicesPage.vue'),
             meta: { titleKey: 'nav.services' },
           },
+          // Where core's OAuth2 callback sends the user back (?service=&result=).
+          { path: 'connections', redirect: (to) => ({ name: 'services', query: to.query }) },
           { path: 'runs', name: 'runs', component: ComingSoonPage, meta: { titleKey: 'nav.runs' } },
           {
             path: 'settings',

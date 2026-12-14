@@ -108,6 +108,35 @@
     "deprecated": "Obsolète",
     "none": "Aucune."
   },
+  "connections": {
+    "connect": "Connecter",
+    "reconnect": "Reconnecter",
+    "disconnect": "Déconnecter",
+    "connectNamed": "Connecter {name}",
+    "reconnectNamed": "Reconnecter {name}",
+    "disconnectNamed": "Déconnecter {name}",
+    "status": {
+      "connected": "Connecté",
+      "not_connected": "Non connecté",
+      "revoked": "À reconnecter"
+    },
+    "revokedNote": "{name} n'accepte plus l'accès d'AREA. Reconnectez-le pour l'utiliser à nouveau dans vos workflows.",
+    "notConnectable": "Pas encore disponible sur ce serveur.",
+    "loadError": "Impossible de charger vos connexions.",
+    "dismiss": "Fermer",
+    "result": {
+      "connected": "{name} est connecté.",
+      "access_denied": "{name} n'a pas été connecté : vous avez refusé sur sa page.",
+      "invalid_state": "{name} n'a pas été connecté : la demande a expiré. Réessayez.",
+      "exchange_failed": "{name} n'a pas terminé la connexion. Réessayez."
+    },
+    "confirm": {
+      "title": "Déconnecter {name} ?",
+      "body": "AREA révoque son accès à {name} et le supprime. Les workflows qui utilisent {name} ne pourront plus y agir tant que vous ne l'aurez pas reconnecté.",
+      "cancel": "Annuler",
+      "error": "Impossible de déconnecter le service. Réessayez."
+    }
+  },
   "notFound": {
     "title": "Page introuvable",
     "message": "La page que vous cherchez n’existe pas.",
