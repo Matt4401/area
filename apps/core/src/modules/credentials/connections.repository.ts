@@ -46,15 +46,10 @@ export class ConnectionsRepository {
   ): Promise<void> {
     const row = {
       status: 'connected' as const,
-      accessToken: this.cipher.encrypt(tokens.accessToken, context(userId, service, 'access')),
+      ...this.seal(userId, service, tokens.accessToken, tokens.refreshToken),
       accessTokenExpiresAt: tokens.accessTokenExpiresAt,
-      refreshToken:
-        tokens.refreshToken === null
-          ? null
-          : this.cipher.encrypt(tokens.refreshToken, context(userId, service, 'refresh')),
       refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
       scopes: [...tokens.scopes],
-      keyVersion: this.cipher.currentKeyVersion,
       updatedAt: new Date(),
     };
     await tx
@@ -70,28 +65,32 @@ export class ConnectionsRepository {
     tx: Db | DbTransaction = this.db,
   ): Promise<Connection | undefined> {
     const [row] = await tx.select().from(connections).where(this.key(userId, service));
-    if (!row) return undefined;
-    return {
-      userId,
-      service,
-      status: row.status,
-      accessToken: this.cipher.decrypt(
-        row.accessToken,
-        row.keyVersion,
-        context(userId, service, 'access'),
-      ),
-      accessTokenExpiresAt: row.accessTokenExpiresAt,
-      refreshToken:
-        row.refreshToken === null
-          ? null
-          : this.cipher.decrypt(
-              row.refreshToken,
-              row.keyVersion,
-              context(userId, service, 'refresh'),
-            ),
-      refreshTokenExpiresAt: row.refreshTokenExpiresAt,
-      scopes: row.scopes,
-    };
+    return row && this.open(row);
+  }
+
+  /**
+   * Like `find`, and locks the row until `tx` ends: a second refresh of the same connection
+   * waits, then reads the tokens the first one stored (GitHub rotates refresh tokens).
+   */
+  async findForUpdate(
+    tx: DbTransaction,
+    userId: string,
+    service: string,
+  ): Promise<Connection | undefined> {
+    const [row] = await tx
+      .select()
+      .from(connections)
+      .where(this.key(userId, service))
+      .for('update');
+    return row && this.open(row);
+  }
+
+  /** The provider refused a refresh: the user must reconnect. Tokens stay until they disconnect. */
+  async markRevoked(userId: string, service: string, tx: Db | DbTransaction = this.db) {
+    await tx
+      .update(connections)
+      .set({ status: 'revoked', updatedAt: new Date() })
+      .where(this.key(userId, service));
   }
 
   /** Status of each service the user has a connection with; decrypts nothing. */
@@ -110,6 +109,39 @@ export class ConnectionsRepository {
       .where(this.key(userId, service))
       .returning({ service: connections.service });
     return deleted.length > 0;
+  }
+
+  /** Both tokens sealed under the current key, with its version. */
+  private seal(userId: string, service: string, accessToken: string, refreshToken: string | null) {
+    return {
+      accessToken: this.cipher.encrypt(accessToken, context(userId, service, 'access')),
+      refreshToken:
+        refreshToken === null
+          ? null
+          : this.cipher.encrypt(refreshToken, context(userId, service, 'refresh')),
+      keyVersion: this.cipher.currentKeyVersion,
+    };
+  }
+
+  private open(row: typeof connections.$inferSelect): Connection {
+    const { userId, service, keyVersion } = row;
+    return {
+      userId,
+      service,
+      status: row.status,
+      accessToken: this.cipher.decrypt(
+        row.accessToken,
+        keyVersion,
+        context(userId, service, 'access'),
+      ),
+      accessTokenExpiresAt: row.accessTokenExpiresAt,
+      refreshToken:
+        row.refreshToken === null
+          ? null
+          : this.cipher.decrypt(row.refreshToken, keyVersion, context(userId, service, 'refresh')),
+      refreshTokenExpiresAt: row.refreshTokenExpiresAt,
+      scopes: row.scopes,
+    };
   }
 
   private key(userId: string, service: string) {
