@@ -21,6 +21,7 @@ Every error the API returns has the same body, served as `application/problem+js
 | `code`   |   ✅   | Stable, `snake_case`. **Clients branch on this**                                         |
 | `detail` |        | English explanation for developers. It may change: never parse it, never show it as is  |
 | `errors` |        | Only with `validation_failed`: one entry per problem, `path` is the dotted field path (empty for the whole body) |
+| `workflowErrors` |  | Only with `workflow_invalid`: one entry per problem (`code`, `nodeId`, and `param` or `reference` when there is one); the same list as the `errors` of a save |
 
 The schema lives in [`@area/contracts`](https://github.com/Matt4401/area/blob/main/packages/contracts/src/api/error.ts) (`problemDetails`) and appears in `/api/openapi.json` as `ProblemDetailsDto`. Each endpoint's documented error responses reference it and list the codes it can return.
 
@@ -38,6 +39,9 @@ The schema lives in [`@area/contracts`](https://github.com/Matt4401/area/blob/ma
 | `foreign_origin`        |  403   | An unsafe request (`POST`, `PUT`, `PATCH`, `DELETE`) from another site   |
 | `not_found`             |  404   | Unknown route or resource                                                |
 | `username_taken` | 409 | Register: another account has this username, whatever its case |
+| `workflow_stale` | 409 | Save: the `version` sent is behind the stored one; reload the workflow |
+| `workflow_limit` | 409 | Create: the user already has the most live workflows allowed (100) |
+| `workflow_invalid` | 422 | Save or enable: the workflow does not validate; `workflowErrors` lists why |
 | `too_many_requests`     |  429   | Rate limit reached: wait and retry                                       |
 | `internal_server_error` |  500   | A bug on our side. The body says nothing more; the server logs the error |
 | `service_unavailable`   |  503   | A feature that needs configuration the server lacks (e.g. Google sign-in) |
