@@ -7,3 +7,4 @@ export * from './workflow/graph.js';
 export * from './workflow/structure.js';
 export * from './workflow/references.js';
 export * from './workflow/catalogue.js';
+export * from './api/workflow.js';

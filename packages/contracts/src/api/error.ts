@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { workflowError } from './workflow.js';
 
 /**
  * Body of every error response of the API, served as `application/problem+json` (RFC 9457
@@ -27,5 +28,9 @@ export const problemDetails = z.object({
     )
     .optional()
     .describe('Only with `code: "validation_failed"`: one entry per problem in the request'),
+  workflowErrors: z
+    .array(workflowError)
+    .optional()
+    .describe('Only with `code: "workflow_invalid"`: why the workflow cannot be saved or enabled'),
 });
 export type ProblemDetails = z.infer<typeof problemDetails>;
