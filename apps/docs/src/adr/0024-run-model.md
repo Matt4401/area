@@ -155,6 +155,16 @@ This completes the table of [MVP scope](../mvp.md).
 
 SSE live updates, manual run with a user-supplied payload, re-run from a chosen node, user cancel, dead-letter inspection and replay, retry policy in configuration, `useCurrentVersion` and the `debug` flag.
 
+## Implementation
+
+The `engine` module owns the tables (`engine.schema.ts`); no other module imports them ([ADR-0006](0006-mvp-service-split.md)).
+
+- `workflow_versions(workflow_id, version, graph)`, written by `createRun` with an idempotent insert and never updated. `runs` references it.
+- `runs` carries `user_id` (copied at creation, for ownership checks) and a unique `(workflow_id, event_key)`. `run_attempts(run_id, attempt)` holds one row per attempt.
+- `node_results` is keyed `(run_id, attempt, node_id)`; `node_tries` adds `try`, so a redelivered result hits the key. A result already `succeeded`, `failed`, `skipped` or `cancelled` is not rewritten.
+- `input`, `output` and the trigger are stored as the `{ value, truncated, sizeBytes }` wrapper, cut per field above `RUN_VALUE_MAX_BYTES` (default 65536, bytes of JSON). `decision`, `error` and `logs` are redacted but not cut.
+- The graph comes from `WorkflowReader.current(workflowId)`, which returns the owner, version and graph together; the workflow module keeps only the current graph.
+
 ## Security
 
 | Aspect              | Content |
