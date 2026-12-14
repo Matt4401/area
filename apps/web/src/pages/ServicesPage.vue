@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { useAbout } from '../api/about';
 import { api, unwrap } from '../api/client';
 import ServiceConnection from '../components/ServiceConnection.vue';
 import { useLocale } from '../i18n';
@@ -16,10 +17,7 @@ import { localize } from '../i18n/translated';
  */
 const { t, locale } = useI18n();
 
-const about = useQuery({
-  queryKey: ['about'],
-  queryFn: () => unwrap(api.GET('/api/about.json')),
-});
+const about = useAbout();
 
 // The user's OAuth2 connections (#190), by service name.
 const connections = useQuery({

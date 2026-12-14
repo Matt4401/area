@@ -1,9 +1,7 @@
 import type { AboutService, NodeDescriptor } from '@area/contracts';
-import { useQuery } from '@tanstack/vue-query';
 import { computed } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { api, unwrap } from '../api/client';
-import { DEFAULT_LOCALE, isLocale } from '../i18n';
+import { useAbout } from '../api/about';
+import { useLocale } from '../i18n';
 import { localize } from '../i18n/translated';
 
 export interface CatalogueNode {
@@ -15,14 +13,10 @@ export interface CatalogueNode {
   descriptor: NodeDescriptor;
 }
 
-/** about.json as the Builder reads it (same query as the Services page). */
+/** about.json as the Builder reads it: nodes by id, in the interface language. */
 export function useCatalogue() {
-  const { locale } = useI18n();
-  const about = useQuery({
-    queryKey: ['about'],
-    queryFn: () => unwrap(api.GET('/api/about.json')),
-  });
-  const lang = () => (isLocale(locale.value) ? locale.value : DEFAULT_LOCALE);
+  const about = useAbout();
+  const lang = useLocale();
 
   const nodes = computed(() => {
     const byId = new Map<string, CatalogueNode>();
