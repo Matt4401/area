@@ -1,15 +1,85 @@
+import type { Pinia } from 'pinia';
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router';
+import { useSessionStore } from '../stores/session';
+import { safeRedirect } from './redirect';
 
-export function setupRouter(history: RouterHistory = createWebHistory(import.meta.env.BASE_URL)) {
-  return createRouter({
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** i18n key of the page title (top bar and document title). */
+    titleKey?: string;
+    /** Only for signed-in users: others are sent to the login page. */
+    requiresAuth?: boolean;
+    /** Only for signed-out users: others go to their redirect target. */
+    guestOnly?: boolean;
+  }
+}
+
+const ComingSoonPage = () => import('../pages/ComingSoonPage.vue');
+
+export function setupRouter(
+  pinia: Pinia,
+  history: RouterHistory = createWebHistory(import.meta.env.BASE_URL),
+) {
+  const router = createRouter({
     history,
     routes: [
-      { path: '/', name: 'home', component: () => import('../pages/HomePage.vue') },
+      {
+        path: '/login',
+        name: 'login',
+        component: () => import('../pages/LoginPage.vue'),
+        meta: { titleKey: 'login.title', guestOnly: true },
+      },
+      {
+        path: '/',
+        component: () => import('../layouts/AppShell.vue'),
+        meta: { requiresAuth: true },
+        children: [
+          { path: '', redirect: { name: 'workflows' } },
+          {
+            path: 'workflows',
+            name: 'workflows',
+            component: () => import('../pages/WorkflowsPage.vue'),
+            meta: { titleKey: 'nav.workflows' },
+          },
+          {
+            path: 'workflows/new',
+            name: 'workflow-new',
+            component: ComingSoonPage,
+            meta: { titleKey: 'workflows.new' },
+          },
+          {
+            path: 'services',
+            name: 'services',
+            component: ComingSoonPage,
+            meta: { titleKey: 'nav.services' },
+          },
+          { path: 'runs', name: 'runs', component: ComingSoonPage, meta: { titleKey: 'nav.runs' } },
+          {
+            path: 'settings',
+            name: 'settings',
+            component: ComingSoonPage,
+            meta: { titleKey: 'nav.settings' },
+          },
+        ],
+      },
       {
         path: '/:pathMatch(.*)*',
         name: 'not-found',
         component: () => import('../pages/NotFoundPage.vue'),
+        meta: { titleKey: 'notFound.title' },
       },
     ],
   });
+
+  router.beforeEach(async (to) => {
+    const needsUser = to.matched.some((record) => record.meta.requiresAuth);
+    if (!needsUser && !to.meta.guestOnly) return true;
+    const session = useSessionStore(pinia);
+    await session.ensureChecked();
+    if (needsUser && !session.signedIn) return { name: 'login', query: { redirect: to.fullPath } };
+    if (to.meta.guestOnly && session.signedIn) return safeRedirect(to.query.redirect);
+    return true;
+  });
+
+  return router;
 }

@@ -6,8 +6,37 @@
   "language": {
     "label": "Language"
   },
-  "home": {
-    "comingSoon": "Coming soon."
+  "common": {
+    "comingSoon": "Coming soon.",
+    "retry": "Try again"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "workflows": "Workflows",
+    "services": "Services",
+    "runs": "Runs",
+    "settings": "Settings"
+  },
+  "session": {
+    "logout": "Log out"
+  },
+  "login": {
+    "title": "Sign in",
+    "comingSoon": "The sign-in form is coming soon."
+  },
+  "workflows": {
+    "new": "New workflow",
+    "loading": "Loading workflows…",
+    "loadError": "The workflows could not be loaded.",
+    "empty": "No workflow yet.",
+    "createFirst": "Create a workflow",
+    "draft": "Draft",
+    "updated": "Updated {date}",
+    "enable": "Enable {name}",
+    "toggleError": {
+      "invalid": "This workflow has errors. Fix it in the Builder before enabling it.",
+      "generic": "The change could not be saved. Try again."
+    }
   },
   "notFound": {
     "title": "Page not found",

@@ -15,7 +15,9 @@
   "dependencies": {
     "@area/contracts": "workspace:*",
     "@area/ui": "workspace:*",
+    "@tanstack/vue-query": "^5.108.7",
     "openapi-fetch": "^0.17.0",
+    "pinia": "^4.1.0",
     "vue": "^3.5.46",
     "vue-i18n": "^11.4.25",
     "vue-router": "^5.6.0"
@@ -34,6 +36,7 @@
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.1",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vitest-axe": "0.1.0"
   }
 }

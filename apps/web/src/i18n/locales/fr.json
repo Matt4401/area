@@ -6,8 +6,37 @@
   "language": {
     "label": "Langue"
   },
-  "home": {
-    "comingSoon": "Bientôt disponible."
+  "common": {
+    "comingSoon": "Bientôt disponible.",
+    "retry": "Réessayer"
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "workflows": "Workflows",
+    "services": "Services",
+    "runs": "Exécutions",
+    "settings": "Paramètres"
+  },
+  "session": {
+    "logout": "Se déconnecter"
+  },
+  "login": {
+    "title": "Connexion",
+    "comingSoon": "Le formulaire de connexion arrive bientôt."
+  },
+  "workflows": {
+    "new": "Nouveau workflow",
+    "loading": "Chargement des workflows…",
+    "loadError": "Impossible de charger les workflows.",
+    "empty": "Aucun workflow pour l’instant.",
+    "createFirst": "Créer un workflow",
+    "draft": "Brouillon",
+    "updated": "Modifié le {date}",
+    "enable": "Activer {name}",
+    "toggleError": {
+      "invalid": "Ce workflow contient des erreurs. Corrigez-le dans le Builder avant de l’activer.",
+      "generic": "La modification n’a pas pu être enregistrée. Réessayez."
+    }
   },
   "notFound": {
     "title": "Page introuvable",
