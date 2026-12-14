@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type Db, type DbTransaction, InjectDb } from '@area/db';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq, lt } from 'drizzle-orm';
 import { CONNECTION_STATUSES, connections } from './credentials.schema.ts';
 import { TokenCipher } from './token-cipher.ts';
 
@@ -91,6 +91,38 @@ export class ConnectionsRepository {
       .update(connections)
       .set({ status: 'revoked', updatedAt: new Date() })
       .where(this.key(userId, service));
+  }
+
+  /**
+   * Re-encrypts up to `limit` rows still sealed under an older key, and returns how many.
+   * Rows another instance is working on are skipped (SKIP LOCKED), so instances share the work.
+   */
+  async reencryptStale(limit = 100): Promise<number> {
+    return this.db.transaction(async (tx) => {
+      const rows = await tx
+        .select()
+        .from(connections)
+        .where(lt(connections.keyVersion, this.cipher.currentKeyVersion))
+        .limit(limit)
+        .for('update', { skipLocked: true });
+      for (const row of rows) {
+        const { userId, service, accessToken, refreshToken } = this.open(row);
+        await tx
+          .update(connections)
+          .set({ ...this.seal(userId, service, accessToken, refreshToken) })
+          .where(this.key(userId, service));
+      }
+      return rows.length;
+    });
+  }
+
+  /** Rows still sealed under an older key: the old key can go once this is 0. */
+  async countStale(): Promise<number> {
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(connections)
+      .where(lt(connections.keyVersion, this.cipher.currentKeyVersion));
+    return row?.n ?? 0;
   }
 
   /** Status of each service the user has a connection with; decrypts nothing. */
