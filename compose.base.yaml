@@ -1,0 +1,191 @@
+# AREA services shared by every deployment target (issue #24).
+# Not run on its own: compose.yaml (local), compose.mikoshi.yaml and
+# compose.coolify.yaml include it and add only their edge (routing, TLS).
+# No host folder mount and no Docker socket: config is baked into images (ADR-0016).
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+services:
+  web:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: area/web:local
+    tmpfs:
+      - /tmp
+
+  # One-shot: applies the committed migrations of each core database with its owner
+  # role, then exits 0. core waits for it; only this service holds the owner passwords.
+  core-migrate:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: apps/core/Dockerfile
+    image: area/core:local
+    command: ['node', 'dist/migrate.js']
+    restart: 'no'
+    depends_on:
+      db-bootstrap:
+        condition: service_completed_successfully
+    environment:
+      IDENTITY_MIGRATION_DATABASE_URL: postgres://identity_owner:${IDENTITY_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/identity
+      CREDENTIALS_MIGRATION_DATABASE_URL: postgres://credentials_owner:${CREDENTIALS_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/credentials
+      WORKFLOW_MIGRATION_DATABASE_URL: postgres://workflow_owner:${WORKFLOW_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/workflow
+      CATALOG_MIGRATION_DATABASE_URL: postgres://catalog_owner:${CATALOG_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/catalog
+      ENGINE_MIGRATION_DATABASE_URL: postgres://engine_owner:${ENGINE_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/engine
+    networks: [data]
+
+  # Application server. Serves /api itself (global prefix), so the proxy forwards
+  # the path untouched and the OpenAPI paths are the public URLs.
+  core:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: apps/core/Dockerfile
+    image: area/core:local
+    depends_on:
+      core-migrate:
+        condition: service_completed_successfully
+      # Its queues and broker user exist before it consumes (ADR-0008).
+      broker-bootstrap:
+        condition: service_completed_successfully
+    environment:
+      IDENTITY_DATABASE_URL: postgres://identity_runtime:${IDENTITY_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/identity
+      CREDENTIALS_DATABASE_URL: postgres://credentials_runtime:${CREDENTIALS_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/credentials
+      WORKFLOW_DATABASE_URL: postgres://workflow_runtime:${WORKFLOW_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/workflow
+      CATALOG_DATABASE_URL: postgres://catalog_runtime:${CATALOG_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/catalog
+      ENGINE_DATABASE_URL: postgres://engine_runtime:${ENGINE_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/engine
+      CORE_BROKER_URL: amqp://core:${CORE_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
+      # Authentication (identity module, ADR-0021). Web and API share one origin behind the proxy.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?see .env.example}
+      BETTER_AUTH_URL: ${PUBLIC_URL:-http://localhost}
+      WEB_ORIGIN: ${PUBLIC_URL:-http://localhost}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # Confirmation mail over SMTP (#119). Locally: Mailpit, from compose.dev.yaml.
+      SMTP_HOST: ${SMTP_HOST:?see .env.example}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:?see .env.example}
+    tmpfs:
+      - /tmp
+    networks: [default, data]
+
+  # One PostgreSQL instance, one database and two roles per service (ADR-0004).
+  # Never published on the host: see compose.dev.yaml for local access.
+  postgres:
+    <<: *hardening
+    image: postgres:18.7-alpine3.24
+    user: '70:70' # postgres user of the alpine image: no root, no capability needed
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    tmpfs:
+      - /var/run/postgresql:uid=70,gid=70
+      - /tmp:uid=70,gid=70
+    networks: [data]
+    healthcheck:
+      # TCP, not the socket: the init-time server listens on the socket only.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'postgres']
+      interval: 5s
+      timeout: 2s
+      retries: 10
+
+  # One-shot: creates or updates each database and its roles, then exits 0
+  # (infra/postgres/bootstrap.sh). Apps' *-migrate services wait for it with
+  # `condition: service_completed_successfully`.
+  db-bootstrap:
+    <<: *hardening
+    build: infra/postgres
+    image: area/db-bootstrap:local
+    user: '70:70'
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ['sh', '/bootstrap/bootstrap.sh']
+    # The <DB>_DB_OWNER/RUNTIME_PASSWORD pairs come from .env. Trade-off: this
+    # container receives every variable of .env, not only those passwords.
+    # bootstrap.sh still fails if a pair is missing.
+    env_file:
+      - path: .env
+        required: false # the hosting provider injects the variables itself
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
+      # core databases only. connector_github and connector_discord are not
+      # created here: the connector template creates and initialises them later.
+      AREA_DATABASES: identity credentials workflow catalog scheduler engine run_records
+    networks: [data]
+
+  # Message broker between core and connectors (ADR-0008). Never published on
+  # the host: see compose.dev.yaml for local access. The administrator is used
+  # only by broker-bootstrap; RABBITMQ_DEFAULT_USER replaces `guest`, which is
+  # never created. Both apply on the first start of an empty volume only.
+  rabbitmq:
+    <<: *hardening
+    image: rabbitmq:4.4.1-management-alpine
+    user: '100:101' # rabbitmq user of the alpine image
+    # The node name (rabbit@<hostname>) keys its data directory: keep it fixed.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: area-admin
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_ADMIN_PASSWORD:?see .env.example}
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    tmpfs:
+      - /tmp:uid=100,gid=101
+    networks: [data]
+    healthcheck:
+      # AMQP and management listeners both accept connections.
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  # One-shot: creates or updates the vhost, core's broker user, its queues with
+  # their retry queues and dead-letter queue, then exits 0
+  # (infra/rabbitmq/bootstrap.sh). Each connector provisions its own user and
+  # queue from its compose.yaml.
+  broker-bootstrap:
+    <<: *hardening
+    build: infra/rabbitmq
+    image: area/broker-bootstrap:local
+    restart: 'no'
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    tmpfs:
+      - /tmp
+    environment:
+      RABBITMQ_ADMIN_PASSWORD: ${RABBITMQ_ADMIN_PASSWORD:?see .env.example}
+      BROKER_RETRY_DELAYS_MS: ${BROKER_RETRY_DELAYS_MS:-1000 5000 25000}
+      BROKER_DLQ_MAX_LENGTH: ${BROKER_DLQ_MAX_LENGTH:-10000}
+      BROKER_DLQ_TTL_MS: ${BROKER_DLQ_TTL_MS:-604800000}
+      AREA_BROKER_USERS: core
+      CORE_BROKER_PASSWORD: ${CORE_BROKER_PASSWORD:?see .env.example}
+      # One queue per consuming module (ADR-0008), so a module leaves core
+      # with its queue.
+      CORE_BROKER_QUEUES: core.catalog core.engine core.credentials
+    networks: [data]
+
+volumes:
+  pgdata:
+  rabbitmqdata:
+
+networks:
+  # Services <-> PostgreSQL and RabbitMQ only, no outside access.
+  data:
+    name: area_data
+    internal: true

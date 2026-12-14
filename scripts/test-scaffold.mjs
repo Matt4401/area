@@ -84,7 +84,7 @@ if (exists(appDir(NAME))) {
 }
 if (!hasDocker) console.log('docker compose not found: compose checks are skipped.');
 
-// compose.yaml reads .env (db-bootstrap's env_file). CI has none: use a copy of
+// compose.base.yaml reads .env (db-bootstrap's env_file). CI has none: use a copy of
 // .env.example for the run, which also proves every required key is listed there.
 // An existing .env is never overwritten.
 const tempEnv = !exists(envFile);
@@ -124,7 +124,7 @@ try {
     '.env.example lists its database and broker passwords',
     readFileSync(envExampleFile, 'utf8').includes(envBlock(NAME).join('\n')),
   );
-  check('compose.yaml includes it and is valid', composeValid());
+  check('compose.base.yaml includes it and is valid', composeValid());
 
   step('Generated app builds, lints, typechecks and tests without edits');
   check('build', run('pnpm', ['--filter', `${PKG}...`, 'build']) === 0);
@@ -151,11 +151,11 @@ try {
 
 step('Workspace still builds without it');
 check(
-  'compose.yaml and .env.example are back to their original content',
+  'compose.base.yaml and .env.example are back to their original content',
   readFileSync(composeFile, 'utf8') === composeBefore &&
     readFileSync(envExampleFile, 'utf8') === envExampleBefore,
 );
-check('compose.yaml is valid', composeValid());
+check('compose.base.yaml is valid', composeValid());
 check('pnpm build', run('pnpm', ['build']) === 0);
 check('pnpm typecheck', run('pnpm', ['typecheck']) === 0);
 
