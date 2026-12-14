@@ -97,9 +97,9 @@ A result holds, per `(run_id, attempt, node_id)`:
 | Field | Content |
 | :-- | :-- |
 | `status` | One of the node statuses above |
-| `input` | The resolved input (parameters after `{{ }}` substitution) |
+| `input` | The resolved input (parameters after `{{ }}` substitution; a bare reference keeps its native type, `str()` and surrounding text give strings) |
 | `output` | The published keys |
-| `decision` | For a condition: the `join`, each rule with the expected value, the actual value and whether it matched, and the branch taken |
+| `decision` | For a condition: the `join`, every rule (all are evaluated, there is no short-circuit) with the expected value, the actual value and whether it matched, and the branch taken (`null` when a rule failed) |
 | `error` | `code`, `message`, `retryable` |
 | `tries[]` | Per try: number, start, duration, error code, delay before the next try |
 | `deadLettered` | `true` when the job went to the dead-letter queue |
@@ -125,8 +125,8 @@ This completes the table of [MVP scope](../mvp.md).
 | :-- | :-- |
 | Transient error (5xx, timeout, rate limit) | Retried up to 3 times with exponential backoff, by the engine |
 | Retries exhausted | Node `failed`, job dead-lettered, following nodes `cancelled`, run `failed` |
-| `missing_key` | Node `failed` at once, no retry |
-| Rule compares incompatible types (for example `gt` on a string) | The condition node fails with `type_mismatch`, no retry; the `decision` shows the rule and the actual value; run `failed` |
+| `missing_key` (a declared key with no value in the run context; `null` is a value) | Node `failed` at once, no retry; the error lists every missing node and key. `is_null`, `not_null`, `empty` and `not_empty` read an absent key as `null` and never raise it |
+| Rule compares incompatible types (for example `gt` on a string or `contains` on a number; no coercion, and `eq` between different types is simply false) | The condition node fails with `type_mismatch`, no retry, even if another rule already decides the outcome; the `decision` lists every rule with its actual value and, for the failing ones, an `error`; its `branch` is `null`; run `failed` |
 | Connector restarts during a job | The job is redelivered (acknowledged after processing) and ignored if its key already completed |
 | Engine restarts during a run | Run and results are in the database; redelivered results are idempotent on `(run_id, attempt, node_id, try)` |
 | Empty branch | Run `succeeded` |

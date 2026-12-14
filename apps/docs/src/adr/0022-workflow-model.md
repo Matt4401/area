@@ -79,7 +79,7 @@ A node is `{ kind, ref, params }` plus its successor fields:
 
 - `kind`: `trigger`, `reaction` or `condition`.
 - `ref`: a catalogue node id (`<service>.<name>`, [ADR-0020](0020-service-catalogue-and-about-json.md)). A condition is not a catalogue node, so its `ref` is `null`.
-- `params`: the node's parameters. For `trigger` and `reaction`, values may contain `{{ node.key }}`; a reference replaces data only, nothing is evaluated. A `{{` that does not open a valid `node.key` reference is an error; write `\{{` for a literal `{{`.
+- `params`: the node's parameters. For `trigger` and `reaction`, values may contain `{{ node.key }}` or `{{ str(node.key) }}`. A reference replaces data only: `str` is the only function, it takes one reference and no literal, and it cannot be nested. A parameter that is exactly one reference keeps the native type of the value; `str()` forces a string, and a reference inside longer text renders as text. A substituted value is never scanned again. A `{{` that does not open a valid reference, a stray `}}` and a function other than `str` are errors (`invalid_reference`, `unknown_function`). Write `\{{` for a literal `{{`, `\}}` for a literal `}}` and `\\` for a backslash.
 
 ### Ids
 
@@ -94,8 +94,8 @@ Alternatives considered: ids derived from position (renumbered when a node is in
 A condition's `params` hold one `join` (`AND` or `OR`) and a list of `rules`. A rule is `key` + `operator` + `value`:
 
 - `key` is a reference path such as `trigger.title`, checked like any other reference.
-- `operator` is one of `eq`, `neq`, `contains`, `starts_with`, `gt`, `gte`, `lt`, `lte`, `exists`.
-- `value` is a string, a number or a boolean (not used by `exists`).
+- `operator` is one of `eq`, `neq`, `contains`, `starts_with`, `gt`, `gte`, `lt`, `lte`, `is_null`, `not_null`, `empty`, `not_empty`.
+- `value` is a string, a number or a boolean (not used by `is_null`, `not_null`, `empty` and `not_empty`).
 
 Example: "the issue title or one of its labels contains `bug`", the condition of the [demo workflow](0006-mvp-service-split.md#demo-workflow-issue-triage), as the `params` of the condition node:
 
@@ -111,10 +111,11 @@ Example: "the issue title or one of its labels contains `bug`", the condition of
 
 - `key` is a reference path like the ones in `{{ }}`, written without the braces. It must point to a key declared by an earlier node.
 - `join` is `AND` (every rule must match) or `OR` (one rule is enough). A single rule still has a `join`.
-- `exists` takes no `value`: `{ "key": "trigger.assignee", "operator": "exists" }`.
-- `gt`, `gte`, `lt` and `lte` compare numbers (`gte` and `lte` include the value): `{ "key": "trigger.comments", "operator": "gt", "value": 5 }`.
+- `is_null`, `not_null`, `empty` and `not_empty` take no `value`: `{ "key": "trigger.assignee", "operator": "is_null" }`. An absent key counts as null. `empty` matches `null`, `""`, `[]` and `{}` (never a number or a boolean); `not_empty` is its negation.
+- `eq` and `neq` are strict: values of different types are not equal, with no coercion. `contains` takes a string with a string, or an array with a scalar. `starts_with` takes two strings. Any other operand type is a `type_mismatch`.
+- `gt`, `gte`, `lt` and `lte` compare finite numbers (`gte` and `lte` include the value): `{ "key": "trigger.comments", "operator": "gt", "value": 5 }`.
 
-There is **no expression language**: rules joined by a single `AND` or `OR`, and no nesting of groups. Alternatives considered: an expression string (needs a parser and an evaluator, and a path towards evaluating user input as code, which the requirements forbid) and arbitrary AND/OR trees (a recursive schema for a case the MVP does not need).
+There is **no expression language** (composable expressions are left for after the MVP, with their own ADR): rules joined by a single `AND` or `OR`, and no nesting of groups. Alternatives considered: an expression string (needs a parser and an evaluator, and a path towards evaluating user input as code, which the requirements forbid) and arbitrary AND/OR trees (a recursive schema for a case the MVP does not need).
 
 ### Validation
 
@@ -233,7 +234,7 @@ Examples refused on save:
 | Aspect              | Content |
 | ------------------- | ------- |
 | Attack surface      | A user-supplied JSON graph, with `{{ }}` templates and rule values, reaches the validators and later the engine. |
-| What we get         | Strict Zod schemas reject unknown fields and wrong types; substitution replaces data only and rules are a closed list of operators, so user input is never evaluated as code. A `404` on other users' workflows hides what exists. |
+| What we get         | Strict Zod schemas reject unknown fields and wrong types; substitution replaces data only (the only function is `str`) and rules are a closed list of operators, so user input is never evaluated as code. A `404` on other users' workflows hides what exists. |
 | What we must do     | Check ownership before every read and write of a workflow; bound the size of `graph` and the number of nodes and rules; run the validators again on enable, and on the server whatever the client already checked. |
 | Residual risks      | A valid graph can still target a resource the user may not touch in a third-party service; that is the connector's authorisation, not the graph's. Values from a trigger inserted in a reaction's parameters are untrusted data for the connector. |
 | Related features    | SEC-AUTH |
