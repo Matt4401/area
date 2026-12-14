@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createWorkflowRequest, MAX_GRAPH_NODES } from './workflow.js';
+import { createWorkflowRequest, MAX_GRAPH_NODES, workflowLayout } from './workflow.js';
 
 const trigger = { kind: 'trigger', ref: 'a.b', params: {}, next: null };
 const graph = (count: number) => ({
@@ -29,5 +29,30 @@ describe('createWorkflowRequest', () => {
     expect(
       createWorkflowRequest.safeParse({ name: 'w', graph: graph(MAX_GRAPH_NODES + 1) }).success,
     ).toBe(false);
+  });
+});
+
+describe('workflowLayout', () => {
+  test('takes finite positions by node id, and is optional on save', () => {
+    expect(workflowLayout.parse({ trigger: { x: 0, y: -12.5 } })).toEqual({
+      trigger: { x: 0, y: -12.5 },
+    });
+    expect(createWorkflowRequest.parse({ name: 'w', graph: graph(1) })).not.toHaveProperty(
+      'layout',
+    );
+  });
+
+  test('refuses a position that is not two finite numbers, or too many positions', () => {
+    for (const position of [
+      { x: 1 },
+      { x: 1, y: Infinity },
+      { x: '1', y: 2 },
+      { x: 1, y: 2, z: 3 },
+    ])
+      expect(workflowLayout.safeParse({ trigger: position }).success).toBe(false);
+    const many = (n: number) =>
+      Object.fromEntries(Array.from({ length: n }, (_, i) => [`node_${i}`, { x: i, y: i }]));
+    expect(workflowLayout.safeParse(many(MAX_GRAPH_NODES)).success).toBe(true);
+    expect(workflowLayout.safeParse(many(MAX_GRAPH_NODES + 1)).success).toBe(false);
   });
 });
