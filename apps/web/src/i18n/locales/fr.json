@@ -20,9 +20,63 @@
   "session": {
     "logout": "Se déconnecter"
   },
-  "login": {
-    "title": "Connexion",
-    "comingSoon": "Le formulaire de connexion arrive bientôt."
+  "auth": {
+    "login": {
+      "title": "Se connecter à AREA",
+      "submit": "Se connecter",
+      "toRegister": "Créer un compte",
+      "invalid": "E-mail, nom d'utilisateur ou mot de passe incorrect.",
+      "notConfirmed": "Confirmez d'abord votre adresse e-mail. Nous vous avons envoyé un lien à l'inscription."
+    },
+    "register": {
+      "title": "Créer votre compte",
+      "submit": "Créer le compte",
+      "toLogin": "J'ai déjà un compte"
+    },
+    "sent": {
+      "title": "Consultez votre boîte de réception",
+      "body": "Si {email} peut être utilisée, nous y avons envoyé un lien de confirmation. Il est valable 24 heures.",
+      "bodyNoEmail": "Si votre adresse peut être utilisée, nous y avons envoyé un lien de confirmation. Il est valable 24 heures.",
+      "toLogin": "Retour à la connexion"
+    },
+    "confirm": {
+      "title": "Confirmer votre compte",
+      "body": "Appuyez sur le bouton pour finaliser la création de votre compte.",
+      "submit": "Confirmer mon compte",
+      "doneTitle": "Compte confirmé",
+      "done": "Vous pouvez maintenant vous connecter.",
+      "expiredTitle": "Ce lien a expiré",
+      "invalidTitle": "Ce lien n'est pas valide",
+      "askEmail": "Saisissez votre adresse e-mail pour recevoir un nouveau lien."
+    },
+    "resend": {
+      "action": "Envoyer un nouveau lien",
+      "sent": "Si cette adresse en a besoin, un nouveau lien est en route."
+    },
+    "fields": {
+      "identifier": {
+        "label": "E-mail ou nom d'utilisateur"
+      },
+      "username": {
+        "label": "Nom d'utilisateur",
+        "help": "3 à 30 caractères : lettres, chiffres, _ et .",
+        "invalid": "Utilisez 3 à 30 caractères : lettres, chiffres, _ et .",
+        "taken": "Ce nom d'utilisateur est déjà pris."
+      },
+      "email": {
+        "label": "E-mail",
+        "invalid": "Saisissez une adresse e-mail valide."
+      },
+      "password": {
+        "label": "Mot de passe",
+        "help": "Au moins 8 caractères.",
+        "invalid": "Utilisez 8 à 128 caractères."
+      }
+    },
+    "errors": {
+      "tooMany": "Trop de tentatives. Patientez quelques minutes puis réessayez.",
+      "generic": "Une erreur est survenue. Réessayez."
+    }
   },
   "workflows": {
     "new": "Nouveau workflow",

@@ -26,7 +26,7 @@ describe('route guard', () => {
     const { router } = await renderApp({ path: '/runs', backend: signedOut });
     expect(router.currentRoute.value.name).toBe('login');
     expect(router.currentRoute.value.query.redirect).toBe('/runs');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in to AREA' })).toBeVisible();
   });
 
   it('sends a signed-in user away from the login page to the page they asked for', async () => {

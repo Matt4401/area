@@ -26,8 +26,27 @@ export function setupRouter(
       {
         path: '/login',
         name: 'login',
-        component: () => import('../pages/LoginPage.vue'),
-        meta: { titleKey: 'login.title', guestOnly: true },
+        component: () => import('../pages/auth/LoginPage.vue'),
+        meta: { titleKey: 'auth.login.title', guestOnly: true },
+      },
+      {
+        path: '/register',
+        name: 'register',
+        component: () => import('../pages/auth/RegisterPage.vue'),
+        meta: { titleKey: 'auth.register.title', guestOnly: true },
+      },
+      {
+        path: '/register/sent',
+        name: 'register-sent',
+        component: () => import('../pages/auth/RegisterSentPage.vue'),
+        meta: { titleKey: 'auth.sent.title', guestOnly: true },
+      },
+      {
+        // Not guest-only: a signed-in user may still open a link for another account.
+        path: '/confirm',
+        name: 'confirm',
+        component: () => import('../pages/auth/ConfirmPage.vue'),
+        meta: { titleKey: 'auth.confirm.title' },
       },
       {
         path: '/',

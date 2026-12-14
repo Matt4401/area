@@ -20,9 +20,63 @@
   "session": {
     "logout": "Log out"
   },
-  "login": {
-    "title": "Sign in",
-    "comingSoon": "The sign-in form is coming soon."
+  "auth": {
+    "login": {
+      "title": "Sign in to AREA",
+      "submit": "Sign in",
+      "toRegister": "Create an account",
+      "invalid": "Wrong email, username or password.",
+      "notConfirmed": "Confirm your email address first. We sent you a link when you registered."
+    },
+    "register": {
+      "title": "Create your account",
+      "submit": "Create account",
+      "toLogin": "I have an account"
+    },
+    "sent": {
+      "title": "Check your inbox",
+      "body": "If {email} can be used, we sent a confirmation link to it. The link is valid for 24 hours.",
+      "bodyNoEmail": "If your address can be used, we sent a confirmation link to it. The link is valid for 24 hours.",
+      "toLogin": "Back to sign in"
+    },
+    "confirm": {
+      "title": "Confirm your account",
+      "body": "Press the button to finish creating your account.",
+      "submit": "Confirm my account",
+      "doneTitle": "Account confirmed",
+      "done": "You can now sign in.",
+      "expiredTitle": "This link has expired",
+      "invalidTitle": "This link is not valid",
+      "askEmail": "Enter your email address to get a new link."
+    },
+    "resend": {
+      "action": "Send a new link",
+      "sent": "If this address needs it, a new link is on its way."
+    },
+    "fields": {
+      "identifier": {
+        "label": "Email or username"
+      },
+      "username": {
+        "label": "Username",
+        "help": "3 to 30 characters: letters, digits, _ and .",
+        "invalid": "Use 3 to 30 characters: letters, digits, _ and .",
+        "taken": "This username is taken."
+      },
+      "email": {
+        "label": "Email",
+        "invalid": "Enter a valid email address."
+      },
+      "password": {
+        "label": "Password",
+        "help": "At least 8 characters.",
+        "invalid": "Use 8 to 128 characters."
+      }
+    },
+    "errors": {
+      "tooMany": "Too many attempts. Wait a few minutes and try again.",
+      "generic": "Something went wrong. Try again."
+    }
   },
   "workflows": {
     "new": "New workflow",
