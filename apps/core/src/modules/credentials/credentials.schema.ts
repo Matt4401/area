@@ -39,3 +39,17 @@ export const connections = pgTable(
     check('connections_status', sql`${table.status} in ('connected', 'revoked')`),
   ],
 );
+
+/**
+ * An authorization the user started and the provider has not called back for yet (ADR-0023).
+ * Single use: the callback deletes it, and only a callback that finds it is accepted.
+ */
+export const pendingAuthorizations = pgTable('pending_authorizations', {
+  /** Random `state` sent to the provider, returned in the callback. */
+  state: text().primaryKey(),
+  userId: uuid('user_id').notNull(),
+  service: text().notNull(),
+  /** PKCE verifier; only its S256 challenge leaves core. */
+  codeVerifier: text('code_verifier').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});

@@ -33,6 +33,12 @@ export class CatalogReader {
     return (await this.repository.all()).map((row) => this.toService(row, now));
   }
 
+  /** One service by name, or undefined if no connector ever published it. */
+  async service(name: string, now = new Date()): Promise<CatalogService | undefined> {
+    const row = await this.repository.byName(name);
+    return row && this.toService(row, now);
+  }
+
   /** An Action or a REAction by id (`github.issue_opened`), with its kind and service. */
   async node(
     ref: string,

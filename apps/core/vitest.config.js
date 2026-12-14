@@ -29,6 +29,7 @@ const identity = {
 // The credentials key required by coreEnv: 32 bytes of obviously fake text, never reused.
 const credentials = {
   CREDENTIALS_ENCRYPTION_KEYS: `1:${Buffer.from('test-only-credentials-key-000000').toString('base64')}`,
+  PUBLIC_URL: 'http://localhost',
 };
 
 export default mergeConfig(nodePreset, {
