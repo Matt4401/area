@@ -1,0 +1,82 @@
+/*
+ * AREA design system for Tailwind v4 apps (ADR-0015). Import once, after tailwindcss:
+ *   @import 'tailwindcss';
+ *   @import '@area/ui/theme.css';
+ */
+@import '@area/design-tokens/tokens.css';
+@import '@area/design-tokens/tailwind.css';
+@import '@fontsource-variable/roboto-flex';
+
+/* Lets the app's Tailwind build see the classes used by the components next to this file. */
+@source './';
+
+/* Enter/exit animations driven by Reka UI's data-state, on M3 Expressive springs. */
+@keyframes area-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes area-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes area-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes area-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@utility animate-pop {
+  &[data-state='open'] {
+    animation: area-pop-in var(--md-sys-motion-spatial-default-duration)
+      var(--md-sys-motion-spatial-default-easing);
+  }
+  &[data-state='closed'] {
+    animation: area-pop-out var(--md-sys-motion-effects-fast-duration)
+      var(--md-sys-motion-effects-fast-easing);
+  }
+}
+
+@utility animate-fade {
+  &[data-state='open'] {
+    animation: area-fade-in var(--md-sys-motion-effects-default-duration)
+      var(--md-sys-motion-effects-default-easing);
+  }
+  &[data-state='closed'] {
+    animation: area-fade-out var(--md-sys-motion-effects-fast-duration)
+      var(--md-sys-motion-effects-fast-easing);
+  }
+}
+
+/* M3 state layer: an overlay of the content colour, 8% on hover, 10% on focus and press. */
+@utility state-layer {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--md-sys-motion-effects-fast-duration)
+      var(--md-sys-motion-effects-fast-easing);
+  }
+  &:hover::after {
+    opacity: 0.08;
+  }
+  &:focus-visible::after,
+  &:active::after {
+    opacity: 0.1;
+  }
+}

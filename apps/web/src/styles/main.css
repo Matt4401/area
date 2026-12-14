@@ -1,7 +1,6 @@
 @import 'tailwindcss';
-/* Material 3 Expressive tokens (ADR-0015): colour roles, type, shape, motion. */
-@import '@area/design-tokens/tokens.css';
-@import '@area/design-tokens/tailwind.css';
+/* Material 3 Expressive tokens, Roboto Flex and the @area/ui component classes (ADR-0015). */
+@import '@area/ui/theme.css';
 
 @layer base {
   html {

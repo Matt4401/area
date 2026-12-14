@@ -15,6 +15,8 @@ allowBuilds:
   ssh2: false
   # Install-time telemetry of swagger-ui-dist; not needed.
   '@scarf/scarf': false
+  # Histoire's mock service worker postinstall copies a worker file into a public dir; stories don't use it.
+  msw: false
 engineStrict: true
 # Exact versions shared by every package (ADR-0005: Drizzle pinned at the root,
 # all services upgraded together in one PR).

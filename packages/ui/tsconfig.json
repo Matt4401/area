@@ -1,0 +1,7 @@
+{
+  "extends": "@area/tsconfig/web.json",
+  "compilerOptions": {
+    "types": ["vite/client"]
+  },
+  "include": ["src", "histoire.setup.ts", "*.config.ts", "env.d.ts"]
+}
