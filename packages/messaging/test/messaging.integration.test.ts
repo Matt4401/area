@@ -44,6 +44,8 @@ type Seen = {
   publisher: string | undefined;
 };
 let seen: Seen[] = [];
+/** Broker user of each token request, as the responder sees it. */
+const requesters: (string | undefined)[] = [];
 let onJob: (message: Message<'reaction.job.v1'>) => Promise<void> = async () => {};
 
 @Controller()
@@ -64,8 +66,12 @@ class Handlers {
   }
 
   @OnRequest(RPC, 'token.request.v1')
-  token(@Payload() message: Message<'token.request.v1'>): Message<'token.reply.v1'> {
+  token(
+    @Payload() message: Message<'token.request.v1'>,
+    @Ctx() ctx: RmqContext,
+  ): Message<'token.reply.v1'> {
     if (message.payload.service === 'slow') return new Promise(() => {}) as never;
+    requesters.push(this.client.publisherOf(ctx.getMessage() as amqp.ConsumeMessage));
     return envelope('token.reply', {
       status: 'ok',
       accessToken: `token-for-${message.payload.userId}`,
@@ -304,6 +310,8 @@ describe('client', () => {
       .get(MessagingClient)
       .request(RPC, envelope('token.request', { userId, service: 'github' }), 'token.reply.v1');
     expect(reply.payload).toMatchObject({ status: 'ok', accessToken: `token-for-${userId}` });
+    // The responder knows who asked, as RabbitMQ verified it (credentials checks it, ADR-0023).
+    expect(requesters.at(-1)).toBe(app.get(MessagingClient).user);
     // Nothing of the reply was stored in a queue.
     expect(await broker.drain(RPC)).toEqual([]);
   });
