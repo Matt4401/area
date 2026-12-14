@@ -32,6 +32,8 @@ export default withMermaid(
         { text: 'MVP scope', link: '/mvp' },
         { text: 'Deployment', link: '/deployment' },
         { text: 'API errors', link: '/api-errors' },
+        { text: 'Workflow Builder', link: '/builder' },
+        { text: 'Accessibility report', link: '/accessibility' },
         {
           text: 'Reference',
           items: [{ text: 'about.json and manifests', link: '/reference/about-json' }],
