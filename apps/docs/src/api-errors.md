@@ -31,6 +31,7 @@ The schema lives in [`@area/contracts`](https://github.com/Matt4401/area/blob/ma
 | :---------------------- | :----: | :----------------------------------------------------------------------- |
 | `validation_failed`     |  400   | Body, query or params do not match the endpoint's schema                 |
 | `bad_request`           |  400   | The body is not valid JSON                                               |
+| `dependency_missing` | 400 | Parameter options: a parameter it `dependsOn` has no value yet |
 | `confirmation_expired` | 400 | Confirm: the link is older than 24 h. Offer a resend |
 | `confirmation_invalid` | 400 | Confirm: the token is malformed, tampered with or for an account that no longer exists |
 | `unauthorized`          |  401   | No valid session on a route that needs one                               |
@@ -39,6 +40,8 @@ The schema lives in [`@area/contracts`](https://github.com/Matt4401/area/blob/ma
 | `foreign_origin`        |  403   | An unsafe request (`POST`, `PUT`, `PATCH`, `DELETE`) from another site   |
 | `not_found`             |  404   | Unknown route or resource                                                |
 | `unknown_service` | 404 | Connections: no OAuth2 service by that name in the catalogue |
+| `not_connected` | 409 | Parameter options: the user has not connected the service. Offer Connect |
+| `connection_revoked` | 409 | Parameter options: the service refused access. Offer Reconnect |
 | `username_taken` | 409 | Register: another account has this username, whatever its case |
 | `not_connectable` | 409 | Connections: the server has no OAuth2 client for this service. Hide Connect (`connectable: false`) |
 | `workflow_stale` | 409 | Save: the `version` sent is behind the stored one; reload the workflow |
