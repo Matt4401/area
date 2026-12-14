@@ -1277,6 +1277,7 @@
                     "second_condition",
                     "next_node_id",
                     "invalid_reference",
+                    "unknown_function",
                     "unknown_node",
                     "not_earlier",
                     "condition_source",
@@ -1712,7 +1713,10 @@
                                       "gte",
                                       "lt",
                                       "lte",
-                                      "exists"
+                                      "is_null",
+                                      "not_null",
+                                      "empty",
+                                      "not_empty"
                                     ]
                                   },
                                   "value": {
@@ -1979,7 +1983,10 @@
                                       "gte",
                                       "lt",
                                       "lte",
-                                      "exists"
+                                      "is_null",
+                                      "not_null",
+                                      "empty",
+                                      "not_empty"
                                     ]
                                   },
                                   "value": {
@@ -2089,6 +2096,7 @@
                     "second_condition",
                     "next_node_id",
                     "invalid_reference",
+                    "unknown_function",
                     "unknown_node",
                     "not_earlier",
                     "condition_source",
@@ -2331,7 +2339,10 @@
                                       "gte",
                                       "lt",
                                       "lte",
-                                      "exists"
+                                      "is_null",
+                                      "not_null",
+                                      "empty",
+                                      "not_empty"
                                     ]
                                   },
                                   "value": {

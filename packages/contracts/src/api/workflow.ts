@@ -25,6 +25,7 @@ export const workflowErrorCodes = [
   'next_node_id',
   // validateReferences
   'invalid_reference',
+  'unknown_function',
   'unknown_node',
   'not_earlier',
   'condition_source',

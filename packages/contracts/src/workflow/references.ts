@@ -1,13 +1,15 @@
 import type { OutputDescriptor } from '../catalog/manifest.js';
 import type { WorkflowGraph, WorkflowNode } from './graph.js';
+import { parseTemplate, splitPath } from './template.js';
 
-/** `{{ node.key }}` references of ADR-0022. They only substitute data; nothing is evaluated. */
+/** `{{ node.key }}` and `{{ str(node.key) }}` references of ADR-0022. They only substitute data. */
 
 /** Declared outputs per catalogue node id (`ref`). */
 export type ReferenceCatalogue = Record<string, readonly OutputDescriptor[]>;
 
 export type ReferenceErrorCode =
   | 'invalid_reference'
+  | 'unknown_function'
   | 'unknown_node'
   | 'not_earlier'
   | 'condition_source'
@@ -36,14 +38,19 @@ function* strings(value: unknown): Generator<string> {
     for (const item of Object.values(value)) yield* strings(item);
 }
 
-/**
- * The references of a text, without braces. `\\{{` is a literal `{{` and is skipped; an
- * unclosed `{{` is returned as `{{` so it is refused like any malformed reference.
- */
+/** The references of a text: the `node.key` path, or `null` for a malformed one (with what was written). */
 const referencesIn = (text: string) =>
-  [...text.matchAll(/\\\{\{|\{\{\s*([^{}]*?)\s*\}\}|\{\{/g)]
-    .filter((match) => match[0] !== '\\{{')
-    .map((match) => match[1] ?? '{{');
+  parseTemplate(text).flatMap((segment) =>
+    typeof segment === 'string'
+      ? []
+      : [
+          {
+            path: 'invalid' in segment ? null : segment.path,
+            written: 'invalid' in segment ? segment.invalid : segment.path,
+            code: 'invalid' in segment ? segment.code : undefined,
+          },
+        ],
+  );
 
 /**
  * Checks that every reference names a node placed earlier on the same path and a key that
@@ -73,13 +80,22 @@ export function validateReferences(
 
   for (const id of order) {
     const node = nodes[id]!;
-    const check = (reference: string) => {
+    const check = ({
+      path,
+      written,
+      code,
+    }: {
+      path: string | null;
+      written: string;
+      code?: ReferenceErrorCode;
+    }) => {
+      const reference = written;
       const fail = (code: ReferenceErrorCode, why: string) =>
         errors.push({ code, nodeId: id, reference, message: `${id}: {{ ${reference} }} ${why}.` });
-      const dot = reference.indexOf('.');
-      const [target, key] =
-        dot < 0 ? [reference, ''] : [reference.slice(0, dot), reference.slice(dot + 1)];
-      if (!key) return fail('invalid_reference', 'must look like node.key');
+      const [target, key] = splitPath(path ?? '');
+      if (code === 'unknown_function') return fail(code, 'uses a function; only str() exists');
+      if (!path || !key)
+        return fail('invalid_reference', 'must look like node.key or str(node.key)');
       const source = nodes[target];
       if (!source) return fail('unknown_node', `names ${target}, which does not exist`);
       if (!isEarlier(target, id))
@@ -97,7 +113,7 @@ export function validateReferences(
 
     if (node.kind === 'condition') {
       for (const rule of node.params.rules) {
-        check(rule.key); // a rule key is a bare reference path
+        check({ path: rule.key, written: rule.key }); // a rule key is a bare reference path
         if (typeof rule.value === 'string') referencesIn(rule.value).forEach(check);
       }
     } else for (const text of strings(node.params)) referencesIn(text).forEach(check);
