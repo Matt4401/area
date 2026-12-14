@@ -27,7 +27,8 @@ export function segments(text: string): Segment[] {
   return parts;
 }
 
-export const referenceTo = (nodeId: string, key: string) => `{{ ${nodeId}.${key} }}`;
+/** `trigger.title` → `{{ trigger.title }}`. */
+export const referenceTo = (path: string) => `{{ ${path} }}`;
 
 /**
  * The nodes before `nodeId` on its path, trigger first: the only ones whose data

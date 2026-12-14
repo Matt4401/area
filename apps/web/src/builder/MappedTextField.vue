@@ -3,11 +3,10 @@ import { validateReferences } from '@area/contracts';
 import { AreaButton, AreaDialog, AreaIcon, AreaTextField } from '@area/ui';
 import { computed, nextTick, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useLocale } from '../i18n';
-import { localize } from '../i18n/translated';
 import { useBuilderStore } from '../stores/builder';
 import { useCatalogue } from './catalogue';
-import { earlierNodes, insertAt, referenceTo, removeAt, segments } from './mapping';
+import { useDataKeys } from './data';
+import { insertAt, referenceTo, removeAt, segments } from './mapping';
 
 /**
  * A text parameter that can use data from earlier nodes (#249). The value stays
@@ -36,24 +35,9 @@ const model = defineModel<string>({ required: true });
 
 const { t } = useI18n();
 const store = useBuilderStore();
-const { nodes: catalogue, forReferences } = useCatalogue();
+const { forReferences } = useCatalogue();
+const { describe, before } = useDataKeys();
 const uid = useId();
-const lang = useLocale();
-
-/** "Trigger" or the node's label, e.g. "Add a label". */
-function nodeName(id: string): string {
-  const node = store.graph.nodes[id];
-  if (!node || node.kind === 'condition') return id;
-  const entry = catalogue.value.get(node.ref);
-  if (id === 'trigger') return t('builder.mapping.trigger');
-  return entry?.label ?? node.ref;
-}
-function keyLabel(id: string, key: string): string | undefined {
-  const node = store.graph.nodes[id];
-  if (!node || node.kind === 'condition') return undefined;
-  const output = catalogue.value.get(node.ref)?.descriptor.outputs.find((o) => o.key === key);
-  return output && localize(output.label, lang()).text;
-}
 
 const broken = computed(
   () =>
@@ -66,37 +50,19 @@ const broken = computed(
 const chips = computed(() =>
   segments(model.value).flatMap((part) => {
     if (part.kind !== 'reference') return [];
-    const [id = '', key = ''] = part.reference.split(/\.(.*)/s);
-    const name = keyLabel(id, key);
-    const valid = !broken.value.has(part.reference) && name !== undefined;
+    const data = broken.value.has(part.reference) ? undefined : describe(part.reference);
     return [
       {
         start: part.start,
-        valid,
-        text: valid
-          ? t('builder.mapping.chip', { node: nodeName(id), key: name })
-          : t('builder.mapping.broken', { reference: part.reference }),
+        valid: !!data,
+        text: data?.label ?? t('builder.mapping.broken', { reference: part.reference }),
       },
     ];
   }),
 );
 
 /** The keys the node may use, by earlier node. */
-const sources = computed(() =>
-  earlierNodes(store.graph, nodeId).flatMap((id) => {
-    const node = store.graph.nodes[id];
-    if (!node || node.kind === 'condition') return [];
-    const outputs = catalogue.value.get(node.ref)?.descriptor.outputs ?? [];
-    if (!outputs.length) return [];
-    return [
-      {
-        id,
-        name: nodeName(id),
-        keys: outputs.map((o) => ({ key: o.key, label: localize(o.label, lang()).text })),
-      },
-    ];
-  }),
-);
+const sources = computed(() => before(nodeId));
 
 const picking = ref(false);
 let caret = 0;
@@ -116,8 +82,8 @@ function onType(next: string) {
     picking.value = true;
   }
 }
-async function insert(id: string, key: string) {
-  const result = insertAt(model.value, caret, referenceTo(id, key));
+async function insert(path: string) {
+  const result = insertAt(model.value, caret, referenceTo(path));
   model.value = result.text;
   picking.value = false;
   await nextTick();
@@ -200,14 +166,14 @@ function remove(start: number) {
           {{ source.name }}
         </h3>
         <ul>
-          <li v-for="item in source.keys" :key="item.key">
+          <li v-for="item in source.keys" :key="item.path">
             <button
               type="button"
               class="state-layer w-full rounded-medium px-3 py-2.5 text-left text-body-large text-on-surface"
               :aria-describedby="`${uid}-${source.id}`"
-              @click="insert(source.id, item.key)"
+              @click="insert(item.path)"
             >
-              {{ item.label }}
+              {{ item.keyLabel }}
             </button>
           </li>
         </ul>

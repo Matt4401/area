@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { validateCatalogue, type ParamDescriptor } from '@area/contracts';
-import { AreaButton, AreaIconButton } from '@area/ui';
-import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue';
+import { AreaButton } from '@area/ui';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLocale } from '../i18n';
 import { localize } from '../i18n/translated';
 import { useBuilderStore } from '../stores/builder';
 import { useCatalogue } from './catalogue';
 import { setParam, type Params } from './graph';
+import PanelShell from './PanelShell.vue';
 import ParamField from './ParamField.vue';
 
 /**
@@ -22,7 +23,6 @@ const { t } = useI18n();
 const lang = useLocale();
 const store = useBuilderStore();
 const { nodes, forValidation, about } = useCatalogue();
-const uid = useId();
 
 const node = computed(() => {
   const found = store.graph.nodes[nodeId];
@@ -42,17 +42,10 @@ const live = computed(() =>
 
 // An empty required field is only an error once the user left it empty, or after a save said so.
 const touched = ref(new Set<string>());
-const heading = useTemplateRef<HTMLElement>('heading');
-// Focus follows the panel, so a keyboard user lands on the form they opened.
 watch(
   () => nodeId,
-  () => {
-    touched.value = new Set();
-    heading.value?.focus();
-  },
-  { flush: 'post' },
+  () => (touched.value = new Set()),
 );
-onMounted(() => heading.value?.focus());
 
 function fieldError(param: ParamDescriptor): string | undefined {
   const error = live.value.find((e) => e.param === param.key);
@@ -101,18 +94,14 @@ function update(key: string, value: Params[string] | undefined) {
 </script>
 
 <template>
-  <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- Escape from any field inside closes the panel -->
-  <aside
+  <PanelShell
     v-if="node"
-    :aria-labelledby="`${uid}-title`"
-    class="absolute inset-x-0 bottom-0 z-10 flex h-2/3 flex-col rounded-t-extra-large bg-surface-container-low shadow-lg min-[840px]:static min-[840px]:h-auto min-[840px]:w-[380px] min-[840px]:shrink-0 min-[840px]:rounded-none min-[840px]:border-l min-[840px]:border-outline-variant min-[840px]:shadow-none"
-    @keydown.esc="emit('close')"
+    :title="entry?.label ?? node.ref"
+    :subtitle="entry ? `${entry.service.label} · ${kindName}` : kindName"
+    :focus-key="nodeId"
+    @close="emit('close')"
   >
-    <div
-      aria-hidden="true"
-      class="mx-auto mt-2.5 h-1 w-8 rounded-full bg-outline min-[840px]:hidden"
-    />
-    <header class="flex items-center gap-3 border-b border-outline-variant p-4">
+    <template #tile>
       <span
         aria-hidden="true"
         class="grid size-10 shrink-0 place-items-center rounded-medium border-l-4 bg-surface-container-highest text-title-medium"
@@ -120,52 +109,36 @@ function update(key: string, value: Params[string] | undefined) {
       >
         {{ (entry?.service.label ?? '?').charAt(0) }}
       </span>
-      <div class="min-w-0 flex-1">
-        <h2
-          :id="`${uid}-title`"
-          ref="heading"
-          tabindex="-1"
-          class="truncate text-title-medium text-on-surface outline-none"
-        >
-          {{ entry?.label ?? node.ref }}
-        </h2>
-        <p class="text-body-small text-on-surface-variant">
-          {{ entry ? `${entry.service.label} · ${kindName}` : kindName }}
-        </p>
-      </div>
-      <AreaIconButton icon="close" :label="t('builder.panel.close')" @click="emit('close')" />
-    </header>
+    </template>
 
-    <div class="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-      <p
-        v-for="alert in alerts"
-        :key="alert"
-        class="rounded-medium bg-error-container px-3.5 py-2.5 text-body-medium text-on-error-container"
-      >
-        {{ alert }}
-      </p>
-      <p v-if="entry" class="text-body-medium text-on-surface-variant">
-        {{ entry.description }}
-      </p>
-      <ParamField
-        v-for="param in entry?.descriptor.params ?? []"
-        :key="`${node.ref}:${param.key}`"
-        :param="param"
-        :value="node.params[param.key]"
-        :node="context"
-        :error="fieldError(param)"
-        :disabled="!store.editable"
-        @update="(value) => update(param.key, value)"
-      />
-      <p
-        v-if="entry && !entry.descriptor.params.length"
-        class="text-body-medium text-on-surface-variant"
-      >
-        {{ t('builder.panel.noParams') }}
-      </p>
-    </div>
+    <p
+      v-for="alert in alerts"
+      :key="alert"
+      class="rounded-medium bg-error-container px-3.5 py-2.5 text-body-medium text-on-error-container"
+    >
+      {{ alert }}
+    </p>
+    <p v-if="entry" class="text-body-medium text-on-surface-variant">
+      {{ entry.description }}
+    </p>
+    <ParamField
+      v-for="param in entry?.descriptor.params ?? []"
+      :key="`${node.ref}:${param.key}`"
+      :param="param"
+      :value="node.params[param.key]"
+      :node="context"
+      :error="fieldError(param)"
+      :disabled="!store.editable"
+      @update="(value) => update(param.key, value)"
+    />
+    <p
+      v-if="entry && !entry.descriptor.params.length"
+      class="text-body-medium text-on-surface-variant"
+    >
+      {{ t('builder.panel.noParams') }}
+    </p>
 
-    <footer class="flex justify-between gap-2 border-t border-outline-variant px-4 py-3">
+    <template #footer>
       <AreaButton variant="text" :disabled="!store.editable" @click="emit('change')">
         {{
           t(node.kind === 'trigger' ? 'builder.panel.changeAction' : 'builder.panel.changeReaction')
@@ -180,6 +153,6 @@ function update(key: string, value: Params[string] | undefined) {
       >
         {{ t('builder.panel.remove') }}
       </AreaButton>
-    </footer>
-  </aside>
+    </template>
+  </PanelShell>
 </template>
