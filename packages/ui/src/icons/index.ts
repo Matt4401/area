@@ -6,6 +6,7 @@ import add from '@material-symbols/svg-400/outlined/add.svg?raw';
 import apps from '@material-symbols/svg-400/outlined/apps.svg?raw';
 import arrowBack from '@material-symbols/svg-400/outlined/arrow_back.svg?raw';
 import arrowDropDown from '@material-symbols/svg-400/outlined/arrow_drop_down.svg?raw';
+import callSplit from '@material-symbols/svg-400/outlined/call_split.svg?raw';
 import check from '@material-symbols/svg-400/outlined/check.svg?raw';
 import close from '@material-symbols/svg-400/outlined/close.svg?raw';
 import deleteIcon from '@material-symbols/svg-400/outlined/delete.svg?raw';
@@ -28,6 +29,7 @@ export const icons = {
   apps: pathOf(apps),
   arrowBack: pathOf(arrowBack),
   arrowDropDown: pathOf(arrowDropDown),
+  callSplit: pathOf(callSplit),
   check: pathOf(check),
   close: pathOf(close),
   delete: pathOf(deleteIcon),
