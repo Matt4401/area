@@ -126,13 +126,17 @@ Decided in [ADR-0022](adr/0022-workflow-model.md).
 
 | Situation                                          | Behaviour                                                                                         |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Reaction fails with a transient error (5xx, timeout, rate limit) | Retried up to **3 times** with exponential backoff                                |
-| Still failing after the last retry                 | Run ends as **`failed`**. Following nodes do not run. The job goes to the **dead-letter queue**.  |
+| Reaction fails with a transient error (5xx, timeout, rate limit) | The engine retries it up to **3 times** with exponential backoff (broker retry queues) |
+| Still failing after the last retry                 | Node **`failed`**, the job goes to the **dead-letter queue**, following nodes are **`canceled`**, run ends as **`failed`** |
 | Declared key missing at runtime                    | Node fails immediately with a `missing_key` error, **no retry** (the result would be the same)    |
+| A rule compares incompatible types                 | The condition node fails with `type_mismatch`, **no retry**; run ends as **`failed`**            |
+| Node never answers                                 | Timeout (config), handled as a transient error                                                    |
 | Connector restarts during a job                    | Job is redelivered: messages are acknowledged only after processing                               |
+| Engine restarts during a run                       | State is in the database; redelivered results are idempotent on `(run_id, attempt, node_id)`      |
 | Branch is empty                                    | Run ends as **`succeeded`**                                                                       |
+| Result of an older attempt arrives                 | Ignored and logged                                                                                |
 
-Reactions must be idempotent on redelivery: each job carries `run_id + node_id`, and connectors ignore a job they have already completed.
+Reactions must be idempotent on redelivery: each job carries `run_id + attempt + node_id`, and connectors ignore a job they have already completed. A re-run adds an `attempt` to the same run, so its jobs execute. Statuses, node results, retention (payloads 14 days, summaries 90 days) and re-run rules: [ADR-0024](adr/0024-run-model.md).
 
 ## Clients
 
@@ -173,7 +177,7 @@ Five catalogue features, **D = 9** for 4 members (required: 2 × 4 = 8). All ser
 | ---------- | :---: | -------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
 | ENG-ASYNC  | 3     | Workflows run outside the HTTP request, in separate workers fed by a queue | RabbitMQ ([ADR-0008](adr/0008-message-broker.md)), connector workers, timeouts and capacity in config | A slow third-party API never blocks the app; no run is lost on restart |
 | ENG-EXT    | 2     | A common node interface; a connector registers itself at startup | Connector template, manifests, `about.json` built automatically, `CONTRIBUTING.md` | New tools the company uses (Teams, Slack, HR tools) can be added quickly |
-| ENG-RETRY  | 2     | Bounded retries with backoff, idempotent side effects, dead-letter store | Retry policy in config, `run_id + node_id` dedup, DLQ inspect and replay | A Discord or GitHub outage does not lose or duplicate a notification |
+| ENG-RETRY  | 2     | Bounded retries with backoff, idempotent side effects, dead-letter store | Retry policy in config, `run_id + attempt + node_id` dedup, DLQ inspect and replay | A Discord or GitHub outage does not lose or duplicate a notification |
 | SYS-HEALTH | 1     | One health endpoint reporting each dependency                  | Checks for PostgreSQL, RabbitMQ, Google OIDC, scheduler, under 1 s, no secrets | Whoever runs AREA sees at once what is down          |
 | ENG-ADR    | 1     | Dated decision records with alternatives and consequences      | One ADR per structuring choice, including the workflow engine; superseding links | The product can be handed to another team, which knows why it is built this way |
 
