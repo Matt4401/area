@@ -436,6 +436,9 @@ importers:
       '@tanstack/vue-query':
         specifier: ^5.108.7
         version: 5.108.7(vue@3.5.46(typescript@6.0.3))
+      '@xyflow/vue':
+        specifier: 2.1.0
+        version: 2.1.0(@vue/reactivity@3.5.46)(vue@3.5.46(typescript@6.0.3))
       openapi-fetch:
         specifier: ^0.17.0
         version: 0.17.0
@@ -3293,6 +3296,16 @@ packages:
 
   '@workflow/serde@4.1.0':
     resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
+
+  '@xyflow/system@1.0.2':
+    resolution: {integrity: sha512-hy/Od6wdhHF7k5zQ1emTmgzTxZtT4ub1um2SXmOa1+I281l2Hgt1fcwYIR8H5+8/5bpep2FE1P39MWlEUg7XXA==}
+    engines: {node: '>=20'}
+
+  '@xyflow/vue@2.1.0':
+    resolution: {integrity: sha512-vFYGxh0ZKJCgUAo4lN9/hwixtK+UXzTy9rGabYxogKwX6CxlE8EpAUffd1HccpkvqRILS6dLqdowDIHdqEEJsg==}
+    peerDependencies:
+      '@vue/reactivity': ^3.5.27
+      vue: ^3.5.27
 
   abbrev@5.0.0:
     resolution: {integrity: sha512-/XrFJgzQQQHpti1raDJC6m4ws6aNktmjBlhk8Fdlk7LwCEuDoieEJJY9OFHjfiFJFFRM2tK+Ky/IsfbbmlMu1w==}
@@ -9830,6 +9843,25 @@ snapshots:
       vue: 3.5.46(typescript@6.0.3)
 
   '@workflow/serde@4.1.0': {}
+
+  '@xyflow/system@1.0.2':
+    dependencies:
+      '@types/d3-drag': 3.0.7
+      '@types/d3-interpolate': 3.0.4
+      '@types/d3-selection': 3.0.13
+      '@types/d3-transition': 3.0.9
+      '@types/d3-zoom': 3.0.9
+      d3-drag: 3.0.1
+      d3-interpolate: 3.0.2
+      d3-selection: 3.0.1
+      d3-zoom: 3.0.1
+
+  '@xyflow/vue@2.1.0(@vue/reactivity@3.5.46)(vue@3.5.46(typescript@6.0.3))':
+    dependencies:
+      '@vue/reactivity': 3.5.46
+      '@vueuse/core': 14.4.0(vue@3.5.46(typescript@6.0.3))
+      '@xyflow/system': 1.0.2
+      vue: 3.5.46(typescript@6.0.3)
 
   abbrev@5.0.0: {}
 
