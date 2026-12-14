@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { connectionResult, type ConnectionResult, type TranslatedText } from '@area/contracts';
-import { AreaButton, AreaDialog, AreaIcon } from '@area/ui';
+import { AreaButton, AreaDialog, AreaIcon, AreaIconButton } from '@area/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -127,14 +127,12 @@ function toggle(name: string) {
       "
     >
       <p>{{ outcomeText }}</p>
-      <button
-        type="button"
-        :aria-label="t('connections.dismiss')"
-        class="state-layer grid size-10 shrink-0 place-items-center rounded-full"
+      <AreaIconButton
+        icon="close"
+        :label="t('connections.dismiss')"
+        tone="inherit"
         @click="outcome = undefined"
-      >
-        <AreaIcon name="close" />
-      </button>
+      />
     </div>
     <div
       v-if="connections.isError.value"

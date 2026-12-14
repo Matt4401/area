@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AreaIcon, type IconName } from '@area/ui';
+import { AreaIcon, AreaIconButton, type IconName } from '@area/ui';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import LanguageSwitcher from '../components/LanguageSwitcher.vue';
@@ -79,14 +79,7 @@ async function signOut() {
         </h1>
         <div class="flex items-center gap-2">
           <LanguageSwitcher />
-          <button
-            type="button"
-            :aria-label="t('session.logout')"
-            class="state-layer grid size-10 cursor-pointer place-items-center rounded-full text-on-surface-variant"
-            @click="signOut"
-          >
-            <AreaIcon name="logout" />
-          </button>
+          <AreaIconButton icon="logout" :label="t('session.logout')" @click="signOut" />
         </div>
       </header>
       <main
