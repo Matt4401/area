@@ -24,5 +24,12 @@ import AreaTextField from './AreaTextField.vue';
         <AreaTextField :label="t.email" disabled class="w-72" />
       </StoryMatrix>
     </Variant>
+    <Variant title="Kinds">
+      <StoryMatrix v-slot="{ t }">
+        <AreaTextField :label="t.email" multiline class="w-72" />
+        <AreaTextField :label="t.email" type="number" :min="0" class="w-72" />
+        <AreaTextField :label="t.email" type="datetime-local" class="w-72" />
+      </StoryMatrix>
+    </Variant>
   </Story>
 </template>

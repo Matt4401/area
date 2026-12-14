@@ -30,4 +30,24 @@ describe('AreaTextField', () => {
     expect(input).toHaveAccessibleDescription('Email already used');
     expect(await audit()).toHaveNoViolations();
   });
+
+  it('edits long text in a labelled text area', async () => {
+    const { emitted } = render(AreaTextField, { props: { label: 'Message', multiline: true } });
+    const area = screen.getByRole('textbox', { name: 'Message' });
+    expect(area.tagName).toBe('TEXTAREA');
+    await userEvent.type(area, 'Hi{Enter}there');
+    expect(emitted('update:modelValue')?.at(-1)).toEqual(['Hi\nthere']);
+    expect(await audit()).toHaveNoViolations();
+  });
+
+  it('passes the bounds of a number field and keeps its value a string', async () => {
+    const { emitted } = render(AreaTextField, {
+      props: { label: 'Count', type: 'number', min: 1, max: 10 },
+    });
+    const input = screen.getByRole('spinbutton', { name: 'Count' });
+    expect(input).toHaveAttribute('min', '1');
+    expect(input).toHaveAttribute('max', '10');
+    await userEvent.type(input, '7');
+    expect(emitted('update:modelValue')?.at(-1)).toEqual(['7']);
+  });
 });
