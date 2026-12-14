@@ -19,6 +19,8 @@ RUN npm install --global "$(node -p "require('./package.json').packageManager")"
 
 # Install from the manifests only, so this layer stays cached until a dependency changes.
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+# Patched dependencies (pnpm-workspace.yaml) must exist before install.
+COPY patches/ patches/
 COPY apps/connector-template/package.json apps/connector-template/
 COPY packages/config/package.json packages/config/
 COPY packages/connector-kit/package.json packages/connector-kit/

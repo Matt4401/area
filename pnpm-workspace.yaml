@@ -21,3 +21,7 @@ engineStrict: true
 catalog:
   drizzle-orm: 1.0.0-rc.6
   drizzle-kit: 1.0.0-rc.6
+# Images install one app with --filter: a patch for a package that app does not use must not fail it.
+allowUnusedPatches: true
+patchedDependencies:
+  '@material/material-color-utilities@0.4.0': patches/@material__material-color-utilities@0.4.0.patch

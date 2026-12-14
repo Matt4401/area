@@ -1,0 +1,24 @@
+{
+  "name": "@area/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./generated/tokens.css",
+    "./tailwind.css": "./generated/tailwind.css"
+  },
+  "scripts": {
+    "generate": "node src/generate.ts",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@area/eslint-config": "workspace:*",
+    "@area/tsconfig": "workspace:*",
+    "@area/vitest-config": "workspace:*",
+    "@material/material-color-utilities": "0.4.0",
+    "@types/node": "^26.6.11",
+    "vitest": "^5.1.2"
+  }
+}
