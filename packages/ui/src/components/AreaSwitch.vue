@@ -3,14 +3,29 @@ import { SwitchRoot, SwitchThumb } from 'reka-ui';
 import { useId } from 'vue';
 import AreaIcon from './AreaIcon.vue';
 
-const { label, disabled = false } = defineProps<{ label: string; disabled?: boolean }>();
+const {
+  label,
+  disabled = false,
+  hideLabel = false,
+} = defineProps<{
+  label: string;
+  disabled?: boolean;
+  /** Keeps the label for screen readers only, when the context already shows what it toggles. */
+  hideLabel?: boolean;
+}>();
 const model = defineModel<boolean>({ default: false });
 const id = useId();
 </script>
 
 <template>
   <div class="inline-flex items-center gap-4" :class="{ 'opacity-38': disabled }">
-    <label :for="id" class="cursor-pointer text-body-large text-on-surface">{{ label }}</label>
+    <label
+      :for="id"
+      class="cursor-pointer text-body-large text-on-surface"
+      :class="{ 'sr-only': hideLabel }"
+    >
+      {{ label }}
+    </label>
     <SwitchRoot
       :id="id"
       v-model="model"

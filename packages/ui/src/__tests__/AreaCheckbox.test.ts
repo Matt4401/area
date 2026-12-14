@@ -33,3 +33,10 @@ describe('AreaSwitch', () => {
     expect(await audit()).toHaveNoViolations();
   });
 });
+
+describe('AreaSwitch hideLabel', () => {
+  it('keeps the accessible name when the label is visually hidden', () => {
+    render(AreaSwitch, { props: { label: 'Enable Daily digest', hideLabel: true } });
+    expect(screen.getByRole('switch', { name: 'Enable Daily digest' })).toBeInTheDocument();
+  });
+});

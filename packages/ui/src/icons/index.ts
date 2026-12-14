@@ -1,19 +1,35 @@
 // Material Symbols (Apache-2.0), imported one by one so only used icons ship (ADR-0015).
 // The SVG source is inlined at build time; only its path data is kept.
+import accountTreeFill from '@material-symbols/svg-400/outlined/account_tree-fill.svg?raw';
+import accountTree from '@material-symbols/svg-400/outlined/account_tree.svg?raw';
+import add from '@material-symbols/svg-400/outlined/add.svg?raw';
+import apps from '@material-symbols/svg-400/outlined/apps.svg?raw';
 import arrowDropDown from '@material-symbols/svg-400/outlined/arrow_drop_down.svg?raw';
 import check from '@material-symbols/svg-400/outlined/check.svg?raw';
 import close from '@material-symbols/svg-400/outlined/close.svg?raw';
 import error from '@material-symbols/svg-400/outlined/error.svg?raw';
+import history from '@material-symbols/svg-400/outlined/history.svg?raw';
+import logout from '@material-symbols/svg-400/outlined/logout.svg?raw';
 import remove from '@material-symbols/svg-400/outlined/remove.svg?raw';
+import settingsFill from '@material-symbols/svg-400/outlined/settings-fill.svg?raw';
+import settings from '@material-symbols/svg-400/outlined/settings.svg?raw';
 
 const pathOf = (svg: string): string => /\sd="([^"]+)"/.exec(svg)?.[1] ?? '';
 
 export const icons = {
+  accountTree: pathOf(accountTree),
+  accountTreeFill: pathOf(accountTreeFill),
+  add: pathOf(add),
+  apps: pathOf(apps),
   arrowDropDown: pathOf(arrowDropDown),
   check: pathOf(check),
   close: pathOf(close),
   error: pathOf(error),
+  history: pathOf(history),
+  logout: pathOf(logout),
   remove: pathOf(remove),
+  settings: pathOf(settings),
+  settingsFill: pathOf(settingsFill),
 } as const;
 
 export type IconName = keyof typeof icons;
