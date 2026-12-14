@@ -9,6 +9,7 @@ import { AppModule } from './app.module.ts';
 import { API_PREFIX } from '#modules/gateway/http/api-prefix.ts';
 import { ProblemDetailsDto } from '#modules/gateway/http/api-problems.decorator.ts';
 import { documentGlobalProblems } from '#modules/gateway/http/global-problems.ts';
+import { fixNullableUnions } from '#modules/gateway/http/nullable-json.ts';
 
 // Scalar's browser bundle is served by core itself, never from a CDN: a third-party script on
 // this origin could read anything the page can, and the docs would break offline (demo, CI).
@@ -26,11 +27,13 @@ export async function createApp(): Promise<NestFastifyApplication> {
   );
   app.setGlobalPrefix(API_PREFIX);
   const document = documentGlobalProblems(
-    cleanupOpenApiDoc(
-      SwaggerModule.createDocument(
-        app,
-        new DocumentBuilder().setTitle('AREA API').setVersion('0.0.0').build(),
-        { extraModels: [ProblemDetailsDto] },
+    fixNullableUnions(
+      cleanupOpenApiDoc(
+        SwaggerModule.createDocument(
+          app,
+          new DocumentBuilder().setTitle('AREA API').setVersion('0.0.0').build(),
+          { extraModels: [ProblemDetailsDto] },
+        ),
       ),
     ),
   );
