@@ -138,6 +138,7 @@ What happens when a declared key has no value at run time belongs to the engine 
 
 - `status` is `draft` or `valid` and is **stored**, so the list can show it without revalidating. `enabled` is a **separate column**: a draft cannot be enabled.
 - `graph` is typed JSONB ([ADR-0005](0005-orm.md)).
+- `layout` (amended 2026-12-15, [#246](https://github.com/Matt4401/area/issues/246)) is a second JSONB column, `{ [nodeId]: { x, y } }`: where the Builder draws each node. It is optional on `POST` and `PUT` and always returned (`{}` when none). The validators and the engine never read it, so it changes neither `status` nor the errors. On save, positions of ids that are not nodes of the graph are dropped. It is kept apart from `graph` because positions are a view of one client, not part of what runs: a node moved on the canvas must not look like a change to the workflow's logic, and the graph stays the exact JSON the validators and the engine share. Saving it still goes through `version`, like any other save.
 - `version` is an integer checked on `PUT`: a stale `version` answers `409`, so two editors never overwrite each other silently.
 - Deletion is a **soft delete**.
 - A workflow owned by someone else answers **`404`**, never `403`, so ids do not reveal what exists.
@@ -149,6 +150,8 @@ Alternatives considered:
 - **Last write wins instead of `version`**: simpler, but two tabs silently overwrite each other. Rejected.
 - **Hard delete**: breaks run history that points to the workflow. Rejected.
 - **`403` for another user's workflow**: confirms the id exists. Rejected for `404`.
+- **Positions inside each node of `graph`** (an `x` / `y` per node): one object to save, but every node of the shared model carries display data, the validators would have to accept and ignore it, and the engine would receive it. Rejected for a separate `layout`.
+- **Positions only in the browser** (local storage): nothing on the server, but a workflow loses its layout on another device. Rejected.
 
 ### Example
 
