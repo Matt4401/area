@@ -15,6 +15,7 @@
   "dependencies": {
     "@area/contracts": "workspace:*",
     "@area/ui": "workspace:*",
+    "@dagrejs/dagre": "3.1.5",
     "@tanstack/vue-query": "^5.108.7",
     "@xyflow/vue": "2.1.0",
     "openapi-fetch": "^0.17.0",
