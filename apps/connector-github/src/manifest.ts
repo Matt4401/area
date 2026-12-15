@@ -47,8 +47,8 @@ export const manifest = {
   version: '0.1.0',
   displayName: { en: 'GitHub' },
   description: {
-    en: 'React to issues and pull requests, and label, assign or comment on them.',
-    fr: 'Réagissez aux issues et pull requests, puis ajoutez des labels, assignez ou commentez.',
+    en: 'React to new issues, pull requests, failed runs and releases; open, label, assign, comment on and close issues, and request reviews.',
+    fr: 'Réagissez aux nouvelles issues, pull requests, exécutions en échec et versions ; ouvrez, étiquetez, assignez, commentez et fermez des issues, et demandez des relectures.',
   },
   color: '#24292f',
   auth: {
