@@ -41,6 +41,22 @@ export class OAuthFlowError extends Error {
   }
 }
 
+/**
+ * Providers without metadata name themselves in the `iss` of the authorization response
+ * (RFC 9207) as they like: GitHub sends `https://github.com/login/oauth`, the folder of its
+ * authorize URL, not its origin. Both are this provider; any other value is still refused by
+ * `oauth.validateAuthResponse`, which is the mix-up defence `iss` exists for.
+ */
+export function withKnownIssuer(callback: URL, server: oauth.AuthorizationServer): URL {
+  const iss = callback.searchParams.get('iss');
+  if (iss === null || !server.authorization_endpoint) return callback;
+  const folder = new URL('.', server.authorization_endpoint).href.replace(/\/$/, '');
+  if (iss !== folder && iss !== new URL(server.authorization_endpoint).origin) return callback;
+  const known = new URL(callback);
+  known.searchParams.set('iss', server.issuer);
+  return known;
+}
+
 /** Longest wait for a provider's token or revocation endpoint. */
 const PROVIDER_TIMEOUT_MS = 10_000;
 
@@ -82,7 +98,12 @@ export class OAuthProvider {
   ): Promise<Tokens> {
     let params: URLSearchParams;
     try {
-      params = oauth.validateAuthResponse(this.server, this.client, callback, state);
+      params = oauth.validateAuthResponse(
+        this.server,
+        this.client,
+        withKnownIssuer(callback, this.server),
+        state,
+      );
     } catch (error) {
       throw toFlowError(error, 'authorization refused');
     }
@@ -175,7 +196,7 @@ export class OAuthProviders {
     return new OAuthProvider(
       service,
       {
-        // Providers like GitHub publish no metadata and send no `iss`: the origin stands in.
+        // Providers like GitHub publish no metadata: the origin stands in (see `withKnownIssuer`).
         issuer: new URL(auth.authorizationUrl).origin,
         authorization_endpoint: auth.authorizationUrl,
         token_endpoint: auth.tokenUrl,

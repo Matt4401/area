@@ -1,6 +1,7 @@
 import type { ManifestAuth } from '@area/contracts';
-import { expect, test } from 'vitest';
-import { OAuthProvider, OAuthProviders } from './oauth-providers.ts';
+import * as oauth from 'oauth4webapi';
+import { describe, expect, test } from 'vitest';
+import { OAuthProvider, OAuthProviders, withKnownIssuer } from './oauth-providers.ts';
 
 const providers = new OAuthProviders({
   allowedHosts: ['accounts.example'],
@@ -59,4 +60,45 @@ test('a parameter core sets always wins, even if a manifest slipped one past the
   expect(url.searchParams.get('state')).toBe('state-1');
   expect(url.searchParams.get('redirect_uri')).toBe('https://area.example/cb');
   expect(url.searchParams.getAll('state')).toHaveLength(1);
+});
+
+// GitHub publishes no metadata: its issuer is the origin core configures.
+const server: oauth.AuthorizationServer = {
+  issuer: 'https://github.com',
+  authorization_endpoint: 'https://github.com/login/oauth/authorize',
+  token_endpoint: 'https://github.com/login/oauth/access_token',
+};
+const client: oauth.Client = { client_id: 'Iv1.test' };
+const callback = (query: string) =>
+  new URL(`http://localhost/api/connections/github/callback?code=abc&state=S1${query}`);
+const validate = (query: string) =>
+  oauth.validateAuthResponse(server, client, withKnownIssuer(callback(query), server), 'S1');
+
+describe('withKnownIssuer', () => {
+  test('a response without iss passes', () => {
+    expect(validate('').get('code')).toBe('abc');
+  });
+
+  test('GitHub names itself by the folder of its authorize URL (RFC 9207)', () => {
+    const iss = `&iss=${encodeURIComponent('https://github.com/login/oauth')}`;
+    expect(validate(iss).get('code')).toBe('abc');
+    // Without the alias, oauth4webapi refuses it: this is the failure the connect page showed.
+    expect(() => oauth.validateAuthResponse(server, client, callback(iss), 'S1')).toThrow(/iss/);
+  });
+
+  test('the origin is accepted too', () => {
+    expect(validate(`&iss=${encodeURIComponent('https://github.com')}`).get('code')).toBe('abc');
+  });
+
+  test('another issuer is still refused: that is the mix-up defence', () => {
+    for (const iss of ['https://evil.example', 'https://github.com.evil.example/login/oauth']) {
+      expect(() => validate(`&iss=${encodeURIComponent(iss)}`)).toThrow(/iss/);
+    }
+  });
+
+  test('the callback it was given is left as it was', () => {
+    const original = callback(`&iss=${encodeURIComponent('https://github.com/login/oauth')}`);
+    withKnownIssuer(original, server);
+    expect(original.searchParams.get('iss')).toBe('https://github.com/login/oauth');
+  });
 });
