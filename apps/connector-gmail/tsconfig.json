@@ -1,5 +1,5 @@
 {
   "extends": "@area/tsconfig/nest.json",
   "compilerOptions": { "rewriteRelativeImportExtensions": true },
-  "include": ["src"]
+  "include": ["src", "scripts"]
 }
