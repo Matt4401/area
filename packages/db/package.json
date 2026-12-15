@@ -23,6 +23,7 @@
   "dependencies": {
     "@area/config": "workspace:*",
     "@nestjs/drizzle": "0.0.2",
+    "@nestjs/terminus": "12.2.1",
     "drizzle-orm": "catalog:",
     "pg": "^8.23.1",
     "smol-toml": "^1.9.1",
