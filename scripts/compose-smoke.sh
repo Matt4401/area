@@ -49,11 +49,11 @@ echo "Starting the stack"
 if ! $keep; then trap 'docker compose down >/dev/null 2>&1' EXIT; fi
 # `up --wait` counts a one-shot service that exited 0 as a failure: start the
 # long-running services with --wait, then the one-shots, and check their exit code.
-one_shots=(db-bootstrap broker-bootstrap)
+one_shots=(db-bootstrap broker-bootstrap android-builder)
 mapfile -t long_running < <(docker compose config --services | grep -vxF -f <(printf '%s\n' "${one_shots[@]}"))
 up_log=$(mktemp)
 if ! docker compose up --build --wait --quiet-pull "${long_running[@]}" >"$up_log" 2>&1 ||
-  ! docker compose up --detach --quiet-pull "${one_shots[@]}" >>"$up_log" 2>&1 ||
+  ! docker compose up --detach --build --quiet-pull "${one_shots[@]}" >>"$up_log" 2>&1 ||
   ! docker compose wait "${one_shots[@]}" >>"$up_log" 2>&1; then
   cat "$up_log"
   echo "docker compose up failed"
@@ -72,6 +72,9 @@ check "hashed asset $asset is cached as immutable" \
 check "missing asset returns 404" test "$(status "$http/assets/missing.js")" = 404
 check "missing asset is not cached as immutable" \
   bash -c '! grep -qi immutable <<<"$1"' _ "$(headers "$http/assets/missing.js")"
+
+check "android-builder exited 0 and /download/android serves the APK" \
+  grep -q 'application/vnd.android.package-archive' <<<"$(headers "$http/download/android")"
 
 check "/api/ping reaches core through Traefik" \
   grep -q '"status":"ok"' <<<"$(body "$http/api/ping")"
