@@ -58,8 +58,44 @@
     <string name="help_close">Compris</string>
 
     <string name="login_title">Connexion</string>
-    <string name="login_server">Serveur</string>
-    <string name="login_change">Modifier</string>
-    <string name="login_change_description">Changer de serveur</string>
-    <string name="login_unavailable">La connexion n\'est pas encore disponible.</string>
+    <string name="login_identifier">E-mail ou nom d\'utilisateur</string>
+    <string name="login_password">Mot de passe</string>
+    <string name="login_show">Afficher</string>
+    <string name="login_hide">Masquer</string>
+    <string name="login_submit">Se connecter</string>
+    <string name="login_busy">Connexion en cours</string>
+    <string name="login_google">Continuer avec Google</string>
+    <string name="login_or">ou</string>
+    <string name="login_forgot_soon">Mot de passe oublié ? (bientôt)</string>
+    <string name="login_server_description">Serveur %1$s. Changer de serveur</string>
+
+    <string name="error_credentials">E-mail, nom d\'utilisateur ou mot de passe incorrect.</string>
+    <string name="error_no_google">Aucun compte Google sur cet appareil.</string>
+    <string name="error_add_google">Ajouter un compte Google</string>
+    <string name="error_google_failed">La connexion Google n\'a pas fonctionné.</string>
+    <string name="error_google_rejected">Le serveur a refusé la connexion Google.</string>
+    <string name="error_google_conflict">Un compte non confirmé utilise déjà cet e-mail. Confirmez-le d\'abord, ou attendez 24 heures.</string>
+    <string name="error_google_unavailable">La connexion Google n\'est pas configurée sur ce serveur.</string>
+    <string name="error_too_many">Trop de tentatives. Patientez quelques minutes puis réessayez.</string>
+    <string name="error_offline">Serveur injoignable. Vérifiez votre connexion.</string>
+    <string name="error_server">Une erreur est survenue sur le serveur.</string>
+    <string name="error_retry">Réessayer</string>
+
+    <string name="confirm_title">Vérifiez votre boîte mail</string>
+    <string name="confirm_body">Nous avons envoyé un lien de confirmation à</string>
+    <string name="confirm_body_username">Nous avons envoyé un lien de confirmation à l\'e-mail de ce compte.</string>
+    <string name="confirm_waiting">En attente de votre confirmation…</string>
+    <string name="confirm_still_waiting">Pas encore confirmé. Ouvrez le lien dans votre e-mail.</string>
+    <string name="confirm_sent">E-mail renvoyé.</string>
+    <string name="confirm_check">J\'ai confirmé mon e-mail</string>
+    <string name="confirm_resend">Renvoyer l\'e-mail</string>
+    <string name="confirm_resend_in">Renvoyer dans %1$d:%2$02d</string>
+    <string name="confirm_spam">Rien reçu ? Regardez dans vos spams ou courriers indésirables.</string>
+    <string name="confirm_back">Retour à la connexion</string>
+
+    <string name="signed_title">Vous êtes connecté</string>
+    <string name="signed_as">Connecté en tant que</string>
+    <string name="signed_unknown">Votre compte</string>
+    <string name="signed_note">Vos workflows apparaîtront ici.</string>
+    <string name="signed_logout">Se déconnecter</string>
 </resources>
