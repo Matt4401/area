@@ -40,8 +40,9 @@ describe('GitHubReactions', () => {
 
   test('an issue number is text, so the Builder can fill it from an earlier step', () => {
     for (const reaction of manifest.reactions) {
-      const param = reaction.params.find((p) => p.key === 'issueNumber');
-      expect(param?.type, reaction.id).toBe('string');
+      for (const param of reaction.params.filter((p) => /Number$/.test(p.key))) {
+        expect(param.type, `${reaction.id}#${param.key}`).toBe('string');
+      }
     }
   });
 
@@ -121,5 +122,94 @@ describe('GitHubReactions', () => {
     );
     expect(err).toMatchObject({ code: 'content_too_long', retryable: false });
     expect(calls).toHaveLength(0);
+  });
+
+  test('create_issue opens an issue with its labels and publishes its number', async () => {
+    const { github, calls } = fakeGitHub(() =>
+      answer(201, { number: 42, html_url: 'https://github.com/acme/app/issues/42' }),
+    );
+    const out = await new GitHubReactions(github).createIssue(
+      job('github.create_issue', {
+        title: 'Mail from a client',
+        body: 'It crashes',
+        labels: 'bug, support',
+      }),
+    );
+    expect(out).toEqual({ number: 42, url: 'https://github.com/acme/app/issues/42' });
+    expect(calls[0]!.url.pathname).toBe('/repos/acme/app/issues');
+    expect(calls[0]!.body).toEqual({
+      title: 'Mail from a client',
+      body: 'It crashes',
+      labels: ['bug', 'support'],
+    });
+  });
+
+  test('create_issue leaves out an empty body and no labels', async () => {
+    const { github, calls } = fakeGitHub(() => answer(201, { number: 1, html_url: 'u' }));
+    await new GitHubReactions(github).createIssue(
+      job('github.create_issue', { title: 'Short', body: '  ', labels: '' }),
+    );
+    expect(calls[0]!.body).toEqual({ title: 'Short' });
+  });
+
+  test('create_issue refuses too many or too long labels before calling GitHub', async () => {
+    const { github, calls } = fakeGitHub(() => answer(201, {}));
+    const many = Array.from({ length: 11 }, (_, i) => `l${i}`).join(',');
+    for (const labels of [many, 'x'.repeat(51)]) {
+      const err = await rejection(
+        new GitHubReactions(github).createIssue(job('github.create_issue', { title: 't', labels })),
+      );
+      expect(err).toMatchObject({ code: 'invalid_parameter', retryable: false });
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  test('close_issue comments first, then closes with its reason', async () => {
+    const { github, calls } = fakeGitHub(({ method }) =>
+      method === 'PATCH'
+        ? answer(200, { state: 'closed', html_url: 'https://github.com/acme/app/issues/12' })
+        : answer(201, { id: 1 }),
+    );
+    const out = await new GitHubReactions(github).closeIssue(
+      job('github.close_issue', { comment: 'Fixed in 1.2', reason: 'not_planned' }),
+    );
+    expect(out).toEqual({ state: 'closed', url: 'https://github.com/acme/app/issues/12' });
+    expect(calls.map((c) => [c.method, c.url.pathname])).toEqual([
+      ['POST', '/repos/acme/app/issues/12/comments'],
+      ['PATCH', '/repos/acme/app/issues/12'],
+    ]);
+    expect(calls[1]!.body).toEqual({ state: 'closed', state_reason: 'not_planned' });
+  });
+
+  test('close_issue without a comment only closes, as completed', async () => {
+    const { github, calls } = fakeGitHub(() => answer(200, { state: 'closed', html_url: 'u' }));
+    await new GitHubReactions(github).closeIssue(job('github.close_issue', {}));
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.body).toEqual({ state: 'closed', state_reason: 'completed' });
+  });
+
+  test('request_review asks the reviewer on the pull request', async () => {
+    const { github, calls } = fakeGitHub(() =>
+      answer(201, {
+        requested_reviewers: [{ login: 'Lead' }],
+        html_url: 'https://github.com/acme/app/pull/7',
+      }),
+    );
+    const out = await new GitHubReactions(github).requestReview(
+      job('github.request_review', { pullNumber: '7', reviewer: 'lead' }),
+    );
+    expect(out).toEqual({ reviewers: 'Lead', url: 'https://github.com/acme/app/pull/7' });
+    expect(calls[0]!.url.pathname).toBe('/repos/acme/app/pulls/7/requested_reviewers');
+    expect(calls[0]!.body).toEqual({ reviewers: ['lead'] });
+  });
+
+  test('request_review fails for good when the reviewer is not requested', async () => {
+    const { github } = fakeGitHub(() => answer(201, { requested_reviewers: [], html_url: 'u' }));
+    const err = await rejection(
+      new GitHubReactions(github).requestReview(
+        job('github.request_review', { pullNumber: 7, reviewer: 'ghost' }),
+      ),
+    );
+    expect(err).toMatchObject({ code: 'reviewer_not_requestable', retryable: false });
   });
 });

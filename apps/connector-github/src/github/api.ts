@@ -87,7 +87,7 @@ export class GitHubApi {
 
   async request<T = unknown>(
     token: string,
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PATCH',
     path: string,
     options: RequestOptions = {},
   ): Promise<ApiResponse<T>> {

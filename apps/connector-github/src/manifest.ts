@@ -34,6 +34,13 @@ const issueNumber = {
   },
 } as const;
 
+/** Like `issueNumber`: text, so it can come from `{{ trigger.number }}`. */
+const pullNumber = {
+  ...issueNumber,
+  key: 'pullNumber',
+  label: { en: 'Pull request number', fr: 'Numéro de la pull request' },
+} as const;
+
 export const manifest = {
   schemaVersion: 1,
   name: 'github',
@@ -221,6 +228,103 @@ export const manifest = {
           key: 'commentUrl',
           type: 'string',
           label: { en: 'Comment link', fr: 'Lien du commentaire' },
+        },
+      ],
+    },
+    {
+      id: 'github.create_issue',
+      label: { en: 'Create an issue', fr: 'Créer une issue' },
+      description: {
+        en: 'Opens an issue on a repository, for example from an email or a chat message.',
+        fr: 'Ouvre une issue sur un dépôt, par exemple depuis un mail ou un message.',
+      },
+      params: [
+        repository,
+        { key: 'title', type: 'string', maxLength: 256, label: { en: 'Title', fr: 'Titre' } },
+        {
+          key: 'body',
+          type: 'text',
+          required: false,
+          maxLength: 65_536,
+          label: { en: 'Description', fr: 'Description' },
+        },
+        {
+          key: 'labels',
+          type: 'string',
+          required: false,
+          maxLength: 600,
+          label: { en: 'Labels (comma separated)', fr: 'Labels (séparés par des virgules)' },
+          placeholder: { en: 'e.g. bug, support', fr: 'par ex. bug, support' },
+        },
+      ],
+      outputs: [
+        { key: 'number', type: 'number', label: { en: 'Issue number', fr: "Numéro de l'issue" } },
+        { key: 'url', type: 'string', label: { en: 'Issue link', fr: "Lien de l'issue" } },
+      ],
+    },
+    {
+      id: 'github.close_issue',
+      label: { en: 'Close an issue', fr: 'Fermer une issue' },
+      description: {
+        en: 'Closes an issue or a pull request, with an optional comment.',
+        fr: 'Ferme une issue ou une pull request, avec un commentaire facultatif.',
+      },
+      params: [
+        repository,
+        issueNumber,
+        {
+          key: 'reason',
+          type: 'select',
+          required: false,
+          label: { en: 'Reason', fr: 'Raison' },
+          options: [
+            { value: 'completed', label: { en: 'Completed', fr: 'Terminée' } },
+            { value: 'not_planned', label: { en: 'Not planned', fr: 'Non prévue' } },
+          ],
+        },
+        {
+          key: 'comment',
+          type: 'text',
+          required: false,
+          maxLength: 65_536,
+          label: { en: 'Comment', fr: 'Commentaire' },
+        },
+      ],
+      outputs: [
+        { key: 'state', type: 'string', label: { en: 'State', fr: 'État' } },
+        { key: 'url', type: 'string', label: { en: 'Link', fr: 'Lien' } },
+      ],
+    },
+    {
+      id: 'github.request_review',
+      label: { en: 'Request a review', fr: 'Demander une relecture' },
+      description: {
+        en: 'Asks a member to review a pull request.',
+        fr: 'Demande à un membre de relire une pull request.',
+      },
+      params: [
+        repository,
+        pullNumber,
+        {
+          key: 'reviewer',
+          type: 'string',
+          maxLength: 39,
+          label: { en: 'Reviewer (GitHub username)', fr: "Relecteur (nom d'utilisateur GitHub)" },
+        },
+      ],
+      outputs: [
+        {
+          key: 'reviewers',
+          type: 'string',
+          label: {
+            en: 'Requested reviewers (comma separated)',
+            fr: 'Relecteurs demandés (séparés par des virgules)',
+          },
+        },
+        {
+          key: 'url',
+          type: 'string',
+          label: { en: 'Pull request link', fr: 'Lien de la pull request' },
         },
       ],
     },
