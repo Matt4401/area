@@ -58,11 +58,48 @@ export class TokenIssuer {
     if (connection.status === 'revoked') return failed('revoked');
     if (!expiresSoon(connection.accessTokenExpiresAt, now)) return ok(connection, now);
 
+    return this.refresh(tx, connection, userId, service, now);
+  }
+
+  /**
+   * A connector says the provider refused this user's token (`credential.rejected.v1`). The
+   * token may just have expired early, so the connection is refreshed now: a grant the provider
+   * honours stays connected, a gone one becomes `revoked`, and a provider outage changes nothing.
+   * Returns the connection's outcome; never hands the token out.
+   */
+  async reject(
+    userId: string,
+    service: string,
+    now = new Date(),
+  ): Promise<'connected' | 'revoked' | 'unchanged'> {
+    try {
+      return await this.db.transaction(async (tx) => {
+        const connection = await this.connections.findForUpdate(tx, userId, service);
+        if (!connection || connection.status === 'revoked') return 'unchanged';
+        const reply = await this.refresh(tx, connection, userId, service, now);
+        if (reply.status === 'ok') return 'connected';
+        return reply.code === 'revoked' ? 'revoked' : 'unchanged';
+      });
+    } catch (error) {
+      if (!(error instanceof TokenDecryptionError)) throw error;
+      this.logger.error(`${service}: stored tokens cannot be decrypted (${error.message})`);
+      return 'unchanged';
+    }
+  }
+
+  /** Refreshes `connection`, locked by `tx`, and stores the new tokens or the revocation. */
+  private async refresh(
+    tx: DbTransaction,
+    connection: Connection,
+    userId: string,
+    service: string,
+    now: Date,
+  ): Promise<TokenReply> {
     const refreshDead =
       connection.refreshTokenExpiresAt !== null && connection.refreshTokenExpiresAt <= now;
     if (!connection.refreshToken || refreshDead) {
       await this.connections.markRevoked(userId, service, tx);
-      this.logger.warn(`${service}: access token expired and cannot be refreshed, revoked`);
+      this.logger.warn(`${service}: access token unusable and cannot be refreshed, revoked`);
       return failed('revoked');
     }
 
