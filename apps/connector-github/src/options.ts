@@ -69,4 +69,19 @@ export class RepositoryOptions {
   comment(context: OptionsContext) {
     return this.list(context);
   }
+
+  @OptionsFor('github.pull_request_opened', 'repository')
+  pullRequestOpened(context: OptionsContext) {
+    return this.list(context);
+  }
+
+  @OptionsFor('github.workflow_run_failed', 'repository')
+  workflowRunFailed(context: OptionsContext) {
+    return this.list(context);
+  }
+
+  @OptionsFor('github.release_published', 'repository')
+  releasePublished(context: OptionsContext) {
+    return this.list(context);
+  }
 }
