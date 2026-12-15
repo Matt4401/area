@@ -5,6 +5,7 @@ import { WorkflowModule } from '#modules/workflow/workflow.module.ts';
 import { EngineConsumer } from './engine.consumer.ts';
 import { EngineService } from './engine.service.ts';
 import { EngineRepository } from './engine.repository.ts';
+import { EngineRetention } from './engine.retention.ts';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { EngineRepository } from './engine.repository.ts';
     WorkflowModule,
   ],
   controllers: [EngineConsumer],
-  providers: [EngineRepository, EngineService],
+  providers: [EngineRepository, EngineRetention, EngineService],
+  exports: [EngineRetention],
 })
 export class EngineModule {}

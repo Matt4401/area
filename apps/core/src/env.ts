@@ -26,8 +26,16 @@ export const coreEnv = z
     CATALOG_UNAVAILABLE_AFTER_MS: z.coerce.number().int().min(1_000).default(UNAVAILABLE_AFTER_MS),
     /** A stored run value above this many bytes of JSON is kept as its size only (ADR-0024). */
     RUN_VALUE_MAX_BYTES: z.coerce.number().int().min(1_024).default(65_536),
+    /** Run payloads (input, output, logs, trigger) are purged this many days after the run ends (ADR-0024). */
+    RUN_PAYLOAD_RETENTION_DAYS: z.coerce.number().int().min(1).default(14),
+    /** A run and its node results are deleted this many days after it ends (ADR-0024). */
+    RUN_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
     ...identityEnv,
     ...credentialsEnv,
+  })
+  .refine((env) => env.RUN_PAYLOAD_RETENTION_DAYS <= env.RUN_RETENTION_DAYS, {
+    message: 'RUN_PAYLOAD_RETENTION_DAYS must not exceed RUN_RETENTION_DAYS',
+    path: ['RUN_PAYLOAD_RETENTION_DAYS'],
   })
   .refine((env) => !env.GOOGLE_CLIENT_ID === !env.GOOGLE_CLIENT_SECRET, {
     message: 'Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither',
