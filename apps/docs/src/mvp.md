@@ -45,7 +45,7 @@ flowchart LR
 | -------------- | --------------------------- | ---------------------- | ------------------------------------------- |
 | Manifest       | connector → `catalog`       | Event, at startup      | Service, its Actions and REActions with their parameters and outputs ([reference](reference/about-json.md)) |
 | Heartbeat      | connector → `catalog`       | Event, every 30 s      | Service name and version, for its availability |
-| Poll tick      | `scheduler` → connector     | Command                | Trigger id, user id, Action, parameters (the cursor stays in the connector) |
+| Poll tick      | `scheduler` → connector     | Command, never retried | Trigger id, user id, Action, parameters, `enabledAt`, `expiresAt` (the cursor stays in the connector, [ADR-0025](adr/0025-hooks-polling-and-event-identification.md)) |
 | Event detected | connector → `engine`        | Event                  | Trigger id, event key, published keys       |
 | Reaction job   | `engine` → connector        | Command, acked         | Run id, node id, user id, REAction, resolved parameters |
 | Job result     | connector → `engine`        | Event                  | Run id, node id, status, published keys or error code |
