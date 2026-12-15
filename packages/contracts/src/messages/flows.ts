@@ -186,3 +186,17 @@ export const optionsReplyV1 = envelope(
     }),
   ]),
 );
+
+/**
+ * connector → credentials: the provider refused this user's access token (HTTP 401). Carries no
+ * token. Credentials forces a refresh: a grant the provider still honours stays connected, a gone
+ * one becomes `revoked` and the user must reconnect (ADR-0025, #307).
+ */
+export const credentialRejectedV1 = envelope(
+  'credential.rejected',
+  1,
+  z.strictObject({
+    userId: id,
+    service: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  }),
+);

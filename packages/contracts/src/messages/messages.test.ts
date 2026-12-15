@@ -104,6 +104,7 @@ const samples: Record<MessagePattern, unknown[]> = {
     { status: 'ok', options: [] },
     { status: 'error', code: 'not_connected' },
   ],
+  'credential.rejected.v1': [{ userId: uuid(), service: 'github' }],
 };
 
 describe.each(Object.keys(messages) as MessagePattern[])('%s', (pattern) => {

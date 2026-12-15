@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import {
   connectorHeartbeatV1,
+  credentialRejectedV1,
   eventDetectedV1,
   jobResultV1,
   manifestV1,
@@ -27,6 +28,7 @@ export const messages = {
   'token.reply.v1': tokenReplyV1,
   'options.request.v1': optionsRequestV1,
   'options.reply.v1': optionsReplyV1,
+  'credential.rejected.v1': credentialRejectedV1,
 } as const;
 
 export type MessagePattern = keyof typeof messages;
