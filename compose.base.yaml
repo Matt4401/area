@@ -28,6 +28,9 @@ services:
     restart: 'no'
     build:
       context: apps/mobile
+      args:
+        # Same Google project as the server: Android asks for ID tokens for this web client.
+        AREA_GOOGLE_WEB_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     image: area/android-builder:local
     volumes:
       - apk:/apk
