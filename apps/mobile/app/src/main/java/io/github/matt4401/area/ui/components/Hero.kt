@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.foundation.layout.fillMaxSize
@@ -119,6 +120,7 @@ fun HeroScaffold(
     headline: String,
     modifier: Modifier = Modifier,
     eyebrow: String? = null,
+    blobColor: Color = MaterialTheme.colorScheme.primaryContainer,
     topStart: @Composable () -> Unit = { LanguageToggle() },
     sheetTop: @Composable ColumnScope.(compact: Boolean) -> Unit,
     sheetBottom: @Composable ColumnScope.(compact: Boolean) -> Unit,
@@ -146,7 +148,7 @@ fun HeroScaffold(
                         scaleX = blobScale.value; scaleY = blobScale.value
                         transformOrigin = TransformOrigin(0.5f, 0.5f)
                     }
-                    .background(MaterialTheme.colorScheme.primaryContainer, blobShape),
+                    .background(blobColor, blobShape),
             )
             // Pinned to the window's corner on every size, as system apps do with their back button.
             Box(Modifier.statusBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp)) { topStart() }
