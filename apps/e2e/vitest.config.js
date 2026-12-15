@@ -13,6 +13,8 @@ export default mergeConfig(nodePreset, {
       '@area/config': pkg('config'),
       '@area/connector-kit': pkg('connector-kit'),
       '@area/contracts': pkg('contracts'),
+      // Before '@area/db', which would otherwise capture '@area/db/health'.
+      '@area/db/health': fileURLToPath(new URL('../../packages/db/src/health.ts', import.meta.url)),
       '@area/db': pkg('db'),
       // Before @area/messaging, which would otherwise match it as a prefix.
       '@area/messaging/tables': fileURLToPath(
