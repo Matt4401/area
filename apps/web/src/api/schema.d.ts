@@ -746,6 +746,46 @@ export interface components {
             /** @description Nonce given to Credential Manager; when sent, the token must carry it */
             nonce?: string;
         };
+        HealthCheckResponseDto: {
+            details: {
+                [key: string]: {
+                    /** @enum {boolean} */
+                    cachedResponse?: true;
+                    configured?: boolean;
+                    jobs?: number;
+                    message?: string;
+                    responseTime?: number;
+                    /** @enum {string} */
+                    status: "up" | "degraded" | "down";
+                };
+            };
+            error?: {
+                [key: string]: {
+                    /** @enum {boolean} */
+                    cachedResponse?: true;
+                    configured?: boolean;
+                    jobs?: number;
+                    message?: string;
+                    responseTime?: number;
+                    /** @enum {string} */
+                    status: "up" | "degraded" | "down";
+                };
+            };
+            info?: {
+                [key: string]: {
+                    /** @enum {boolean} */
+                    cachedResponse?: true;
+                    configured?: boolean;
+                    jobs?: number;
+                    message?: string;
+                    responseTime?: number;
+                    /** @enum {string} */
+                    status: "up" | "degraded" | "down";
+                };
+            };
+            /** @enum {string} */
+            status: "ok" | "degraded" | "error" | "shutting_down";
+        };
         HealthResponseDto: {
             /** @enum {string} */
             status: "ok" | "degraded";
@@ -1674,20 +1714,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description `ok`, or `degraded` (Google) */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HealthResponseDto"];
+                    "application/json": components["schemas"]["HealthCheckResponseDto"];
                 };
             };
+            /** @description `error`: a required dependency is down; `shutting_down` */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HealthResponseDto"];
+                    "application/json": components["schemas"]["HealthCheckResponseDto"];
                 };
             };
         };
