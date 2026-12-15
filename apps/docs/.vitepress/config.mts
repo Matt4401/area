@@ -31,6 +31,7 @@ export default withMermaid(
         { text: 'Requirements', link: '/requirements' },
         { text: 'MVP scope', link: '/mvp' },
         { text: 'Deployment', link: '/deployment' },
+        { text: 'Android Google sign-in', link: '/mobile-google-signin' },
         { text: 'API errors', link: '/api-errors' },
         { text: 'Workflow Builder', link: '/builder' },
         { text: 'Accessibility report', link: '/accessibility' },
