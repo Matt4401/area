@@ -35,6 +35,7 @@ const samples: Record<MessagePattern, unknown[]> = {
           id: 'github.issue_opened',
           label: { en: 'Issue opened' },
           description: { en: 'A new issue is opened' },
+          pollIntervalSeconds: 60,
           params: [{ key: 'repo', type: 'string', label: { en: 'Repository' } }],
           outputs: [{ key: 'title', type: 'string', label: { en: 'Title' } }],
         },
@@ -44,7 +45,14 @@ const samples: Record<MessagePattern, unknown[]> = {
   ],
   'connector.heartbeat.v1': [{ name: 'github', version: '1.0.0' }],
   'poll.tick.v1': [
-    { triggerId: uuid(), userId: uuid(), action: 'github.issue_opened', params: { repo: 'a/b' } },
+    {
+      triggerId: uuid(),
+      userId: uuid(),
+      action: 'github.issue_opened',
+      params: { repo: 'a/b' },
+      enabledAt: '2026-12-15T10:00:00.000Z',
+      expiresAt: '2026-12-15T10:01:00.000Z',
+    },
   ],
   'event.detected.v1': [
     { triggerId: uuid(), eventKey: 'issue:42', data: { title: 'Bug', labels: ['bug'], n: 42 } },
@@ -132,6 +140,14 @@ test('an unknown pattern is reported as such', () => {
     ok: false,
     reason: 'unknown_pattern',
   });
+});
+
+test('a poll tick carries when its trigger was enabled and when it expires', () => {
+  for (const field of ['enabledAt', 'expiresAt']) {
+    const payload = { ...(samples['poll.tick.v1'][0] as Record<string, unknown>) };
+    payload[field] = 'yesterday';
+    expect(parseMessage('poll.tick.v1', wrap('poll.tick.v1', payload)).ok).toBe(false);
+  }
 });
 
 test('a message of one flow does not pass as another', () => {

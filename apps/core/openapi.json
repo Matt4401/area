@@ -3278,6 +3278,11 @@
                           ],
                           "additionalProperties": false
                         }
+                      },
+                      "pollIntervalSeconds": {
+                        "type": "integer",
+                        "minimum": 30,
+                        "maximum": 86400
                       }
                     },
                     "required": [

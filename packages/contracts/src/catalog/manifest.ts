@@ -137,6 +137,31 @@ export const nodeDescriptor = z.strictObject({
 });
 export type NodeDescriptor = z.infer<typeof nodeDescriptor>;
 
+/** Shortest poll interval an Action may declare: about 120 requests an hour per trigger (ADR-0025). */
+export const MIN_POLL_INTERVAL_SECONDS = 30;
+/** Longest one: a trigger is polled at least once a day. */
+export const MAX_POLL_INTERVAL_SECONDS = 86_400;
+/** Interval of an Action that declares none. */
+export const DEFAULT_POLL_INTERVAL_SECONDS = 60;
+
+/** An Action: a node the scheduler polls (ADR-0025). */
+export const actionDescriptor = nodeDescriptor.extend({
+  /**
+   * How often the scheduler polls a trigger of this Action, in seconds. Defaults to
+   * `DEFAULT_POLL_INTERVAL_SECONDS`; no workflow overrides it at the MVP.
+   */
+  pollIntervalSeconds: z
+    .int()
+    .min(MIN_POLL_INTERVAL_SECONDS)
+    .max(MAX_POLL_INTERVAL_SECONDS)
+    .optional(),
+});
+export type ActionDescriptor = z.infer<typeof actionDescriptor>;
+
+/** The interval the scheduler uses for `action`. */
+export const pollIntervalSeconds = (action: Pick<ActionDescriptor, 'pollIntervalSeconds'>) =>
+  action.pollIntervalSeconds ?? DEFAULT_POLL_INTERVAL_SECONDS;
+
 // Contracts also run in browsers: no Buffer.
 const utf8Bytes = (text: string) => new TextEncoder().encode(text).length;
 
@@ -157,7 +182,7 @@ export const serviceFields = {
     z.strictObject({ type: z.literal('none') }),
     z.strictObject({ type: z.literal('oauth2'), scopes: z.array(z.string().min(1)) }),
   ]),
-  actions: z.array(nodeDescriptor),
+  actions: z.array(actionDescriptor),
   reactions: z.array(nodeDescriptor),
 };
 

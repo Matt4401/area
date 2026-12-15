@@ -38,6 +38,7 @@ Published by `connector-kit` to `core.catalog` at every startup, from the connec
 | `deprecated` | boolean | no | `true` announces that the node will be removed. Clients stop offering it for new workflows. |
 | `params` | [parameter](#parameters)[] | yes | What the user fills in. May be empty. |
 | `outputs` | [output](#outputs)[] | yes | Keys the node may publish to later nodes. May be empty, never missing. |
+| `pollIntervalSeconds` | integer, 30 to 86400 | no | Actions only. How often the scheduler polls a trigger of this Action. Default 60. No workflow overrides it ([ADR-0025](../adr/0025-hooks-polling-and-event-identification.md)). |
 
 ### Parameters
 
