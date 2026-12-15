@@ -1,11 +1,13 @@
 import 'reflect-metadata';
 import { type DynamicModule, Logger, type LogLevel, Module } from '@nestjs/common';
 import { DiscoveryModule, NestFactory } from '@nestjs/core';
+import { TerminusModule } from '@nestjs/terminus';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ConfigService, createConfigModule, type ServiceConfigOptions } from '@area/config';
 import { type ConnectorManifest, connectorManifest } from '@area/contracts';
-import { DbModule, type DbModuleOptions } from '@area/db';
+import { DbHealthIndicator, DbModule, type DbModuleOptions } from '@area/db';
 import {
+  BrokerHealthIndicator,
   brokerEnv,
   CORE_QUEUES,
   connectorQueue,
@@ -15,7 +17,7 @@ import {
   OutboxModule,
 } from '@area/messaging';
 import type { ConnectorEnvSchema } from './env.ts';
-import { HealthController } from './health.controller.ts';
+import { CONNECTOR_DB, HealthController } from './health.controller.ts';
 import { Heartbeat } from './heartbeat.ts';
 import { CONNECTOR_MANIFEST } from './manifest.token.ts';
 import { OptionsRegistry, optionsController } from './options.ts';
@@ -67,11 +69,16 @@ export async function createConnectorApp(
       OutboxModule.forRoot({ db: options.db.name }),
       // Finds the @OptionsFor providers of the connector's own modules (#170).
       DiscoveryModule,
+      // SYS-HEALTH: each indicator logs why it is down, so no Terminus logger.
+      TerminusModule.forRoot({ logger: false }),
       ...(options.imports ?? []),
     ],
     controllers: [HealthController, optionsController(connectorQueue(manifest.name))],
     providers: [
       { provide: CONNECTOR_MANIFEST, useValue: manifest },
+      { provide: CONNECTOR_DB, useValue: options.db.name },
+      DbHealthIndicator,
+      BrokerHealthIndicator,
       TokenClient,
       Heartbeat,
       OptionsRegistry,
@@ -93,8 +100,8 @@ export async function createConnectorApp(
 /**
  * The whole `main.ts` of a connector: builds the app, listens on `PORT`, then
  * consumes its queue `connector.<name>` and publishes its manifest to
- * `catalog`. HTTP comes first, so `/health` answers `degraded` while the
- * broker is not reachable yet.
+ * `catalog`. HTTP comes first, so `/health` answers 503 while the broker is
+ * not reachable yet.
  */
 export async function bootstrapConnector(
   options: ConnectorOptions,
