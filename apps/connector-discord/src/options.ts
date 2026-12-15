@@ -28,6 +28,21 @@ export class ChannelOptions {
     return listChannels(this.discord.api);
   }
 
+  @OptionsFor('discord.reply_to_message', 'channel')
+  replyToMessage() {
+    return listChannels(this.discord.api);
+  }
+
+  @OptionsFor('discord.send_rich_message', 'channel')
+  sendRichMessage() {
+    return listChannels(this.discord.api);
+  }
+
+  @OptionsFor('discord.pin_message', 'channel')
+  pinMessage() {
+    return listChannels(this.discord.api);
+  }
+
   @OptionsFor('discord.member_joined', 'server')
   memberJoined() {
     return listServers(this.discord.api);

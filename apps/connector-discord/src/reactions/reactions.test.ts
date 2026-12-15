@@ -31,6 +31,7 @@ function discordAnswering(onSend?: (call: Call) => Response | undefined) {
       const channel = path.split('/')[2];
       return onSend?.(call) ?? answer(200, { id: MESSAGE, channel_id: channel });
     }
+    if (call.method === 'PUT' && path.includes('/messages/pins/')) return answer(204);
     return answer(404, { code: 10003 });
   });
 }
@@ -141,7 +142,122 @@ describe('discord.send_dm', () => {
   });
 });
 
-test('handlers name both REActions of the manifest', async () => {
+describe('discord.reply_to_message', () => {
+  const original = id(6);
+
+  test('answers the message, pings nobody, and publishes the id of the reply', async () => {
+    const { discord, calls } = discordAnswering();
+    const out = await new DiscordReactions(discord).replyToMessage(
+      job('discord.reply_to_message', {
+        channel: CHANNEL,
+        messageId: original,
+        content: 'On it @everyone',
+      }),
+    );
+    expect(out).toMatchObject({ messageId: MESSAGE, channelId: CHANNEL });
+    expect(calls.at(-1)!.body).toMatchObject({
+      content: 'On it @everyone',
+      message_reference: { message_id: original },
+      allowed_mentions: { parse: [] },
+      enforce_nonce: true,
+    });
+  });
+
+  test.each([
+    { messageId: 'nope', content: 'hi' },
+    { messageId: original, content: '' },
+  ])('refuses %j before any call', async (params) => {
+    const { discord, calls } = discordAnswering();
+    await expect(
+      new DiscordReactions(discord).replyToMessage(
+        job('discord.reply_to_message', { channel: CHANNEL, ...params }),
+      ),
+    ).rejects.toMatchObject({ code: 'invalid_parameter', retryable: false });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('discord.send_rich_message', () => {
+  const send = async (params: Record<string, unknown>) => {
+    const { discord, calls } = discordAnswering();
+    await new DiscordReactions(discord).sendRichMessage(
+      job('discord.send_rich_message', { channel: CHANNEL, ...params }),
+    );
+    return calls.at(-1)!.body!;
+  };
+
+  test('posts a card with every field', async () => {
+    const body = await send({
+      title: 'New bug',
+      content: 'The login page crashes',
+      color: 'red',
+      link: 'https://example.com/issues/1',
+      image: 'https://example.com/shot.png',
+    });
+    expect(body).toMatchObject({
+      embeds: [
+        {
+          title: 'New bug',
+          description: 'The login page crashes',
+          color: 0xed4245,
+          url: 'https://example.com/issues/1',
+          image: { url: 'https://example.com/shot.png' },
+        },
+      ],
+      allowed_mentions: { parse: [] },
+      enforce_nonce: true,
+    });
+  });
+
+  test('optional fields left empty are not sent', async () => {
+    const body = await send({ title: 'Hi', content: '', color: null, link: ' ' });
+    expect(body.embeds).toEqual([{ title: 'Hi' }]);
+  });
+
+  test.each([
+    [{ title: '' }, 'invalid_parameter'],
+    [{ title: 'x'.repeat(257) }, 'content_too_long'],
+    [{ title: 'Hi', content: 'x'.repeat(4097) }, 'content_too_long'],
+    [{ title: 'Hi', color: 'constructor' }, 'invalid_parameter'],
+    [{ title: 'Hi', link: 'javascript:alert(1)' }, 'invalid_parameter'],
+  ])('refuses bad fields (%#)', async (params, code) => {
+    await expect(send(params)).rejects.toMatchObject({ code, retryable: false });
+  });
+
+  test('every color of the manifest is known', async () => {
+    const { manifest } = await import('../manifest.ts');
+    const node = manifest.reactions.find((r) => r.id === 'discord.send_rich_message')!;
+    const color = node.params.find((p) => p.key === 'color') as { options: { value: string }[] };
+    for (const { value } of color.options) {
+      const body = await send({ title: 'Hi', color: value });
+      expect((body.embeds as { color: unknown }[])[0]!.color).toEqual(expect.any(Number));
+    }
+  });
+});
+
+describe('discord.pin_message', () => {
+  test('pins the message', async () => {
+    const { discord, calls } = discordAnswering();
+    const out = await new DiscordReactions(discord).pinMessage(
+      job('discord.pin_message', { channel: CHANNEL, messageId: MESSAGE }),
+    );
+    expect(out).toEqual({ messageId: MESSAGE, channelId: CHANNEL });
+    expect(calls.map((c) => `${c.method} ${c.url.pathname}`)).toEqual([
+      `PUT /api/v10/channels/${CHANNEL}/messages/pins/${MESSAGE}`,
+    ]);
+  });
+
+  test('a full channel gives pins_full', async () => {
+    const { discord } = fakeDiscord(() => answer(400, { code: 30003 }));
+    await expect(
+      new DiscordReactions(discord).pinMessage(
+        job('discord.pin_message', { channel: CHANNEL, messageId: MESSAGE }),
+      ),
+    ).rejects.toMatchObject({ code: 'pins_full', retryable: false });
+  });
+});
+
+test('handlers name every REAction of the manifest', async () => {
   const { manifest } = await import('../manifest.ts');
   const { discord } = discordAnswering();
   expect(Object.keys(new DiscordReactions(discord).handlers).sort()).toEqual(

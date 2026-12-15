@@ -8,6 +8,9 @@ const SNOWFLAKE = /^\d{17,20}$/;
 
 /** Longest message Discord accepts from a bot. */
 export const MAX_CONTENT = 2000;
+/** Longest title and text of a card (Discord's embed limits). */
+export const MAX_CARD_TITLE = 256;
+export const MAX_CARD_TEXT = 4096;
 
 /**
  * A Discord id taken from the parameters. Parameters may come from earlier nodes
@@ -41,6 +44,31 @@ export function contentOf(params: KeyValues): string {
 export function optionalTextOf(params: KeyValues, key: string): string {
   const value = params[key];
   return typeof value === 'string' ? value : '';
+}
+
+/** A text with a maximum length, trimmed and empty when missing. Refused past it, never cut. */
+export function limitedTextOf(params: KeyValues, key: string, max: number): string {
+  const value = params[key];
+  const text = typeof value === 'number' || typeof value === 'boolean' ? String(value) : value;
+  if (typeof text !== 'string') return '';
+  const trimmed = text.trim();
+  if (trimmed.length > max) {
+    throw new ReactionError('content_too_long', `${key} is longer than ${max} characters`, false);
+  }
+  return trimmed;
+}
+
+/** Longest link Discord accepts in a card. */
+const MAX_URL = 2048;
+
+/** An optional web link, undefined when missing. Discord fetches it, this connector never does. */
+export function optionalUrlOf(params: KeyValues, key: string): string | undefined {
+  const text = limitedTextOf(params, key, MAX_URL);
+  if (text === '') return undefined;
+  if (!/^https:\/\/\S+$/i.test(text) || !URL.canParse(text)) {
+    throw bad(`${key} must be a link starting with https://`);
+  }
+  return text;
 }
 
 /** Snowflakes compared as numbers: as text, `"9"` sorts after `"10"`. */

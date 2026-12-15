@@ -1,5 +1,5 @@
 import type { ConnectorManifest } from '@area/contracts';
-import { MAX_CONTENT } from './discord/params.ts';
+import { MAX_CARD_TEXT, MAX_CARD_TITLE, MAX_CONTENT } from './discord/params.ts';
 
 /**
  * What this connector offers, published to core at every startup and served
@@ -53,14 +53,35 @@ const messageOutputs = [
   { key: 'postedAt', type: 'datetime', label: { en: 'Posted at', fr: 'Publié le' } },
 ] as const;
 
+/** An existing message: the channel it is in, and its id. */
+const targetMessage = [
+  {
+    ...channel,
+    description: {
+      en: 'The channel the message is in.',
+      fr: 'Le salon où se trouve le message.',
+    },
+  },
+  {
+    key: 'messageId',
+    type: 'string',
+    label: { en: 'Message id', fr: 'Id du message' },
+    description: {
+      en: 'Use the message id of an earlier step.',
+      fr: 'Utilisez l’id du message d’une étape précédente.',
+    },
+    placeholder: { en: '{{ trigger.messageId }}', fr: '{{ trigger.messageId }}' },
+  },
+] as const;
+
 export const manifest = {
   schemaVersion: 1,
   name: 'discord',
   version: '0.2.0',
   displayName: { en: 'Discord' },
   description: {
-    en: 'React to messages, mentions, emojis and new members, and post messages with the AREA bot.',
-    fr: 'Réagissez aux messages, mentions, emojis et nouveaux membres, et publiez des messages avec le bot AREA.',
+    en: 'React to messages, mentions, emojis and new members, and post messages and cards with the AREA bot.',
+    fr: 'Réagissez aux messages, mentions, emojis et nouveaux membres, et publiez messages et cartes avec le bot AREA.',
   },
   color: '#5865f2',
   auth: { type: 'none' },
@@ -184,6 +205,80 @@ export const manifest = {
         },
         content,
       ],
+      outputs: [messageId, channelId],
+    },
+    {
+      id: 'discord.reply_to_message',
+      label: { en: 'Reply to a message', fr: 'Répondre à un message' },
+      description: {
+        en: 'The AREA bot replies to a message of a channel, for example the one that started the workflow.',
+        fr: 'Le bot AREA répond à un message d’un salon, par exemple celui qui a lancé le workflow.',
+      },
+      params: [...targetMessage, content],
+      outputs: [messageId, channelId, url],
+    },
+    {
+      id: 'discord.send_rich_message',
+      label: { en: 'Send a rich message', fr: 'Envoyer un message enrichi' },
+      description: {
+        en: 'The AREA bot posts a card in a channel, with a title, a text, a color, a link and an image.',
+        fr: 'Le bot AREA publie une carte dans un salon, avec un titre, un texte, une couleur, un lien et une image.',
+      },
+      params: [
+        channel,
+        {
+          key: 'title',
+          type: 'string',
+          maxLength: MAX_CARD_TITLE,
+          label: { en: 'Title', fr: 'Titre' },
+        },
+        {
+          key: 'content',
+          type: 'text',
+          required: false,
+          maxLength: MAX_CARD_TEXT,
+          label: { en: 'Text', fr: 'Texte' },
+        },
+        {
+          key: 'color',
+          type: 'select',
+          required: false,
+          label: { en: 'Color', fr: 'Couleur' },
+          options: [
+            { value: 'blue', label: { en: 'Blue', fr: 'Bleu' } },
+            { value: 'green', label: { en: 'Green', fr: 'Vert' } },
+            { value: 'yellow', label: { en: 'Yellow', fr: 'Jaune' } },
+            { value: 'red', label: { en: 'Red', fr: 'Rouge' } },
+            { value: 'gray', label: { en: 'Gray', fr: 'Gris' } },
+          ],
+        },
+        {
+          key: 'link',
+          type: 'string',
+          required: false,
+          maxLength: 2048,
+          label: { en: 'Link of the title', fr: 'Lien du titre' },
+          placeholder: { en: 'https://example.com', fr: 'https://example.com' },
+        },
+        {
+          key: 'image',
+          type: 'string',
+          required: false,
+          maxLength: 2048,
+          label: { en: 'Image link', fr: 'Lien de l’image' },
+          placeholder: { en: 'https://example.com/image.png', fr: 'https://example.com/image.png' },
+        },
+      ],
+      outputs: [messageId, channelId, url],
+    },
+    {
+      id: 'discord.pin_message',
+      label: { en: 'Pin a message', fr: 'Épingler un message' },
+      description: {
+        en: 'The AREA bot pins a message of a channel, for example the one that started the workflow.',
+        fr: 'Le bot AREA épingle un message d’un salon, par exemple celui qui a lancé le workflow.',
+      },
+      params: [...targetMessage],
       outputs: [messageId, channelId],
     },
   ],
