@@ -12,6 +12,7 @@ export const scopes = [
   'mobile', // Android client
   'github-connector',
   'discord-connector',
+  'gmail-connector',
   'workflow', // workflow engine, nodes, key paths
   'auth', // OIDC, OAuth 2.0, sessions
   'api', // OpenAPI contract, about.json

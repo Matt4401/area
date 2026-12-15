@@ -53,11 +53,16 @@ export class OAuthProvider {
     private readonly clientAuth: oauth.ClientAuth,
     private readonly scopes: readonly string[],
     private readonly insecure: boolean,
+    private readonly extraParams: Readonly<Record<string, string | undefined>> = {},
   ) {}
 
   /** The provider's consent page for this authorization, with PKCE S256. */
   authorizationUrl(redirectUri: string, state: string, codeChallenge: string): URL {
     const url = new URL(this.server.authorization_endpoint!);
+    // First, so the parameters below always win (the manifest schema already refuses them).
+    for (const [name, value] of Object.entries(this.extraParams)) {
+      if (value !== undefined) url.searchParams.set(name, value);
+    }
     url.searchParams.set('response_type', 'code');
     url.searchParams.set('client_id', this.client.client_id);
     url.searchParams.set('redirect_uri', redirectUri);
@@ -180,6 +185,7 @@ export class OAuthProviders {
       oauth.ClientSecretPost(client.secret),
       auth.scopes,
       this.settings.allowInsecureRequests ?? false,
+      auth.authorizationParams,
     );
   }
 }
