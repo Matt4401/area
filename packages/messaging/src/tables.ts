@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 // Table fragments a service adds to its own Drizzle schema, so that
 // `pnpm db:generate` writes them into its migrations (ADR-0005, ADR-0008):
@@ -38,4 +47,29 @@ export const processedMessages = pgTable(
     processedAt: timestamp('processed_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('processed_messages_processed_at_idx').on(t.processedAt)],
+);
+
+/**
+ * One row per try of a reaction job a connector has claimed (ADR-0024): the
+ * job's idempotency key, and its result once done. A redelivered job replays
+ * `result` instead of running again; a row still `running` after a restart is
+ * reported `interrupted`.
+ */
+export const jobResults = pgTable(
+  'job_results',
+  {
+    runId: uuid('run_id').notNull(),
+    attempt: integer().notNull(),
+    nodeId: text('node_id').notNull(),
+    try: integer().notNull(),
+    status: text({ enum: ['running', 'done'] })
+      .notNull()
+      .default('running'),
+    result: jsonb(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.runId, t.attempt, t.nodeId, t.try] }),
+    index('job_results_created_at_idx').on(t.createdAt),
+  ],
 );
