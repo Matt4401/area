@@ -14,6 +14,7 @@ import { SignJWT } from 'jose';
 import { GenericContainer, type StartedTestContainer, Wait } from 'testcontainers';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { AppModule } from './app.module.ts';
+import { RUN_RETENTION_JOB } from '#modules/scheduler/run-retention.job.ts';
 import {
   PURGE_JOB,
   UnconfirmedAccountsPurge,
@@ -292,6 +293,13 @@ describe('rate limits', () => {
     expect(statuses).toEqual([202, 202, 202, 429]);
     const limited = await post('/api/auth/confirm/resend', { email: 'pia@example.test' });
     expect(limited.json()).toMatchObject({ status: 429, code: 'too_many_requests' });
+  });
+});
+
+describe('purge of run data', () => {
+  test('runs hourly as a registered cron job', () => {
+    const job = app.get(SchedulerRegistry).getCronJob(RUN_RETENTION_JOB);
+    expect(job.cronTime.source).toBe(CronExpression.EVERY_HOUR);
   });
 });
 
