@@ -15,6 +15,20 @@ export const googleIdTokenSignInRequest = z.object({
 });
 export type GoogleIdTokenSignInRequest = z.infer<typeof googleIdTokenSignInRequest>;
 
+/**
+ * `GET /api/auth/google/start`: where the web client goes back after Google. Only a path of the
+ * web client: never another origin (`//evil.test`, `/\evil.test`, `https://…`), no open redirect.
+ */
+export const googleStartQuery = z.object({
+  redirect: z
+    .string()
+    .max(2048)
+    .regex(/^\/(?![/\\])[^\s]*$/, 'a path of the web client, starting with a single /')
+    .optional()
+    .describe('Path of the web client to open once signed in; the home page by default'),
+});
+export type GoogleStartQuery = z.infer<typeof googleStartQuery>;
+
 /** A session for a client that cannot use cookies (Android): send it as `Authorization: Bearer`. */
 export const sessionTokenResponse = z.object({
   token: z.string().describe('Session token, sent as `Authorization: Bearer <token>`'),

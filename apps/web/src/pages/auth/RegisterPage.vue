@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { api, ApiError, unwrap } from '../../api/client';
 import { useLocale } from '../../i18n';
+import GoogleSignIn from '../../components/GoogleSignIn.vue';
 import AuthLayout from '../../layouts/AuthLayout.vue';
 
 type Field = 'username' | 'email' | 'password';
@@ -82,6 +83,7 @@ function submit() {
     >
       {{ formError }}
     </p>
+    <GoogleSignIn />
     <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <AreaTextField
         id="register-username"

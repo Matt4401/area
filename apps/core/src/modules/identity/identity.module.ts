@@ -9,6 +9,7 @@ import { type Auth, type AuthOptions, createAuth } from './auth.ts';
 import { mountOAuthCallback } from './auth-callback.ts';
 import { AuthController } from './auth.controller.ts';
 import { GoogleIdTokenController } from './google-id-token.controller.ts';
+import { GoogleStartController } from './google-start.controller.ts';
 import { AUTH, VERIFICATION_MAILER } from './identity.tokens.ts';
 import { USER_THROTTLER } from '#modules/gateway/http/throttling.ts';
 import { LOGIN_THROTTLERS, LOGIN_THROTTLING } from './login-throttling.ts';
@@ -33,7 +34,12 @@ const optional = <K extends string>(key: K, value: string | undefined) =>
       throttlers: [...LOGIN_THROTTLERS, USER_THROTTLER],
     }),
   ],
-  controllers: [AuthController, GoogleIdTokenController, RegistrationController],
+  controllers: [
+    AuthController,
+    GoogleIdTokenController,
+    GoogleStartController,
+    RegistrationController,
+  ],
   // The auth-kit adapter: AppModule hands it to AuthKitModule. Nothing else leaves identity.
   exports: [SessionAuthenticator],
   providers: [

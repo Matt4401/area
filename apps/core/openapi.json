@@ -280,6 +280,52 @@
         ]
       }
     },
+    "/api/auth/google/start": {
+      "get": {
+        "operationId": "GoogleStartController_start",
+        "parameters": [
+          {
+            "name": "redirect",
+            "required": false,
+            "in": "query",
+            "description": "Path of the web client to open once signed in; the home page by default",
+            "schema": {
+              "maxLength": 2048,
+              "pattern": "^\\/(?![/\\\\])[^\\s]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirects to Google's consent page, or to the web login page with `?error=google_unavailable` when Google sign-in is not configured"
+          },
+          "400": {
+            "description": "`validation_failed`: `redirect` is not a path of the web client",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_requests`: too many attempts from this client",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/register": {
       "post": {
         "operationId": "RegistrationController_register",
