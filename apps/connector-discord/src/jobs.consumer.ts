@@ -1,6 +1,6 @@
 import { Controller, Logger, Module } from '@nestjs/common';
 import { Payload } from '@nestjs/microservices';
-import type { ConnectorManifest, KeyValues, Message } from '@area/contracts';
+import type { ConnectorManifest, Message } from '@area/contracts';
 import {
   connectorQueue,
   handlePollTick,
@@ -12,7 +12,10 @@ import {
 import { type Db, InjectDb } from '@area/db';
 import { OnMessage } from '@area/messaging';
 import { db } from './db/db.ts';
+import { discordApiProvider, DiscordService } from './discord/discord.service.ts';
 import { manifest } from './manifest.ts';
+import { ChannelOptions } from './options.ts';
+import { DiscordReactions } from './reactions/reactions.ts';
 
 /** This connector's work queue, provisioned by its broker-bootstrap service. */
 const QUEUE = connectorQueue(manifest.name);
@@ -28,19 +31,8 @@ const needsToken = (manifest.auth as ConnectorManifest['auth']).type === 'oauth2
 const triggers: Record<string, PollFunction> = {};
 
 /**
- * The REActions this connector runs, by `service.action` name: return the node's
- * data, or throw (a `ReactionError`, or an HTTP/network error `classifyError` reads).
- */
-const reactions: Record<
-  string,
-  (job: Message<'reaction.job.v1'>['payload']) => Promise<KeyValues>
-> = {};
-
-/**
  * Work core sends to this connector (ADR-0008). A handler that returns acks
- * the message; one that throws a `MessageFailure` gets it retried or
- * dead-lettered. Replace the bodies once the manifest declares Actions and
- * REActions (epics #36, #37).
+ * the message; the kit reports a failed REAction to the engine, which decides on retries.
  */
 @Controller()
 export class JobsConsumer {
@@ -49,6 +41,7 @@ export class JobsConsumer {
   constructor(
     @InjectDb(db.name) private readonly database: Db,
     private readonly tokens: TokenClient,
+    private readonly reactions: DiscordReactions,
   ) {}
 
   /**
@@ -66,19 +59,24 @@ export class JobsConsumer {
 
   /**
    * Runs one REAction once per `runId + attempt + nodeId + try` and reports
-   * its outcome (ADR-0024). Register each REAction in `reactions`.
+   * its outcome (ADR-0024).
    */
   @OnMessage(QUEUE, 'reaction.job.v1')
   onReactionJob(@Payload() message: Message<'reaction.job.v1'>): Promise<void> {
-    return handleReactionJob(this.database, message.payload, (job) => {
-      const run = reactions[job.reaction];
+    const handlers = this.reactions.handlers;
+    // `async`: a throw here must reach `handleReactionJob` as a rejection, or the job stays claimed.
+    return handleReactionJob(this.database, message.payload, async (job) => {
+      const run = Object.hasOwn(handlers, job.reaction) ? handlers[job.reaction] : undefined;
       if (!run) {
         throw new ReactionError('unknown_reaction', `${job.reaction} is not offered here`);
       }
-      return run(job);
+      return await run(job);
     });
   }
 }
 
-@Module({ controllers: [JobsConsumer] })
+@Module({
+  controllers: [JobsConsumer],
+  providers: [discordApiProvider, DiscordService, DiscordReactions, ChannelOptions],
+})
 export class JobsModule {}

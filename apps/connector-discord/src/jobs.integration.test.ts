@@ -8,6 +8,8 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { outbox } from './db/schema.ts';
+import { DiscordReactions } from './reactions/reactions.ts';
+import { answer, fakeDiscord, id } from './test-support.ts';
 
 const migrationsFolder = fileURLToPath(new URL('./db/migrations', import.meta.url));
 let pg: StartedPostgreSqlContainer;
@@ -103,6 +105,37 @@ describe('handleReactionJob', () => {
     await handleReactionJob(db, j, () => Promise.reject(new ReactionError('bad_channel', 'no')));
     expect((await results(j.runId))[0]!.payload).toMatchObject({
       error: { code: 'bad_channel', retryable: false },
+    });
+  });
+});
+
+describe('discord.send_message through handleReactionJob', () => {
+  test('a redelivered job posts the message once and republishes the same result', async () => {
+    const { discord, calls } = fakeDiscord((call) =>
+      call.method === 'GET'
+        ? answer(200, { id: id(1), guild_id: id(2) })
+        : answer(200, { id: id(3), channel_id: id(1) }),
+    );
+    const reactions = new DiscordReactions(discord);
+    const j = job({
+      reaction: 'discord.send_message',
+      params: { channel: id(1), content: 'New bug' },
+    });
+    await handleReactionJob(db, j, reactions.sendMessage);
+    await handleReactionJob(db, j, reactions.sendMessage);
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+    const sent = await results(j.runId);
+    expect(sent.map((m) => m.payload)).toEqual([sent[0]!.payload, sent[0]!.payload]);
+    expect(sent[0]!.payload).toMatchObject({ status: 'succeeded', data: { messageId: id(3) } });
+  });
+
+  test('a Discord outage gives a retryable failed result with its code', async () => {
+    const { discord } = fakeDiscord(() => answer(503));
+    const j = job({ reaction: 'discord.send_message', params: { channel: id(1), content: 'x' } });
+    await handleReactionJob(db, j, new DiscordReactions(discord).sendMessage);
+    expect((await results(j.runId))[0]!.payload).toMatchObject({
+      status: 'failed',
+      error: { code: 'discord_unavailable', retryable: true },
     });
   });
 });
