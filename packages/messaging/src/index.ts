@@ -1,3 +1,4 @@
+export * from './broker.health.ts';
 export * from './client.ts';
 export * from './decorators.ts';
 export * from './delivery.interceptor.ts';
