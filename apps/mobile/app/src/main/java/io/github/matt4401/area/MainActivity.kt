@@ -12,7 +12,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,7 +30,13 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.matt4401.area.server.AddressState
 import io.github.matt4401.area.server.SavedServer
-import io.github.matt4401.area.ui.login.LoginPlaceholderScreen
+import io.github.matt4401.area.auth.SessionState
+import io.github.matt4401.area.auth.fetchGoogleIdToken
+import io.github.matt4401.area.ui.login.ConfirmScreen
+import io.github.matt4401.area.ui.login.LoginScreen
+import io.github.matt4401.area.ui.login.LoginViewModel
+import io.github.matt4401.area.ui.login.SignedInScreen
+import io.github.matt4401.area.ui.login.SignedInViewModel
 import io.github.matt4401.area.ui.server.ServerSettingsScreen
 import io.github.matt4401.area.ui.server.ServerSetupScreen
 import io.github.matt4401.area.ui.server.ServerSetupViewModel
@@ -46,6 +57,7 @@ class MainActivity : AppCompatActivity() {
 @Composable
 private fun AreaRoot(container: AppContainer) {
     val address by container.serverAddress.state.collectAsStateWithLifecycle()
+    val sessionState by container.session.state.collectAsStateWithLifecycle()
     // First launch: stays true after the address is saved, until the user taps "Continue".
     var onboarding by rememberSaveable { mutableStateOf(false) }
     var changing by rememberSaveable { mutableStateOf(false) }
@@ -60,6 +72,8 @@ private fun AreaRoot(container: AppContainer) {
         is AddressState.Set -> when {
             onboarding -> Screen.Setup("first-$visit")
             changing -> Screen.Settings("change-$visit", current.server)
+            sessionState == SessionState.Loading -> Screen.Loading
+            sessionState is SessionState.SignedIn -> Screen.SignedIn((sessionState as SessionState.SignedIn).email)
             else -> Screen.Login(current.server.host)
         }
     }
@@ -84,7 +98,8 @@ private fun AreaRoot(container: AppContainer) {
             Screen.Loading -> Unit
             is Screen.Setup -> SetupRoute(container, target.key, null) { onboarding = false; visit++ }
             is Screen.Settings -> ChangeRoute(container, target.key, target.server) { changing = false; visit++ }
-            is Screen.Login -> LoginPlaceholderScreen(target.host, onChangeServer = { changing = true })
+            is Screen.Login -> LoginRoute(container, target.host) { changing = true }
+            is Screen.SignedIn -> SignedInRoute(container, target.email)
         }
     }
 }
@@ -92,12 +107,13 @@ private fun AreaRoot(container: AppContainer) {
 private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 private sealed interface Screen {
-    val depth: Int get() = when (this) { is Settings -> 2; is Login -> 1; else -> 0 }
+    val depth: Int get() = when (this) { is Settings, is SignedIn -> 2; is Login -> 1; else -> 0 }
 
     data object Loading : Screen
     data class Setup(val key: String) : Screen
     data class Settings(val key: String, val server: SavedServer) : Screen
     data class Login(val host: String) : Screen
+    data class SignedIn(val email: String?) : Screen
 }
 
 @Composable
@@ -115,3 +131,44 @@ private fun SetupRoute(container: AppContainer, key: String, current: SavedServe
 @Composable
 private fun ChangeRoute(container: AppContainer, key: String, current: SavedServer, onClose: () -> Unit) =
     ServerSettingsScreen(viewModelFor(container, key, current), current, onClose)
+
+@Composable
+private fun LoginRoute(container: AppContainer, host: String, onChangeServer: () -> Unit) {
+    // Keyed by host: a different server starts a clean form.
+    val viewModel = viewModel<LoginViewModel>(key = "login-$host", factory = viewModelFactory {
+        initializer { LoginViewModel(container.authApi, container.session, { container.serverAddress.currentOrigin }) }
+    })
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val google = {
+        viewModel.signInWithGoogle { nonce -> fetchGoogleIdToken(context, BuildConfig.GOOGLE_WEB_CLIENT_ID, nonce) }
+    }
+    val confirm = state.confirm
+    if (confirm != null) {
+        // The user leaves to open the link in their mail app; coming back is the moment to look again.
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.recheck(manual = false) }
+        ConfirmScreen(confirm, onResend = viewModel::resend, onCheck = { viewModel.recheck(manual = true) }, onBack = viewModel::backToLogin)
+    } else {
+        LoginScreen(
+            state = state,
+            host = host,
+            googleEnabled = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotEmpty(),
+            onIdentifier = viewModel::onIdentifier,
+            onPassword = viewModel::onPassword,
+            onSubmit = viewModel::submit,
+            onGoogle = google,
+            onAddGoogleAccount = {
+                context.startActivity(
+                    Intent(Settings.ACTION_ADD_ACCOUNT).putExtra(Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google")),
+                )
+            },
+            onChangeServer = onChangeServer,
+        )
+    }
+}
+
+@Composable
+private fun SignedInRoute(container: AppContainer, email: String?) {
+    val viewModel = viewModel<SignedInViewModel>(factory = viewModelFactory { initializer { SignedInViewModel(container.session) } })
+    SignedInScreen(email, onLogout = viewModel::logout)
+}
