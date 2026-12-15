@@ -94,8 +94,9 @@ describe('outbox', () => {
         return got.length > 0 ? got : undefined;
       });
       expect(ids(delivered)).toEqual([message.id]);
-      const [row] = await db.select().from(outbox);
-      expect(row?.sentAt).toBeInstanceOf(Date);
+      // The broker has the message before the relay commits the row as sent.
+      const sent = await until(async () => (await db.select().from(outbox))[0]?.sentAt);
+      expect(sent).toBeInstanceOf(Date);
     } finally {
       await relay.stop();
     }
