@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { createConnectorApp } from '@area/connector-kit';
-import { connectorManifest } from '@area/contracts';
+import { connectorManifest, healthCheckResponse } from '@area/contracts';
 import { connector } from './connector.ts';
 
 afterEach(() => {
@@ -22,14 +22,14 @@ test('Google is asked for offline access and the two Gmail scopes only', () => {
   });
 });
 
-test('GET /health answers degraded without the broker', async () => {
-  // No PostgreSQL needed: the pool connects on the first query.
+test('GET /health reports its database and broker down, without secrets', async () => {
+  // Unreachable on purpose: the pool connects on the first query, the health check's.
   vi.stubEnv(
     'CONNECTOR_GMAIL_DATABASE_URL',
-    'postgres://connector_gmail_runtime:pw@localhost:5432/connector_gmail',
+    'postgres://connector_gmail_runtime:s3cret@127.0.0.1:1/connector_gmail',
   );
   // Unreachable on purpose: the broker client connects in the background.
-  vi.stubEnv('CONNECTOR_GMAIL_BROKER_URL', 'amqp://connector-gmail:pw@127.0.0.1:1/area');
+  vi.stubEnv('CONNECTOR_GMAIL_BROKER_URL', 'amqp://connector-gmail:s3cret@127.0.0.1:1/area');
   vi.stubEnv('LOG_LEVEL', 'error');
   const app = await createConnectorApp({ ...connector, config: { ignoreEnvFile: true } });
   await app.init();
@@ -37,7 +37,11 @@ test('GET /health answers degraded without the broker', async () => {
 
   const res = await app.inject({ method: 'GET', url: '/health' });
   expect(res.statusCode).toBe(503);
-  expect(res.json()).toEqual({ status: 'degraded' });
+  const body = healthCheckResponse.parse(res.json());
+  expect(body.status).toBe('error');
+  expect(body.details['postgres.connector_gmail']?.status).toBe('down');
+  expect(body.details.rabbitmq?.status).toBe('down');
+  expect(res.body).not.toMatch(/s3cret|127\.0\.0\.1|connector_gmail_runtime/);
 
   await app.close();
 });
