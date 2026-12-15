@@ -82,6 +82,19 @@ jobs:
         run: pnpm --filter "./packages/**" build
       - run: pnpm -r --no-bail --if-present test:db
 
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: $/.github/actions/setup
+      # Dependents resolve some workspace packages through dist/ (e.g. @area/contracts).
+      - name: Build workspace packages
+        run: pnpm --filter "./packages/**" build
+      # Starts PostgreSQL and RabbitMQ with Testcontainers; kept out of `test` so its Docker
+      # needs and timing do not make that job flaky.
+      - run: pnpm --filter @area/e2e test:e2e
+
   build:
     name: build
     runs-on: ubuntu-latest
@@ -132,7 +145,7 @@ jobs:
   ci:
     name: ci
     if: always()
-    needs: [format, lint, typecheck, test, migrations, test-db, build, smoke, android]
+    needs: [format, lint, typecheck, test, migrations, test-db, e2e, build, smoke, android]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
