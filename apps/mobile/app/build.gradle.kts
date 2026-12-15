@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.openapi.generator)
 }
 
 android {
@@ -57,6 +58,36 @@ android {
         buildConfig = true
     }
 }
+
+// The API client is generated from core's committed OpenAPI description on every build, never checked in:
+// an endpoint or field removed from the spec stops existing in Kotlin, so the build fails where it is used.
+// Regenerate by hand with `./gradlew :app:openApiGenerate`.
+val openApiSpec = rootProject.layout.projectDirectory.file("../core/openapi.json")
+val openApiOutput = layout.buildDirectory.dir("generated/openapi")
+
+openApiGenerate {
+    generatorName.set("kotlin")
+    library.set("jvm-ktor")
+    inputSpec.set(openApiSpec.asFile.path)
+    outputDir.set(openApiOutput.get().asFile.path)
+    packageName.set("io.github.matt4401.area.api")
+    apiPackage.set("io.github.matt4401.area.api.apis")
+    modelPackage.set("io.github.matt4401.area.api.models")
+    generateApiTests.set(false)
+    generateModelTests.set(false)
+    configOptions.set(
+        mapOf(
+            "serializationLibrary" to "kotlinx_serialization",
+            "useCoroutines" to "true",
+            "omitGradleWrapper" to "true",
+        ),
+    )
+    // Only the sources: the app has its own build files, docs and ignore files.
+    globalProperties.set(mapOf("apis" to "", "models" to "", "supportingFiles" to ""))
+}
+
+android.sourceSets.getByName("main").kotlin.directories.add(openApiOutput.get().dir("src/main/kotlin").asFile.path)
+tasks.named("preBuild") { dependsOn("openApiGenerate") }
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
