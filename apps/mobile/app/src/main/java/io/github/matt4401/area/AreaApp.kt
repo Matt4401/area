@@ -11,6 +11,7 @@ import io.github.matt4401.area.server.DataStoreServerAddressStore
 import io.github.matt4401.area.server.ServerAddressRepository
 import io.github.matt4401.area.server.ServerChecker
 import io.github.matt4401.area.server.areaHttpClient
+import io.github.matt4401.area.ui.home.HomeApi
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +41,7 @@ class AppContainer(context: Context) {
     ) { serverAddress.currentOrigin }
     val serverChecker = ServerChecker(httpClient)
     val authApi = AuthApi(httpClient)
+    val homeApi = HomeApi(httpClient)
     val session: SessionRepository =
         SessionRepository(DataStoreSessionStore(context.sessionDataStore, KeystoreTextCipher()), serverAddress.state, { authApi }, scope)
 }

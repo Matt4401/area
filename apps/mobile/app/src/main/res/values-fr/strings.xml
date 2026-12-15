@@ -93,10 +93,17 @@
     <string name="confirm_resend_in">Renvoyer dans %1$d:%2$02d</string>
     <string name="confirm_spam">Rien reçu ? Regardez dans vos spams ou courriers indésirables.</string>
     <string name="confirm_back">Retour à la connexion</string>
-
-    <string name="signed_title">Vous êtes connecté</string>
     <string name="signed_as">Connecté en tant que</string>
     <string name="signed_unknown">Votre compte</string>
-    <string name="signed_note">Vos workflows apparaîtront ici.</string>
     <string name="signed_logout">Se déconnecter</string>
+    <!-- hotfix, #336 -->
+    <string name="tab_workflows">Workflows</string>
+    <string name="tab_runs">Exécutions</string>
+    <string name="tab_settings">Réglages</string>
+    <string name="workflows_empty">Aucun workflow pour l’instant.</string>
+    <string name="runs_empty">Aucune exécution pour l’instant.</string>
+    <string name="run_succeeded">Réussie</string>
+    <string name="run_failed">Échec</string>
+    <string name="run_running">En cours</string>
+    <string name="home_error">Serveur injoignable.</string>
 </resources>

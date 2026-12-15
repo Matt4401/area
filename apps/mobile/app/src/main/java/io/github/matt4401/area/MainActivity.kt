@@ -35,8 +35,9 @@ import io.github.matt4401.area.auth.fetchGoogleIdToken
 import io.github.matt4401.area.ui.login.ConfirmScreen
 import io.github.matt4401.area.ui.login.LoginScreen
 import io.github.matt4401.area.ui.login.LoginViewModel
-import io.github.matt4401.area.ui.login.SignedInScreen
-import io.github.matt4401.area.ui.login.SignedInViewModel
+import io.github.matt4401.area.ui.home.HomeScreen
+import io.github.matt4401.area.ui.home.HomeTab
+import io.github.matt4401.area.ui.home.HomeViewModel
 import io.github.matt4401.area.ui.server.ServerSettingsScreen
 import io.github.matt4401.area.ui.server.ServerSetupScreen
 import io.github.matt4401.area.ui.server.ServerSetupViewModel
@@ -61,6 +62,8 @@ private fun AreaRoot(container: AppContainer) {
     // First launch: stays true after the address is saved, until the user taps "Continue".
     var onboarding by rememberSaveable { mutableStateOf(false) }
     var changing by rememberSaveable { mutableStateOf(false) }
+    // Lives here, not in the home screen, so it survives the trip to "Change server".
+    var homeTab by rememberSaveable { mutableStateOf(HomeTab.Workflows) }
     // New key per visit so each form starts clean.
     var visit by rememberSaveable { mutableIntStateOf(0) }
 
@@ -73,7 +76,7 @@ private fun AreaRoot(container: AppContainer) {
             onboarding -> Screen.Setup("first-$visit")
             changing -> Screen.Settings("change-$visit", current.server)
             sessionState == SessionState.Loading -> Screen.Loading
-            sessionState is SessionState.SignedIn -> Screen.SignedIn((sessionState as SessionState.SignedIn).email)
+            sessionState is SessionState.SignedIn -> Screen.SignedIn((sessionState as SessionState.SignedIn).email, current.server.host)
             else -> Screen.Login(current.server.host)
         }
     }
@@ -99,7 +102,7 @@ private fun AreaRoot(container: AppContainer) {
             is Screen.Setup -> SetupRoute(container, target.key, null) { onboarding = false; visit++ }
             is Screen.Settings -> ChangeRoute(container, target.key, target.server) { changing = false; visit++ }
             is Screen.Login -> LoginRoute(container, target.host) { changing = true }
-            is Screen.SignedIn -> SignedInRoute(container, target.email)
+            is Screen.SignedIn -> HomeRoute(container, target.email, target.host, homeTab, { homeTab = it }) { changing = true }
         }
     }
 }
@@ -113,7 +116,7 @@ private sealed interface Screen {
     data class Setup(val key: String) : Screen
     data class Settings(val key: String, val server: SavedServer) : Screen
     data class Login(val host: String) : Screen
-    data class SignedIn(val email: String?) : Screen
+    data class SignedIn(val email: String?, val host: String) : Screen
 }
 
 @Composable
@@ -167,8 +170,14 @@ private fun LoginRoute(container: AppContainer, host: String, onChangeServer: ()
     }
 }
 
+// TODO(hotfix, #336): quick and dirty, rewrite with the navigation shell.
 @Composable
-private fun SignedInRoute(container: AppContainer, email: String?) {
-    val viewModel = viewModel<SignedInViewModel>(factory = viewModelFactory { initializer { SignedInViewModel(container.session) } })
-    SignedInScreen(email, onLogout = viewModel::logout)
+private fun HomeRoute(container: AppContainer, email: String?, host: String, tab: HomeTab, onTab: (HomeTab) -> Unit, onChangeServer: () -> Unit) {
+    // Keyed by host so another server never shows the previous one's lists.
+    val viewModel = viewModel<HomeViewModel>(key = "home-$host", factory = viewModelFactory {
+        initializer { HomeViewModel(container.homeApi, container.session) }
+    })
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+    HomeScreen(state, email, host, tab, onTab, viewModel::refresh, viewModel::toggle, onChangeServer, viewModel::logout)
 }
