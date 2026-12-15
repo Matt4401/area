@@ -27,6 +27,12 @@ export const workflows = pgTable(
     /** Result of the last validation, stored so a list needs no revalidation. */
     status: text({ enum: workflowStatuses }).notNull(),
     enabled: boolean().notNull().default(false),
+    /**
+     * When the current trigger started being polled: set on enable and when a save changes the
+     * trigger node of an enabled workflow, cleared on disable. The scheduler sends it in each
+     * tick, and nothing older fires (ADR-0025).
+     */
+    enabledAt: timestamp('enabled_at', { withTimezone: true }),
     /** Checked on every replace so two editors never overwrite each other silently. */
     version: integer().notNull().default(1),
     graph: jsonb().$type<WorkflowGraph>().notNull(),
@@ -40,6 +46,10 @@ export const workflows = pgTable(
     // A draft cannot be enabled.
     check('workflows_enabled_needs_valid', sql`${table.status} = 'valid' OR NOT ${table.enabled}`),
     check('workflows_status_known', sql`${table.status} IN ('draft', 'valid')`),
+    check(
+      'workflows_enabled_at_when_enabled',
+      sql`(${table.enabled}) = (${table.enabledAt} IS NOT NULL)`,
+    ),
     index('workflows_user_id_idx')
       .on(table.userId)
       .where(sql`${table.deletedAt} IS NULL`),

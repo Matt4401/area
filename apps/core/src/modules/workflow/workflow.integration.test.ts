@@ -182,3 +182,89 @@ describe('WorkflowReader.trigger', () => {
     expect(await reader.trigger(triggerIdOf(id))).toBeUndefined();
   });
 });
+
+describe('enabledAt', () => {
+  const user = '00000000-0000-4000-8000-0000000000e1';
+  const withTrigger = (params: Record<string, unknown>, next = 'node_1') =>
+    workflowGraph.parse({
+      ...graph,
+      nodes: { ...graph.nodes, trigger: { ...graph.nodes.trigger, params, next } },
+    });
+
+  test('is set on enable and cleared on disable and on delete', async () => {
+    const { id } = await repo.create(user, draft());
+    expect((await repo.byId(user, id))!.enabledAt).toBeNull();
+    const enabled = (await repo.setEnabled(user, id, true, { version: 1 }))!;
+    expect(enabled.enabledAt).toBeInstanceOf(Date);
+    expect((await repo.setEnabled(user, id, false))!.enabledAt).toBeNull();
+    await repo.setEnabled(user, id, true, { version: 1 });
+    await repo.softDelete(user, id);
+    const [row] = await db.select().from(workflows).where(eq(workflows.id, id));
+    expect(row).toMatchObject({ enabled: false, enabledAt: null });
+  });
+
+  test('re-enabling moves it forward, so the disabled period never fires', async () => {
+    const { id } = await repo.create(user, draft());
+    const first = (await repo.setEnabled(user, id, true, { version: 1 }))!.enabledAt!;
+    await repo.setEnabled(user, id, false);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const again = (await repo.setEnabled(user, id, true, { version: 1 }))!.enabledAt!;
+    expect(again.getTime()).toBeGreaterThan(first.getTime());
+  });
+
+  test("moves when a save changes an enabled trigger's parameters, not when the rest changes", async () => {
+    const { id } = await repo.create(user, { ...draft(), graph: withTrigger({ repo: 'a/b' }) });
+    const enabledAt = (await repo.setEnabled(user, id, true, { version: 1 }))!.enabledAt!;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    // Same trigger, keys reordered and a renamed workflow: polling goes on.
+    const same = await repo.replace(user, id, 1, {
+      ...draft('renamed'),
+      graph: withTrigger({ repo: 'a/b' }),
+    });
+    expect(same.ok && same.workflow.enabledAt).toEqual(enabledAt);
+
+    const moved = await repo.replace(user, id, 2, {
+      ...draft(),
+      graph: withTrigger({ repo: 'c/d' }),
+    });
+    expect(moved.ok && moved.workflow.enabledAt!.getTime()).toBeGreaterThan(enabledAt.getTime());
+  });
+
+  test('a disabled workflow keeps no enabledAt when saved', async () => {
+    const { id } = await repo.create(user, draft());
+    const saved = await repo.replace(user, id, 1, { ...draft(), graph: withTrigger({ x: 1 }) });
+    expect(saved.ok && saved.workflow.enabledAt).toBeNull();
+  });
+
+  test('the table refuses an enabled workflow without enabledAt', async () => {
+    const { id } = await repo.create(user, draft());
+    await expect(
+      db.execute(sql`update workflows set enabled = true where id = ${id}`),
+    ).rejects.toThrow();
+  });
+
+  test('the reader lists the trigger of every live enabled workflow', async () => {
+    const owner = '00000000-0000-4000-8000-0000000000e2';
+    const on = await repo.create(owner, { ...draft(), graph: withTrigger({ repo: 'a/b' }) });
+    await repo.create(owner, draft('off'));
+    const gone = await repo.create(owner, draft('gone'));
+    await repo.setEnabled(owner, on.id, true, { version: 1 });
+    await repo.setEnabled(owner, gone.id, true, { version: 1 });
+    await repo.softDelete(owner, gone.id);
+
+    const mine = (await new WorkflowReader(repo).enabledTriggers()).filter(
+      (t) => t.userId === owner,
+    );
+    expect(mine).toEqual([
+      {
+        triggerId: triggerIdOf(on.id),
+        workflowId: on.id,
+        userId: owner,
+        action: 'github.issue_opened',
+        params: { repo: 'a/b' },
+        enabledAt: expect.any(Date),
+      },
+    ]);
+  });
+});

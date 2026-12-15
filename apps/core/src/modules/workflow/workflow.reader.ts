@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { WorkflowGraph } from '@area/contracts';
+import type { KeyValues, WorkflowGraph } from '@area/contracts';
 import { WorkflowRepository } from './workflow.repository.ts';
 
 /** What a trigger id resolves to: the workflow it starts. */
@@ -9,6 +9,18 @@ export interface TriggeredWorkflow {
   readonly enabled: boolean;
   readonly version: number;
   readonly graph: WorkflowGraph;
+}
+
+/** An enabled trigger, as the scheduler polls it. */
+export interface EnabledTrigger {
+  readonly triggerId: string;
+  readonly workflowId: string;
+  readonly userId: string;
+  /** The Action, e.g. `github.issue_opened`. */
+  readonly action: string;
+  readonly params: KeyValues;
+  /** When this trigger started being polled; nothing older fires (ADR-0025). */
+  readonly enabledAt: Date;
 }
 
 /**
@@ -45,5 +57,24 @@ export class WorkflowReader {
         graph: row.graph,
       }
     );
+  }
+
+  /** Every trigger of a live enabled workflow, for the scheduler's sweep (ADR-0025). */
+  async enabledTriggers(): Promise<EnabledTrigger[]> {
+    return (await this.repository.enabled()).flatMap((row) => {
+      const trigger = row.graph.nodes.trigger;
+      // An enabled workflow validated, so it has a trigger with an Action: guard all the same.
+      if (!trigger?.ref || !row.enabledAt) return [];
+      return [
+        {
+          triggerId: triggerIdOf(row.id),
+          workflowId: row.id,
+          userId: row.userId,
+          action: trigger.ref,
+          params: trigger.params as KeyValues,
+          enabledAt: row.enabledAt,
+        },
+      ];
+    });
   }
 }

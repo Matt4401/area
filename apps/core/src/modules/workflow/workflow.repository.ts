@@ -7,7 +7,10 @@ import { workflows } from './workflow.schema.ts';
 type Row = typeof workflows.$inferSelect;
 export type Workflow = Row;
 /** What a list shows: no graph. */
-export type WorkflowSummary = Omit<Row, 'graph' | 'layout' | 'userId' | 'createdAt' | 'deletedAt'>;
+export type WorkflowSummary = Omit<
+  Row,
+  'graph' | 'layout' | 'userId' | 'createdAt' | 'deletedAt' | 'enabledAt'
+>;
 export type WorkflowDraft = Pick<Row, 'name' | 'status' | 'graph' | 'layout'>;
 export type ReplaceResult =
   { ok: true; workflow: Workflow } | { ok: false; reason: 'not_found' | 'stale' };
@@ -79,16 +82,31 @@ export class WorkflowRepository {
     return row && parsed(row);
   }
 
-  /** Replaces name, graph and layout if `version` is still the stored one, and increments it. */
+  /**
+   * Replaces name, graph and layout if `version` is still the stored one, and increments it. An
+   * enabled workflow whose trigger node changes (Action or parameters) gets a new `enabledAt`, so
+   * the connector polls the new trigger from now on (ADR-0025).
+   */
   async replace(
     userId: string,
     id: string,
     version: number,
     draft: WorkflowDraft,
   ): Promise<ReplaceResult> {
+    // The trigger's Action and parameters only: moving `next` does not restart polling. jsonb
+    // equality ignores key order, so only a real change counts.
+    const trigger = draft.graph.nodes.trigger;
+    const next = JSON.stringify({ ref: trigger?.ref ?? null, params: trigger?.params ?? null });
+    const stored = sql`jsonb_build_object('ref', ${workflows.graph} #> '{nodes,trigger,ref}', 'params', ${workflows.graph} #> '{nodes,trigger,params}')`;
+    const triggerChanged = sql`${stored} IS DISTINCT FROM ${next}::jsonb`;
     const [row] = await this.db
       .update(workflows)
-      .set({ ...draft, version: sql`${workflows.version} + 1`, updatedAt: new Date() })
+      .set({
+        ...draft,
+        version: sql`${workflows.version} + 1`,
+        enabledAt: sql`CASE WHEN ${workflows.enabled} AND ${triggerChanged} THEN now() ELSE ${workflows.enabledAt} END`,
+        updatedAt: new Date(),
+      })
       .where(and(mine(userId, id), eq(workflows.version, version)))
       .returning();
     if (row) return { ok: true, workflow: parsed(row) };
@@ -109,10 +127,25 @@ export class WorkflowRepository {
   ): Promise<Workflow | undefined> {
     const [row] = await this.db
       .update(workflows)
-      .set({ enabled, ...(validated && { status: 'valid' as const }), updatedAt: new Date() })
+      .set({
+        enabled,
+        // Re-enabling restarts the trigger: nothing from the disabled period fires (ADR-0025).
+        enabledAt: enabled ? sql`now()` : null,
+        ...(validated && { status: 'valid' as const }),
+        updatedAt: new Date(),
+      })
       .where(and(mine(userId, id), validated && eq(workflows.version, validated.version)))
       .returning();
     return row && parsed(row);
+  }
+
+  /** Every live enabled workflow, for the scheduler through `WorkflowReader`. */
+  async enabled(): Promise<Workflow[]> {
+    const rows = await this.db
+      .select()
+      .from(workflows)
+      .where(and(eq(workflows.enabled, true), isNull(workflows.deletedAt)));
+    return rows.map(parsed);
   }
 
   /** Hides the workflow and disables it, so a deleted workflow never stays enabled. */
@@ -120,7 +153,7 @@ export class WorkflowRepository {
     const now = new Date();
     const rows = await this.db
       .update(workflows)
-      .set({ deletedAt: now, enabled: false, updatedAt: now })
+      .set({ deletedAt: now, enabled: false, enabledAt: null, updatedAt: now })
       .where(mine(userId, id))
       .returning({ id: workflows.id });
     return rows.length > 0;

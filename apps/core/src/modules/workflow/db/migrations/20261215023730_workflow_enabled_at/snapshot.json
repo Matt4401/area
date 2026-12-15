@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1b5d5f89-c335-4acb-84d1-e866f6fe5f47",
+  "prevIds": [
+    "05afd279-0aae-45cc-b311-31e562237470"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "workflows",
+        "enabled_at"
+      ],
+      "writes": [
+        "s|col|public.workflows.enabled_at",
+        "n|col|public.workflows.enabled_at",
+        "e|col|public.workflows.enabled_at"
+      ],
+      "reads": [
+        "n|tbl|public.workflows",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "workflows"
+      ],
+      "writes": [
+        "s|ck|public.workflows.workflows_enabled_at_when_enabled",
+        "n|ck|public.workflows.workflows_enabled_at_when_enabled",
+        "e|ck|public.workflows.workflows_enabled_at_when_enabled",
+        "n|con|public.workflows.workflows_enabled_at_when_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.workflows",
+        "n|sch|public",
+        "n|col|public.workflows.enabled",
+        "n|col|public.workflows.enabled_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "workflows",
+        "name": "enabled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "workflows",
+        "name": "workflows_enabled_at_when_enabled",
+        "value": "(\"enabled\") = (\"enabled_at\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
