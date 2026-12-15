@@ -1,14 +1,23 @@
 import { Controller, Logger, Module } from '@nestjs/common';
 import { Payload } from '@nestjs/microservices';
-import type { Message } from '@area/contracts';
-import { connectorQueue } from '@area/connector-kit';
+import type { KeyValues, Message } from '@area/contracts';
+import { connectorQueue, handleReactionJob, ReactionError } from '@area/connector-kit';
 import { type Db, InjectDb } from '@area/db';
-import { CORE_QUEUES, enqueue, handleOnce, OnMessage } from '@area/messaging';
+import { OnMessage } from '@area/messaging';
 import { db } from './db/db.ts';
 import { manifest } from './manifest.ts';
 
 /** This connector's work queue, provisioned by its broker-bootstrap service. */
 const QUEUE = connectorQueue(manifest.name);
+
+/**
+ * The REActions this connector runs, by `service.action` name: return the node's
+ * data, or throw (a `ReactionError`, or an HTTP/network error `classifyError` reads).
+ */
+const reactions: Record<
+  string,
+  (job: Message<'reaction.job.v1'>['payload']) => Promise<KeyValues>
+> = {};
 
 /**
  * Work core sends to this connector (ADR-0008). A handler that returns acks
@@ -29,37 +38,18 @@ export class JobsConsumer {
   }
 
   /**
-   * Runs one REAction once (inbox) and reports its outcome through the outbox,
-   * in the same transaction: a redelivered job is never run twice.
+   * Runs one REAction once per `runId + attempt + nodeId + try` and reports
+   * its outcome (ADR-0024). Register each REAction in `reactions`.
    */
   @OnMessage(QUEUE, 'reaction.job.v1')
-  async onReactionJob(@Payload() message: Message<'reaction.job.v1'>): Promise<void> {
-    const { runId, attempt, try: tryNumber, nodeId, reaction } = message.payload;
-    const startedAt = new Date().toISOString();
-    await this.database.transaction((tx) =>
-      handleOnce(tx, message, (tx) =>
-        enqueue(tx, CORE_QUEUES.engine, {
-          id: crypto.randomUUID(),
-          type: 'job.result',
-          version: 1,
-          occurredAt: new Date().toISOString(),
-          payload: {
-            runId,
-            attempt,
-            try: tryNumber,
-            nodeId,
-            startedAt,
-            durationMs: 0,
-            status: 'failed',
-            error: {
-              code: 'unknown_reaction',
-              message: `${reaction} is not offered here`,
-              retryable: false,
-            },
-          },
-        }),
-      ),
-    );
+  onReactionJob(@Payload() message: Message<'reaction.job.v1'>): Promise<void> {
+    return handleReactionJob(this.database, message.payload, (job) => {
+      const run = reactions[job.reaction];
+      if (!run) {
+        throw new ReactionError('unknown_reaction', `${job.reaction} is not offered here`);
+      }
+      return run(job);
+    });
   }
 }
 
