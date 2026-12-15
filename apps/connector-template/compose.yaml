@@ -91,4 +91,5 @@ services:
       LOG_LEVEL: ${CONNECTOR_TEMPLATE_LOG_LEVEL:-log}
       CONNECTOR_TEMPLATE_DATABASE_URL: postgres://connector_template_runtime:${CONNECTOR_TEMPLATE_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/connector_template
       CONNECTOR_TEMPLATE_BROKER_URL: amqp://connector-template:${CONNECTOR_TEMPLATE_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
-    networks: [data]
+    # `data` has no way out: the app calls its service's API, so it also joins the default network.
+    networks: [default, data]
