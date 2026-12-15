@@ -91,6 +91,8 @@ Score notes:
 - `core` only calls `https` endpoints whose host is in `OAUTH_ALLOWED_HOSTS`, so a rogue manifest cannot receive a code or the client secret.
 - The `oauth2` variant may also declare `authorizationParams`, extra parameters of the authorization URL from a closed list: `access_type` and `prompt` (#272), and `permissions`, what Discord grants the bot it adds to a server during the connection ([ADR-0006](0006-mvp-service-split.md#mvp-connectors)). Google only returns a refresh token with `access_type=offline`, and only on the first consent unless `prompt=consent` asks again, so without them a Gmail connection would die after one hour. The list is closed so a manifest cannot set `state`, `redirect_uri`, `client_id` or the PKCE parameters; `core` also sets its own parameters last. A new name is a contract change.
 
+> **Amended (2026-12-15, #341):** GitHub now adds an `iss` parameter to its authorization response (RFC 9207) and names itself `https://github.com/login/oauth`, the folder of its authorize URL. `core` takes the origin as the issuer of a provider without metadata, so it refused every GitHub callback. `withKnownIssuer` maps those two names onto the configured issuer before the response is validated; any other `iss` is still refused, which keeps the mix-up defence the parameter exists for. The GitHub App's registration and permissions are described in [GitHub connector](../connectors/github.md).
+
 ### Authorization
 
 - `GET /api/connections/{service}/authorize` creates a **pending authorization** row in `credentials`: a random `state`, the PKCE verifier (`S256`), the user id, 10 minutes of validity. It redirects to the provider.
