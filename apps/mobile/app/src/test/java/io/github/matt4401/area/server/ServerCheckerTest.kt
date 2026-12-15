@@ -22,12 +22,12 @@ class ServerCheckerTest {
         var url = ""
         val result = checker { url = it.url.toString(); respond("""{"status":"ok"}""", headers = json) }
             .check("https://area.example.com")
-        assertEquals(CheckResult.Ok(null), result)
+        assertEquals(CheckResult.Ok(null, "https://area.example.com"), result)
         assertEquals("https://area.example.com/api/ping", url)
     }
 
     @Test fun `degraded still counts as an AREA server`() = runTest {
-        assertEquals(CheckResult.Ok(null), checker { respond("""{"status":"degraded"}""", headers = json) }.check("https://a.b"))
+        assertEquals(CheckResult.Ok(null, "https://a.b"), checker { respond("""{"status":"degraded"}""", headers = json) }.check("https://a.b"))
     }
 
     @Test fun `not an AREA server on an error status, wrong body or wrong status value`() = runTest {
@@ -40,7 +40,7 @@ class ServerCheckerTest {
         var reached = 0
         val result = checker { respond("""{"status":"ok","version":"1.4.2"}""", headers = json) }
             .check("https://a.b") { reached++ }
-        assertEquals(CheckResult.Ok("1.4.2"), result)
+        assertEquals(CheckResult.Ok("1.4.2", "https://a.b"), result)
         assertEquals(1, reached)
     }
 
@@ -53,5 +53,21 @@ class ServerCheckerTest {
         val client = areaHttpClient(MockEngine.create { dispatcher = Dispatchers.Unconfined; addHandler { url = it.url.toString(); respond("{}") } }) { "https://saved.example.com" }
         client.get("workflows")
         assertEquals("https://saved.example.com/api/workflows", url)
+    }
+
+    @Test fun `an http to https upgrade is kept as the answering origin`() = runTest {
+        val result = checker {
+            if (it.url.protocol.name == "http") respond("", HttpStatusCode.TemporaryRedirect, headersOf(HttpHeaders.Location, "https://a.b/api/ping"))
+            else respond("""{"status":"ok"}""", headers = json)
+        }.check("http://a.b")
+        assertEquals(CheckResult.Ok(null, "https://a.b"), result)
+    }
+
+    @Test fun `a redirect to another host is not trusted`() = runTest {
+        val result = checker {
+            if (it.url.host == "a.b") respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://evil.test/api/ping"))
+            else respond("""{"status":"ok"}""", headers = json)
+        }.check("http://a.b")
+        assertEquals(CheckResult.Ok(null, "http://a.b"), result)
     }
 }

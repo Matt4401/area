@@ -95,7 +95,7 @@ class ServerSetupViewModel(
             val result = checker.check(saved.origin)
             // Keep the spinner visible long enough to read, whatever the server's speed.
             delay((minStepMs - (System.nanoTime() - started) / 1_000_000).coerceAtLeast(0))
-            if (result is CheckResult.Ok) repository.save(SavedServer(saved.origin, result.version, clock()))
+            if (result is CheckResult.Ok) repository.save(SavedServer(result.origin, result.version, clock()))
             _state.update { it.copy(refreshing = false, refreshFailed = result !is CheckResult.Ok) }
         }
     }
@@ -124,7 +124,7 @@ class ServerSetupViewModel(
                     delay(minStepMs)
                     _state.update { it.copy(step = CheckStep.Saving) }
                     delay(minStepMs)
-                    val server = SavedServer(origin, result.version, clock())
+                    val server = SavedServer(result.origin, result.version, clock())
                     repository.save(server)
                     // Let the bar reach 100% and the last step read as done before the result replaces it.
                     delay(minStepMs)
