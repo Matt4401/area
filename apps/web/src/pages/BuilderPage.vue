@@ -15,7 +15,7 @@ import ShortcutsDialog from '../builder/ShortcutsDialog.vue';
 import { useCatalogue, type CatalogueNode } from '../builder/catalogue';
 import { copy, paste } from '../builder/clipboard';
 import { BUILDER } from '../builder/context';
-import { placesOf, tidyLayout, toFlow, type Position, type Wire } from '../builder/flow';
+import { layoutOf, placesOf, tidyLayout, toFlow, type Position, type Wire } from '../builder/flow';
 import {
   changeRef,
   connect,
@@ -134,12 +134,7 @@ function onMoved(changes: ReturnType<NodeChangeset['toArray']>) {
   }
   if (!ended || !dragged.value.size) return;
   const places = placesOf(store.graph, store.layout);
-  const layout = Object.fromEntries(
-    Object.keys(store.graph.nodes).flatMap((id) => {
-      const place = dragged.value.get(id) ?? places.get(id);
-      return place ? [[id, { x: Math.round(place.x), y: Math.round(place.y) }]] : [];
-    }),
-  );
+  const layout = layoutOf(store.graph, (id) => dragged.value.get(id) ?? places.get(id));
   const moved = [...dragged.value.keys()].sort().join(',');
   dragged.value = new Map();
   store.move(layout, `move:${moved}`);

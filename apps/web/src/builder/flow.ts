@@ -198,13 +198,21 @@ export function toFlow(graph: WorkflowGraph, layout: WorkflowLayout = {}): Flow 
   return flow;
 }
 
-/** The tidy place of every step, as a layout to save ("Tidy up"). */
-export function tidyLayout(graph: WorkflowGraph): WorkflowLayout {
-  const auto = autoLayout(graph);
+/** A layout to save: the place of every step, rounded to whole pixels. */
+export function layoutOf(
+  graph: WorkflowGraph,
+  placeOf: (id: string) => Position | undefined,
+): WorkflowLayout {
   return Object.fromEntries(
     Object.keys(graph.nodes).flatMap((id) => {
-      const place = auto.get(id);
+      const place = placeOf(id);
       return place ? [[id, { x: Math.round(place.x), y: Math.round(place.y) }]] : [];
     }),
   );
+}
+
+/** The tidy place of every step, as a layout to save ("Tidy up"). */
+export function tidyLayout(graph: WorkflowGraph): WorkflowLayout {
+  const auto = autoLayout(graph);
+  return layoutOf(graph, (id) => auto.get(id));
 }
