@@ -8,6 +8,8 @@ what is specific to this connector. See [Connectors](../../CONTRIBUTING.md#conne
 
 ## GitHub App
 
+The full setup guide, with troubleshooting, is on the docs site: [GitHub connector](../docs/src/connectors/github.md).
+
 Users connect GitHub through a **GitHub App** ([ADR-0023](../../apps/docs/src/adr/0023-delegated-credentials.md)),
 not an OAuth App: its permissions are set on the app, so the manifest declares no scopes.
 
