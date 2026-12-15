@@ -16,8 +16,21 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
     image: area/web:local
+    volumes:
+      # Filled by android-builder; /download/android 404s until it has run.
+      - apk:/srv/apk:ro
     tmpfs:
       - /tmp
+
+  # One-shot: builds the debug-signed Android APK and copies it to the apk volume.
+  android-builder:
+    <<: *hardening
+    restart: 'no'
+    build:
+      context: apps/mobile
+    image: area/android-builder:local
+    volumes:
+      - apk:/apk
 
   # One-shot: applies the committed migrations of each core database with its owner
   # role, then exits 0. core waits for it; only this service holds the owner passwords.
@@ -192,6 +205,7 @@ services:
 volumes:
   pgdata:
   rabbitmqdata:
+  apk:
 
 networks:
   # Services <-> PostgreSQL and RabbitMQ only, no outside access.
