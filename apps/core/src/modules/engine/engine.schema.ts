@@ -66,6 +66,8 @@ export const runs = pgTable(
     attempt: integer().notNull().default(1),
     startedAt: at('started_at').notNull().defaultNow(),
     finishedAt: at('finished_at'),
+    /** When the retention job nulled `trigger` (ADR-0024); null while it is kept. */
+    purgedAt: at('purged_at'),
   },
   (t) => [
     foreignKey({
@@ -113,6 +115,8 @@ export const nodeResults = pgTable(
     logs: jsonb().$type<string[]>(),
     startedAt: at('started_at'),
     finishedAt: at('finished_at'),
+    /** When the retention job nulled `input`, `output` and `logs` (ADR-0024); null while kept. */
+    purgedAt: at('purged_at'),
   },
   (t) => [
     primaryKey({ columns: [t.runId, t.attempt, t.nodeId] }),
