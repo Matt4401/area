@@ -17,6 +17,7 @@ import { MemberJoined } from './actions/member-joined.ts';
 import { MessagePosted } from './actions/message-posted.ts';
 import { db } from './db/db.ts';
 import { discordApiProvider, DiscordService } from './discord/discord.service.ts';
+import { gifSearchProvider } from './gifs/klipy.provider.ts';
 import { manifest } from './manifest.ts';
 import { ChannelOptions } from './options.ts';
 import { DiscordReactions } from './reactions/reactions.ts';
@@ -90,6 +91,7 @@ export class JobsConsumer {
   controllers: [JobsConsumer],
   providers: [
     discordApiProvider,
+    gifSearchProvider,
     DiscordService,
     MessagePosted,
     BotMentioned,

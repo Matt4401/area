@@ -8,9 +8,11 @@ import {
   limitedTextOf,
   MAX_CARD_TEXT,
   MAX_CARD_TITLE,
+  MAX_CONTENT,
   optionalUrlOf,
   snowflakeOf,
 } from '../discord/params.ts';
+import { GifSearch } from '../gifs/klipy.ts';
 
 type Job = Message<'reaction.job.v1'>['payload'];
 export type Reaction = (job: Job) => Promise<KeyValues>;
@@ -58,7 +60,10 @@ const messageBody = (
  */
 @Injectable()
 export class DiscordReactions {
-  constructor(private readonly discord: DiscordService) {}
+  constructor(
+    private readonly discord: DiscordService,
+    private readonly gifs: GifSearch,
+  ) {}
 
   /** Posts in a server's channel and answers what later nodes can use. */
   private async post(channelId: string, body: ReturnType<typeof messageBody>) {
@@ -89,6 +94,30 @@ export class DiscordReactions {
       message_reference: { message_id: snowflakeOf(job.params, 'messageId') },
     });
     return this.post(channelId, body);
+  };
+
+  /**
+   * `discord.send_gif`: a GIF found by keyword, or the one behind a link. A link is posted as
+   * text, and Discord shows its preview: it may be a page (KLIPY, Tenor) as well as a file.
+   */
+  readonly sendGif: Reaction = async (job) => {
+    const channelId = snowflakeOf(job.params, 'channel');
+    const text = limitedTextOf(job.params, 'content', MAX_CONTENT);
+    const gif = limitedTextOf(job.params, 'gif', MAX_CONTENT);
+    if (gif === '') throw new ReactionError('invalid_parameter', 'gif is required', false);
+
+    if (/^https?:/i.test(gif)) {
+      const gifUrl = optionalUrlOf(job.params, 'gif')!;
+      const content = contentOf({ content: text ? `${text}\n${gifUrl}` : gifUrl });
+      return { ...(await this.post(channelId, messageBody(job, { content }))), gifUrl };
+    }
+    const seed = createHash('sha256').update(nonceOf(job)).digest().readUInt32BE(0);
+    const gifUrl = await this.gifs.find(gif, seed);
+    const body = messageBody(job, {
+      ...(text ? { content: text } : {}),
+      embeds: [{ image: { url: gifUrl }, footer: { text: 'Powered by KLIPY' } }],
+    });
+    return { ...(await this.post(channelId, body)), gifUrl };
   };
 
   /** `discord.send_rich_message`: a card with a title, a text, a color, a link and an image. */
@@ -142,6 +171,7 @@ export class DiscordReactions {
       'discord.send_message': this.sendMessage,
       'discord.send_dm': this.sendDm,
       'discord.reply_to_message': this.replyToMessage,
+      'discord.send_gif': this.sendGif,
       'discord.send_rich_message': this.sendRichMessage,
       'discord.pin_message': this.pinMessage,
     };

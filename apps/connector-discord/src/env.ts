@@ -14,4 +14,6 @@ export const env = connectorBaseEnv.extend({
   DISCORD_BOT_TOKEN: z.string().trim().min(1),
   /** Where the Discord REST API lives; the retry demo points it at its stub (#284). */
   DISCORD_API_URL: z.url().default('https://discord.com/api/v10'),
+  /** Searches GIFs by keyword for `discord.send_gif`. Without it, only links work. Never logged. */
+  KLIPY_API_KEY: z.string().trim().min(1).optional(),
 });

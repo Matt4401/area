@@ -33,6 +33,11 @@ export class ChannelOptions {
     return listChannels(this.discord.api);
   }
 
+  @OptionsFor('discord.send_gif', 'channel')
+  sendGif() {
+    return listChannels(this.discord.api);
+  }
+
   @OptionsFor('discord.send_rich_message', 'channel')
   sendRichMessage() {
     return listChannels(this.discord.api);

@@ -95,7 +95,9 @@ services:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:?see .env.example}
       # The retry demo (compose.demo.yaml) points it at its stub.
       DISCORD_API_URL: ${DISCORD_API_URL:-https://discord.com/api/v10}
-    # `data` is internal: `default` is its way out to discord.com.
+      # Optional: GIF search by keyword (discord.send_gif).
+      KLIPY_API_KEY: ${KLIPY_API_KEY:-}
+    # `data` is internal: `default` is its way out to discord.com and api.klipy.com.
     networks: [default, data]
 
   # The retry demo's Discord (#284): forwards to the real API, or answers 503 on demand.

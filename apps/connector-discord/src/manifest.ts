@@ -80,8 +80,8 @@ export const manifest = {
   version: '0.2.0',
   displayName: { en: 'Discord' },
   description: {
-    en: 'React to messages, mentions, emojis and new members, and post messages and cards with the AREA bot.',
-    fr: 'Réagissez aux messages, mentions, emojis et nouveaux membres, et publiez messages et cartes avec le bot AREA.',
+    en: 'React to messages, mentions, emojis and new members, and post messages, cards and GIFs with the AREA bot.',
+    fr: 'Réagissez aux messages, mentions, emojis et nouveaux membres, et publiez messages, cartes et GIF avec le bot AREA.',
   },
   color: '#5865f2',
   auth: { type: 'none' },
@@ -216,6 +216,39 @@ export const manifest = {
       },
       params: [...targetMessage, content],
       outputs: [messageId, channelId, url],
+    },
+    {
+      id: 'discord.send_gif',
+      label: { en: 'Send a GIF', fr: 'Envoyer un GIF' },
+      description: {
+        en: 'The AREA bot posts a GIF in a channel, found by keyword or from a link.',
+        fr: 'Le bot AREA publie un GIF dans un salon, trouvé par mot-clé ou depuis un lien.',
+      },
+      params: [
+        channel,
+        {
+          key: 'gif',
+          type: 'string',
+          maxLength: MAX_CONTENT,
+          label: { en: 'Keyword or GIF link', fr: 'Mot-clé ou lien du GIF' },
+          description: {
+            en: 'A keyword posts a matching GIF. A link starting with https:// posts that GIF.',
+            fr: 'Un mot-clé publie un GIF correspondant. Un lien commençant par https:// publie ce GIF.',
+          },
+          placeholder: { en: 'party', fr: 'party' },
+        },
+        {
+          ...content,
+          required: false,
+          label: { en: 'Text with the GIF', fr: 'Texte avec le GIF' },
+        },
+      ],
+      outputs: [
+        messageId,
+        channelId,
+        url,
+        { key: 'gifUrl', type: 'string', label: { en: 'GIF link', fr: 'Lien du GIF' } },
+      ],
     },
     {
       id: 'discord.send_rich_message',

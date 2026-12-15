@@ -8,6 +8,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { outbox } from './db/schema.ts';
+import { GifSearch } from './gifs/klipy.ts';
 import { DiscordReactions } from './reactions/reactions.ts';
 import { answer, fakeDiscord, id } from './test-support.ts';
 
@@ -116,7 +117,7 @@ describe('discord.send_message through handleReactionJob', () => {
         ? answer(200, { id: id(1), guild_id: id(2) })
         : answer(200, { id: id(3), channel_id: id(1) }),
     );
-    const reactions = new DiscordReactions(discord);
+    const reactions = new DiscordReactions(discord, new GifSearch(undefined));
     const j = job({
       reaction: 'discord.send_message',
       params: { channel: id(1), content: 'New bug' },
@@ -132,7 +133,11 @@ describe('discord.send_message through handleReactionJob', () => {
   test('a Discord outage gives a retryable failed result with its code', async () => {
     const { discord } = fakeDiscord(() => answer(503));
     const j = job({ reaction: 'discord.send_message', params: { channel: id(1), content: 'x' } });
-    await handleReactionJob(db, j, new DiscordReactions(discord).sendMessage);
+    await handleReactionJob(
+      db,
+      j,
+      new DiscordReactions(discord, new GifSearch(undefined)).sendMessage,
+    );
     expect((await results(j.runId))[0]!.payload).toMatchObject({
       status: 'failed',
       error: { code: 'discord_unavailable', retryable: true },
