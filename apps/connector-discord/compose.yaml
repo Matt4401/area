@@ -6,6 +6,7 @@
 #   connector-discord-broker-bootstrap  creates its broker user and queues, then exits
 #   connector-discord-migrate           applies its migrations (owner role), then exits
 #   connector-discord                   the app (runtime role)
+#   discord-stub                        retry demo only (profile `demo`, #284)
 
 x-connector-discord-build: &build
   context: ../..
@@ -92,6 +93,24 @@ services:
       CONNECTOR_DISCORD_DATABASE_URL: postgres://connector_discord_runtime:${CONNECTOR_DISCORD_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/connector_discord
       CONNECTOR_DISCORD_BROKER_URL: amqp://connector-discord:${CONNECTOR_DISCORD_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:?see .env.example}
+      # The retry demo (compose.demo.yaml) points it at its stub.
       DISCORD_API_URL: ${DISCORD_API_URL:-https://discord.com/api/v10}
     # `data` is internal: `default` is its way out to discord.com.
     networks: [default, data]
+
+  # The retry demo's Discord (#284): forwards to the real API, or answers 503 on demand.
+  # Only with `--profile demo`, through `pnpm --filter @area/connector-discord demo:discord`,
+  # which also points the connector's DISCORD_API_URL at it. Never published on the host.
+  discord-stub:
+    <<: *hardening
+    profiles: [demo]
+    build:
+      context: ./demo
+      dockerfile_inline: |
+        FROM node:26-alpine
+        COPY discord-stub.mjs /app/discord-stub.mjs
+        USER node
+        CMD ["node", "/app/discord-stub.mjs"]
+    image: area/discord-stub:local
+    restart: unless-stopped
+    networks: [default]
