@@ -253,6 +253,17 @@ export const manifestAuth = z.discriminatedUnion('type', [
     tokenUrl: httpsUrl,
     /** RFC 7009 endpoint, called on disconnect when present. */
     revocationUrl: httpsUrl.optional(),
+    /**
+     * Extra parameters of the authorization URL, from a closed list: Google only returns a
+     * refresh token with `access_type=offline` (and again on reconnect with `prompt=consent`).
+     * Never `state`, `redirect_uri`, `client_id` nor PKCE: core sets those.
+     */
+    authorizationParams: z
+      .strictObject({
+        access_type: z.string().min(1).optional(),
+        prompt: z.string().min(1).optional(),
+      })
+      .optional(),
   }),
 ]);
 export type ManifestAuth = z.infer<typeof manifestAuth>;

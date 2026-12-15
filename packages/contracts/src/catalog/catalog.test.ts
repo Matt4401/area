@@ -143,6 +143,28 @@ describe('connectorManifest', () => {
     expect(rejects((m) => (m.auth = { type: 'oauth2', scopes: [] } as never))).toBe(true);
   });
 
+  test('OAuth2 authorization parameters come from a closed list', () => {
+    const withParams = (params: Record<string, unknown>) => {
+      const m = manifest();
+      if (m.auth.type === 'oauth2') m.auth.authorizationParams = params as never;
+      return connectorManifest.safeParse(m).success;
+    };
+    expect(withParams({ access_type: 'offline', prompt: 'consent' })).toBe(true);
+    for (const reserved of [
+      'state',
+      'redirect_uri',
+      'client_id',
+      'code_challenge',
+      'code_challenge_method',
+      'response_type',
+      'scope',
+    ]) {
+      expect(withParams({ [reserved]: 'x' }), reserved).toBe(false);
+    }
+    expect(withParams({ access_type: 1 })).toBe(false);
+    expect(withParams({ prompt: '' })).toBe(false);
+  });
+
   test('an unknown parameter type is rejected', () => {
     expect(rejects((m) => ((reaction(m).params[0] as { type: string }).type = 'color'))).toBe(true);
   });
