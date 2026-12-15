@@ -100,9 +100,11 @@ services:
       CREDENTIALS_ENCRYPTION_KEYS: ${CREDENTIALS_ENCRYPTION_KEYS:?see .env.example}
       # Connecting services with OAuth2 (ADR-0023): one client per service, both or neither.
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost}
-      OAUTH_ALLOWED_HOSTS: ${OAUTH_ALLOWED_HOSTS:-github.com}
+      OAUTH_ALLOWED_HOSTS: ${OAUTH_ALLOWED_HOSTS:-github.com,accounts.google.com,oauth2.googleapis.com}
       OAUTH_GITHUB_CLIENT_ID: ${OAUTH_GITHUB_CLIENT_ID:-}
       OAUTH_GITHUB_CLIENT_SECRET: ${OAUTH_GITHUB_CLIENT_SECRET:-}
+      OAUTH_GMAIL_CLIENT_ID: ${OAUTH_GMAIL_CLIENT_ID:-}
+      OAUTH_GMAIL_CLIENT_SECRET: ${OAUTH_GMAIL_CLIENT_SECRET:-}
     tmpfs:
       - /tmp
     networks: [default, data]
