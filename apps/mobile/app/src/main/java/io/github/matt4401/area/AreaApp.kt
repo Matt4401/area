@@ -3,6 +3,10 @@ package io.github.matt4401.area
 import android.app.Application
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.matt4401.area.auth.AuthApi
+import io.github.matt4401.area.auth.DataStoreSessionStore
+import io.github.matt4401.area.auth.KeystoreTextCipher
+import io.github.matt4401.area.auth.SessionRepository
 import io.github.matt4401.area.server.DataStoreServerAddressStore
 import io.github.matt4401.area.server.ServerAddressRepository
 import io.github.matt4401.area.server.ServerChecker
@@ -12,6 +16,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
+// Own file so backup rules can exclude it.
+private val Context.sessionDataStore by preferencesDataStore(name = "session")
 
 class AreaApp : Application() {
     lateinit var container: AppContainer
@@ -27,6 +33,13 @@ class AreaApp : Application() {
 class AppContainer(context: Context) {
     private val scope = CoroutineScope(SupervisorJob())
     val serverAddress = ServerAddressRepository(DataStoreServerAddressStore(context.settingsDataStore), scope)
-    val httpClient = areaHttpClient(OkHttp.create()) { serverAddress.currentOrigin }
+    val httpClient = areaHttpClient(
+        OkHttp.create(),
+        token = { session.currentToken },
+        onUnauthorized = { session.forget() },
+    ) { serverAddress.currentOrigin }
     val serverChecker = ServerChecker(httpClient)
+    val authApi = AuthApi(httpClient)
+    val session: SessionRepository =
+        SessionRepository(DataStoreSessionStore(context.sessionDataStore, KeystoreTextCipher()), serverAddress.state, { authApi }, scope)
 }
