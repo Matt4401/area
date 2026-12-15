@@ -50,6 +50,7 @@ flowchart LR
 | Reaction job   | `engine` → connector        | Command, acked         | Run id, node id, user id, REAction, resolved parameters |
 | Job result     | connector → `engine`        | Event                  | Run id, node id, status, published keys or error code |
 | Token request  | connector → `credentials`   | RPC (request / reply)  | User id, service → short-lived access token |
+| Token rejected | connector → `credentials`   | Event                  | User id, service, after a 401: `credentials` refreshes, and marks the connection `revoked` if the grant is gone |
 
 Each consuming module has its own queue (`core.catalog`, `core.engine`, `core.credentials`, `connector.<name>`), with retry queues and a bounded dead-letter queue. Messages are versioned envelopes validated against `contracts`; they carry the data their consumer needs. Access tokens are **never** put in a persisted message or a dead-letter queue: connectors ask for them at the moment they act. Topology, provisioning and rules: [ADR-0008](adr/0008-message-broker.md). Schemas, one per pattern (`poll.tick.v1`, …): [`packages/contracts/src/messages`](https://github.com/Matt4401/area/tree/main/packages/contracts/src/messages).
 

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConnectorManifest } from '@area/contracts';
 import { CORE_QUEUES, MessageFailure, MessagingClient } from '@area/messaging';
 import { CONNECTOR_MANIFEST } from './manifest.token.ts';
@@ -10,6 +10,8 @@ import { CONNECTOR_MANIFEST } from './manifest.token.ts';
  */
 @Injectable()
 export class TokenClient {
+  private readonly logger = new Logger('TokenClient');
+
   constructor(
     private readonly messaging: MessagingClient,
     @Inject(CONNECTOR_MANIFEST) private readonly manifest: ConnectorManifest,
@@ -44,5 +46,24 @@ export class TokenClient {
     throw new MessageFailure(`token_${reply.payload.code}`, `no token: ${reply.payload.code}`, {
       retryable: reply.payload.code === 'refresh_failed',
     });
+  }
+
+  /**
+   * Tells `credentials` the provider answered 401 with this user's token, so it checks the grant
+   * and marks the connection `revoked` if it is gone (#307). Published directly: a lost report is
+   * sent again by the next 401. Never throws, and carries no token.
+   */
+  async reportRejected(userId: string): Promise<void> {
+    try {
+      await this.messaging.publish(CORE_QUEUES.credentials, {
+        id: crypto.randomUUID(),
+        type: 'credential.rejected',
+        version: 1,
+        occurredAt: new Date().toISOString(),
+        payload: { userId, service: this.manifest.name },
+      });
+    } catch (err) {
+      this.logger.warn(`could not report a rejected token: ${(err as Error).message}`);
+    }
   }
 }
