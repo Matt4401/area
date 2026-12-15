@@ -19,12 +19,19 @@ const repository = {
   label: { en: 'Repository', fr: 'Dépôt' },
 } as const;
 
+/**
+ * Text, not `number`: the Builder only fills text from an earlier step, and the point is to act
+ * on the issue that started the workflow (`{{ trigger.number }}`). Checked when the job runs.
+ */
 const issueNumber = {
   key: 'issueNumber',
-  type: 'number',
-  integer: true,
-  min: 1,
+  type: 'string',
+  maxLength: 200,
   label: { en: 'Issue or pull request number', fr: "Numéro de l'issue ou de la pull request" },
+  placeholder: {
+    en: 'e.g. 12, or the number from the trigger',
+    fr: 'par ex. 12, ou le numéro venant du déclencheur',
+  },
 } as const;
 
 export const manifest = {

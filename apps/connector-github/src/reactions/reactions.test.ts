@@ -38,6 +38,13 @@ describe('GitHubReactions', () => {
     expect(calls[0]!.headers.authorization).toBe('Bearer ghu_test');
   });
 
+  test('an issue number is text, so the Builder can fill it from an earlier step', () => {
+    for (const reaction of manifest.reactions) {
+      const param = reaction.params.find((p) => p.key === 'issueNumber');
+      expect(param?.type, reaction.id).toBe('string');
+    }
+  });
+
   test('a number that arrives as text is accepted', async () => {
     const { github, calls } = fakeGitHub(() => answer(200, []));
     await new GitHubReactions(github).addLabel(
