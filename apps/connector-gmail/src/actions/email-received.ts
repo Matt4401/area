@@ -25,7 +25,7 @@ interface Cursor {
 
 export const DEFAULT_LABEL = 'INBOX';
 /** A Gmail label id: a system name (`INBOX`) or `Label_<n>`; checked before it reaches a query. */
-const LABEL_ID = /^[A-Za-z0-9_-]{1,200}$/;
+export const LABEL_ID = /^[A-Za-z0-9_-]{1,200}$/;
 const PAGE_SIZE = 100;
 /** History pages read in one poll; the rest wait for the next tick. */
 const MAX_PAGES = 5;
