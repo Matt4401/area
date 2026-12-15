@@ -100,10 +100,17 @@
     <string name="confirm_resend_in">Resend in %1$d:%2$02d</string>
     <string name="confirm_spam">Nothing there? Check your spam or junk folder.</string>
     <string name="confirm_back">Back to log in</string>
-
-    <string name="signed_title">You\'re signed in</string>
     <string name="signed_as">Signed in as</string>
     <string name="signed_unknown">Your account</string>
-    <string name="signed_note">Your workflows will show up here.</string>
     <string name="signed_logout">Log out</string>
+    <!-- hotfix, #336 -->
+    <string name="tab_workflows">Workflows</string>
+    <string name="tab_runs">Runs</string>
+    <string name="tab_settings">Settings</string>
+    <string name="workflows_empty">No workflows yet.</string>
+    <string name="runs_empty">No runs yet.</string>
+    <string name="run_succeeded">Succeeded</string>
+    <string name="run_failed">Failed</string>
+    <string name="run_running">Running</string>
+    <string name="home_error">Could not reach the server.</string>
 </resources>
