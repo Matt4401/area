@@ -109,11 +109,12 @@ A result holds, per `(run_id, attempt, node_id)`:
 
 ### Retries
 
-- **One result message per try.** The job and its result carry a `try` number (from 1). The connector reports each try with its error code and whether the error is retryable. A failed try does not count as completed, so the republished job (same key, next `try`) executes.
-- **The engine owns the retry decision.** For a retryable error it republishes the job to the connector's retry queue ([ADR-0008](0008-message-broker.md), TTL per try, 3 retries with exponential backoff). After the last try it publishes the job to the dead-letter queue, sets `deadLettered`, and marks the node `failed`. The node stays `running` while a retry is pending.
-- A **node timeout** (from configuration) fails the try with a retryable `timeout` error, so a hung connector never leaves a run `running` forever.
-- A deterministic error (`missing_key`, `type_mismatch`, a schema error) is **not retried**: the node fails at once.
-- Each try belongs to the node's `tries[]`; the retry policy is fixed in the MVP and moves to configuration in the Final.
+- **One result message per try.** The job and its result carry a `try` number (from 1). The connector reports each try with when it began, how long it took, and, on failure, the error code and whether the error is retryable. A failed try does not count as completed, so the republished job (same key, next `try`) executes.
+- **The engine owns the retry decision.** For a retryable error it republishes the job to the connector's retry queue ([ADR-0008](0008-message-broker.md), TTL per try, 3 retries with exponential backoff). After the last try it publishes the job to the dead-letter queue, sets `deadLettered`, and marks the node `failed`. The node stays `running` while a retry is pending. Both go through the engine's outbox, in the transaction that records the try. The job is sent again as first published (new message id, next `try`), read back from the outbox row, because the stored `input` is a redacted copy.
+- A **node timeout** (from configuration) is planned, not built yet: it fails the try with a retryable `timeout` error, so a hung connector never leaves a run `running` forever.
+- A deterministic error (`missing_key`, `type_mismatch`, a schema error) or a connector error with `retryable: false` is **not retried**: the node fails at once, and it is not dead-lettered (the dead-letter queue holds exhausted retries only).
+- A result that does not fit the run is ignored and logged: another attempt, a run or node that already ended, or a `try` other than the next one expected.
+- Each try belongs to the node's `tries[]`; the retry policy is fixed in the MVP and moves to configuration in the Final. The retry count and delays are the broker's `BROKER_RETRY_DELAYS_MS`, which core reads too, so the delay it records is the TTL the retry queue applies.
 
 Alternatives considered: one final result carrying `tries[]` (a simpler engine, but a node shows `running` for the whole backoff and a live view needs a second message), and the engine keeping its own retry timers (needs persistence so a restart loses no retry, which the broker already does).
 
@@ -163,6 +164,7 @@ The `engine` module owns the tables (`engine.schema.ts`); no other module import
 - `runs` carries `user_id` (copied at creation, for ownership checks) and a unique `(workflow_id, event_key)`. `run_attempts(run_id, attempt)` holds one row per attempt.
 - `node_results` is keyed `(run_id, attempt, node_id)`; `node_tries` adds `try`, so a redelivered result hits the key. A result already `succeeded`, `failed`, `skipped` or `canceled` is not rewritten.
 - `input`, `output` and the trigger are stored as the `{ value, truncated, sizeBytes }` wrapper, cut per field above `RUN_VALUE_MAX_BYTES` (default 65536, bytes of JSON). `decision`, `error` and `logs` are redacted but not cut.
+- A result resumes the walk in the transaction of its message (inbox, the node's end, the next jobs). The context for the next node is rebuilt from the stored outputs of the attempt, so a redacted key or a truncated output is missing there and a node using it fails with `missing_key`.
 - The graph comes from `WorkflowReader.current(workflowId)`, which returns the owner, version and graph together; the workflow module keeps only the current graph.
 
 ## Security
