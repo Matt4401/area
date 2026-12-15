@@ -72,6 +72,7 @@
     <string name="login_submit">Log in</string>
     <string name="login_busy">Logging in</string>
     <string name="login_google">Continue with Google</string>
+    <string name="login_google_not_configured">Google sign-in is not configured in this build.</string>
     <string name="login_or">or</string>
     <string name="login_forgot_soon">Forgot password? (coming soon)</string>
     <string name="login_server_description">Server %1$s. Change server</string>

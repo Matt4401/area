@@ -121,7 +121,7 @@ fun LoginScreen(
                 onClick = onSubmit,
                 enabled = state.canSubmit,
             )
-            if (googleEnabled) {
+            run {
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -131,7 +131,7 @@ fun LoginScreen(
                     Text(stringResource(R.string.login_or), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     HorizontalDivider(Modifier.weight(1f))
                 }
-                OutlinedButton(onClick = onGoogle, enabled = !busy, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp)) {
+                OutlinedButton(onClick = onGoogle, enabled = googleEnabled && !busy, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp)) {
                     if (state.busy == Attempt.Google) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.size(10.dp))
@@ -139,6 +139,14 @@ fun LoginScreen(
                     } else {
                         Text(stringResource(R.string.login_google), style = MaterialTheme.typography.labelLarge)
                     }
+                }
+                if (!googleEnabled) {
+                    Text(
+                        stringResource(R.string.login_google_not_configured),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
             }
             // The register screen is a separate issue (#149); the link appears with it.
