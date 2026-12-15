@@ -75,6 +75,9 @@ export const jobError = z.strictObject({
   retryable: z.boolean(),
 });
 
+/** When the connector began a try and how long it took, so the engine records `tries[]` (ADR-0024). */
+const timing = { startedAt: z.iso.datetime(), durationMs: z.int().min(0) };
+
 /** connector → engine: outcome of one try of a reaction job. */
 export const jobResultV1 = envelope(
   'job.result',
@@ -85,6 +88,7 @@ export const jobResultV1 = envelope(
       attempt,
       try: tryNumber,
       nodeId,
+      ...timing,
       status: z.literal('succeeded'),
       data: keyValues,
     }),
@@ -93,6 +97,7 @@ export const jobResultV1 = envelope(
       attempt,
       try: tryNumber,
       nodeId,
+      ...timing,
       status: z.literal('failed'),
       error: jobError,
     }),
