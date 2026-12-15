@@ -11,6 +11,8 @@ import * as schema from './identity.schema.ts';
 
 /** Public path of every identity route; the module owns it entirely (ADR-0006 extraction). */
 export const AUTH_BASE_PATH = `/${API_PREFIX}/auth`;
+/** The web client's login page: it shows an OAuth sign-in failure from its `error` query. */
+export const WEB_LOGIN_PATH = '/login';
 /** Confirmation links stay valid 24 h. */
 export const EMAIL_VERIFICATION_TTL_S = 24 * 60 * 60;
 
@@ -44,6 +46,9 @@ export function createAuth(options: AuthOptions) {
     basePath: AUTH_BASE_PATH,
     secret,
     trustedOrigins: [webOrigin],
+    // A callback that fails before its state is read (forged or expired `state`) goes to the
+    // web client's login page with `?error=<code>`, not to Better Auth's unmounted error page.
+    onAPIError: { errorURL: `${webOrigin}${WEB_LOGIN_PATH}` },
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     telemetry: { enabled: false },
     advanced: {

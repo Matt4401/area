@@ -110,6 +110,11 @@ test('the real responses match the OpenAPI spec', async () => {
     expect(Object.keys(item.get.responses), `${path} documents ${real.statusCode}`).toContain(
       String(real.statusCode),
     );
+    // A redirect (Google sign-in start) has a Location, no body.
+    if (real.statusCode >= 300 && real.statusCode < 400) {
+      expect(real.headers.location, `${path} redirects somewhere`).toBeTruthy();
+      continue;
+    }
     const validate = ajv.getSchema(
       `spec#/paths/${pointer(path)}/get/responses/${real.statusCode}/content/application~1json/schema`,
     );
