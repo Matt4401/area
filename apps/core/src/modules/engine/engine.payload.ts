@@ -33,3 +33,14 @@ export function toPayload(
     ? { truncated: true, sizeBytes }
     : { value: clean as Payload['value'], truncated: false, sizeBytes };
 }
+
+/** Copy of `value` without the keys `redact` replaced: a stored copy must never feed a node. */
+export function dropRedacted(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(dropRedacted);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, item]) => item !== REDACTED)
+      .map(([key, item]) => [key, dropRedacted(item)]),
+  );
+}
