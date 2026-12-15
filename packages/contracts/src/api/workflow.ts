@@ -55,7 +55,24 @@ const graph = workflowGraph.refine((g) => Object.keys(g.nodes).length <= MAX_GRA
   message: `A graph has at most ${MAX_GRAPH_NODES} nodes`,
 });
 
-export const createWorkflowRequest = z.strictObject({ name: workflowName, graph });
+/**
+ * Where the Builder draws each node, by node id (#246). Kept apart from `graph`:
+ * the validators and the engine never read it, and moving a node changes no
+ * rule of ADR-0022. Positions of ids that are not nodes of the graph are dropped
+ * on save.
+ */
+export const workflowLayout = z
+  .record(z.string().max(64), z.strictObject({ x: z.number().finite(), y: z.number().finite() }))
+  .refine((layout) => Object.keys(layout).length <= MAX_GRAPH_NODES, {
+    message: `A layout has at most ${MAX_GRAPH_NODES} positions`,
+  });
+export type WorkflowLayout = z.infer<typeof workflowLayout>;
+
+export const createWorkflowRequest = z.strictObject({
+  name: workflowName,
+  graph,
+  layout: workflowLayout.optional().describe('Node positions on the canvas; absent: none'),
+});
 export type CreateWorkflowRequest = z.infer<typeof createWorkflowRequest>;
 
 export const replaceWorkflowRequest = createWorkflowRequest.extend({
@@ -79,6 +96,7 @@ export type WorkflowSummary = z.infer<typeof workflowSummary>;
 
 export const workflowResponse = workflowSummary.extend({
   graph: workflowGraph,
+  layout: workflowLayout.describe('Node positions on the canvas; empty when none were saved'),
   createdAt: z.iso.datetime(),
   errors: z.array(workflowError).describe('Why the workflow is a draft; empty when valid'),
 });

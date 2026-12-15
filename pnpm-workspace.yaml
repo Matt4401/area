@@ -15,9 +15,15 @@ allowBuilds:
   ssh2: false
   # Install-time telemetry of swagger-ui-dist; not needed.
   '@scarf/scarf': false
+  # Histoire's mock service worker postinstall copies a worker file into a public dir; stories don't use it.
+  msw: false
 engineStrict: true
 # Exact versions shared by every package (ADR-0005: Drizzle pinned at the root,
 # all services upgraded together in one PR).
 catalog:
   drizzle-orm: 1.0.0-rc.6
   drizzle-kit: 1.0.0-rc.6
+# Images install one app with --filter: a patch for a package that app does not use must not fail it.
+allowUnusedPatches: true
+patchedDependencies:
+  '@material/material-color-utilities@0.4.0': patches/@material__material-color-utilities@0.4.0.patch

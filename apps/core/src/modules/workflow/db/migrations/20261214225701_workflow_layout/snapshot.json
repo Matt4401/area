@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "05afd279-0aae-45cc-b311-31e562237470",
+  "prevIds": [
+    "21281741-a857-4f15-a745-19d78bd5bbfe"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "workflows",
+        "layout"
+      ],
+      "writes": [
+        "s|col|public.workflows.layout",
+        "n|col|public.workflows.layout",
+        "e|col|public.workflows.layout"
+      ],
+      "reads": [
+        "n|tbl|public.workflows",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "workflows",
+        "name": "layout",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

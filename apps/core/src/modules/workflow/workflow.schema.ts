@@ -1,4 +1,4 @@
-import type { WorkflowGraph } from '@area/contracts';
+import type { WorkflowGraph, WorkflowLayout } from '@area/contracts';
 import {
   boolean,
   check,
@@ -30,6 +30,8 @@ export const workflows = pgTable(
     /** Checked on every replace so two editors never overwrite each other silently. */
     version: integer().notNull().default(1),
     graph: jsonb().$type<WorkflowGraph>().notNull(),
+    /** Node positions for the Builder; never validated nor read by the engine (#246). */
+    layout: jsonb().$type<WorkflowLayout>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),

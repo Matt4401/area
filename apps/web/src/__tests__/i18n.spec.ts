@@ -26,3 +26,16 @@ describe('detectLocale', () => {
     expect(detectLocale(storage(null), [])).toBe('en');
   });
 });
+
+describe('messages', () => {
+  const keys = (o: object, prefix = ''): string[] =>
+    Object.entries(o).flatMap(([k, v]) =>
+      typeof v === 'object' && v !== null ? keys(v as object, `${prefix}${k}.`) : [`${prefix}${k}`],
+    );
+
+  it('has the same keys in English and French', async () => {
+    const en = (await import('../i18n/locales/en.json')).default;
+    const fr = (await import('../i18n/locales/fr.json')).default;
+    expect(keys(fr).sort()).toEqual(keys(en).sort());
+  });
+});

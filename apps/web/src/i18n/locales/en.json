@@ -6,8 +6,348 @@
   "language": {
     "label": "Language"
   },
-  "home": {
-    "comingSoon": "Coming soon."
+  "common": {
+    "comingSoon": "Coming soon.",
+    "retry": "Try again"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "workflows": "Workflows",
+    "services": "Services",
+    "runs": "Runs",
+    "settings": "Settings"
+  },
+  "session": {
+    "logout": "Log out"
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in to AREA",
+      "submit": "Sign in",
+      "toRegister": "Create an account",
+      "invalid": "Wrong email, username or password.",
+      "notConfirmed": "Confirm your email address first. We sent you a link when you registered."
+    },
+    "register": {
+      "title": "Create your account",
+      "submit": "Create account",
+      "toLogin": "I have an account"
+    },
+    "sent": {
+      "title": "Check your inbox",
+      "body": "If {email} can be used, we sent a confirmation link to it. The link is valid for 24 hours.",
+      "bodyNoEmail": "If your address can be used, we sent a confirmation link to it. The link is valid for 24 hours.",
+      "toLogin": "Back to sign in"
+    },
+    "confirm": {
+      "title": "Confirm your account",
+      "body": "Press the button to finish creating your account.",
+      "submit": "Confirm my account",
+      "doneTitle": "Account confirmed",
+      "done": "You can now sign in.",
+      "expiredTitle": "This link has expired",
+      "invalidTitle": "This link is not valid",
+      "askEmail": "Enter your email address to get a new link."
+    },
+    "resend": {
+      "action": "Send a new link",
+      "sent": "If this address needs it, a new link is on its way."
+    },
+    "fields": {
+      "identifier": {
+        "label": "Email or username"
+      },
+      "username": {
+        "label": "Username",
+        "help": "3 to 30 characters: letters, digits, _ and .",
+        "invalid": "Use 3 to 30 characters: letters, digits, _ and .",
+        "taken": "This username is taken."
+      },
+      "email": {
+        "label": "Email",
+        "invalid": "Enter a valid email address."
+      },
+      "password": {
+        "label": "Password",
+        "help": "At least 8 characters.",
+        "invalid": "Use 8 to 128 characters."
+      }
+    },
+    "errors": {
+      "tooMany": "Too many attempts. Wait a few minutes and try again.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "workflows": {
+    "new": "New workflow",
+    "loading": "Loading workflows…",
+    "loadError": "The workflows could not be loaded.",
+    "empty": "No workflow yet.",
+    "createFirst": "Create a workflow",
+    "draft": "Draft",
+    "updated": "Updated {date}",
+    "enable": "Enable {name}",
+    "toggleError": {
+      "invalid": "This workflow has errors. Fix it in the Builder before enabling it.",
+      "generic": "The change could not be saved. Try again."
+    }
+  },
+  "builder": {
+    "title": "Builder",
+    "untitled": "Untitled workflow",
+    "back": "Back to workflows",
+    "name": "Workflow name",
+    "enabled": "Enabled",
+    "valid": "Valid",
+    "draft": "Draft | Draft · 1 problem | Draft · {n} problems",
+    "problems": "{n} problem | {n} problem | {n} problems",
+    "loadError": "This workflow could not be loaded.",
+    "emptyHint": "Choose what starts this workflow",
+    "addTrigger": "Add a trigger",
+    "addAfter": "Add a step after {name}",
+    "addInThen": "Add a step in the then branch of {name}",
+    "addInElse": "Add a step in the else branch of {name}",
+    "changeTrigger": "Change the trigger",
+    "remove": "Remove {name}",
+    "conditionTitle": "Condition",
+    "dismiss": "Dismiss",
+    "kind": {
+      "trigger": "Trigger",
+      "reaction": "Reaction",
+      "condition": "Condition",
+      "action": "Action",
+      "reactionName": "REAction"
+    },
+    "branch": {
+      "then": "then",
+      "else": "else"
+    },
+    "state": {
+      "saved": "Saved",
+      "pending": "Not saved yet",
+      "saving": "Saving…",
+      "conflict": "Changed elsewhere",
+      "rejected": "Not saved",
+      "failed": "Not saved: retrying on the next change"
+    },
+    "rejected": "This change is not saved: the workflow is enabled and the change has errors. The last valid version keeps running.",
+    "refused": {
+      "merge": "Branches can't merge: each step has one way in.",
+      "cycle": "A workflow can't loop back on itself.",
+      "second_condition": "A workflow has at most one condition, and never one inside a branch.",
+      "trigger_target": "Nothing can lead back to the trigger.",
+      "trigger_delete": "The trigger can't be removed. Change it instead.",
+      "condition_branches": "Empty one branch of the condition before removing it."
+    },
+    "conflict": {
+      "title": "Changed somewhere else",
+      "body": "This workflow was saved from another tab or device after you opened it. Your last change is not saved yet.",
+      "theirs": "Load theirs",
+      "mine": "Keep mine"
+    },
+    "picker": {
+      "title": "Add a step",
+      "triggerTitle": "Choose a trigger",
+      "search": "Search Actions and services",
+      "cancel": "Cancel",
+      "none": "Nothing matches.",
+      "logic": "Logic",
+      "condition": "Add a condition",
+      "conditionHint": "Split the workflow in two branches.",
+      "notConnected": "Not connected",
+      "revoked": "Needs reconnecting",
+      "connect": "Connect {name}",
+      "changeAction": "Change the Action",
+      "changeReaction": "Change the REAction"
+    },
+    "panel": {
+      "close": "Close the settings",
+      "remove": "Remove step",
+      "noParams": "Nothing to set up for this step.",
+      "required": "Required.",
+      "invalid": "Not a valid value.",
+      "between": "Between {min} and {max}.",
+      "atLeast": "At least {min}.",
+      "atMost": "At most {max}.",
+      "integer": "A whole number.",
+      "maxLength": "At most {n} characters.",
+      "choose": "Choose…",
+      "amount": "Amount",
+      "unitLabel": "Unit",
+      "units": {
+        "days": "days",
+        "hours": "hours",
+        "minutes": "minutes",
+        "seconds": "seconds"
+      },
+      "unit": {
+        "days": "{n} day | {n} days",
+        "hours": "{n} hour | {n} hours",
+        "minutes": "{n} minute | {n} minutes",
+        "seconds": "{n} second | {n} seconds"
+      },
+      "unknown": "This step is no longer in the catalogue. Change it or remove it.",
+      "wrongKind": "This step is in the wrong place: a trigger needs an Action, other steps a REAction.",
+      "unavailable": "{name} is not available right now. The workflow can't be enabled until it is back.",
+      "deprecated": "This step will be removed from its service. Change it when you can.",
+      "unused": "Some saved settings are no longer used: {keys}. They go away on the next change of step.",
+      "changeAction": "Change Action",
+      "changeReaction": "Change REAction",
+      "fillFirst": "Fill in {names} first: the choices depend on it.",
+      "loadingChoices": "Loading the choices from your account…",
+      "noChoices": "Nothing to choose from in your {name} account.",
+      "not_connected": "Connect {name} to choose from a list. Until then, type the value.",
+      "connection_revoked": "{name} needs reconnecting to show the list. Until then, type the value.",
+      "choicesFailed": "The choices could not be loaded. You can type the value.",
+      "retryChoices": "Load the choices again",
+      "connect": "Connect {name}",
+      "reconnect": "Reconnect {name}",
+      "notInList": "{value} (no longer in your account)"
+    },
+    "mapping": {
+      "trigger": "Trigger",
+      "chip": "{node} › {key}",
+      "broken": "Broken: {'{{'} {reference} {'}}'}",
+      "remove": "Remove {chip}",
+      "used": "Data used in {name}",
+      "insert": "Insert data",
+      "insertIn": "Insert data in {name}",
+      "title": "Insert data",
+      "hint": "Data from the steps before this one, for {name}. It is filled in each time the workflow runs.",
+      "cancel": "Cancel"
+    },
+    "condition": {
+      "subtitle": "Two branches",
+      "explain": "The then branch runs when the rules match; the else branch runs otherwise.",
+      "join": "Continue on then when",
+      "all": "All rules match",
+      "any": "Any rule matches",
+      "rule": "Rule {n}",
+      "key": "Data",
+      "operator": "Test",
+      "value": "Value",
+      "true": "True",
+      "false": "False",
+      "removeRule": "Remove rule {n}",
+      "removeRuleShort": "Remove",
+      "addRule": "Add a rule",
+      "empty": "No rule yet: the condition always takes the then branch.",
+      "noData": "No earlier step publishes data to test.",
+      "remove": "Remove condition",
+      "brokenKey": "This data is no longer available. Choose other data.",
+      "expects": {
+        "number": "Enter a number.",
+        "boolean": "Choose true or false.",
+        "string": "Enter a text."
+      },
+      "noRules": "No rule yet",
+      "says": {
+        "compare": "{key} {op} “{value}”",
+        "exists": "{key} {op}"
+      },
+      "andJoin": ", and ",
+      "orJoin": ", or ",
+      "op": {
+        "eq": "is",
+        "neq": "is not",
+        "contains": "contains",
+        "starts_with": "starts with",
+        "gt": "is greater than",
+        "gte": "is at least",
+        "lt": "is less than",
+        "lte": "is at most",
+        "exists": "has a value"
+      }
+    },
+    "wire": "Wire from {from}{branch} to {to}",
+    "wireEnd": "Wire from {from}{branch} to its end",
+    "announce": {
+      "added": "{name} added after {after}",
+      "removed": "{name} removed",
+      "linked": "{from} now leads to {to}",
+      "unlinked": "{from} now ends here. The steps after it are no longer connected.",
+      "undone": "Undone",
+      "redone": "Redone",
+      "tidied": "Steps tidied up",
+      "copied": "{n} step copied | {n} steps copied",
+      "pasted": "{n} step pasted after {after} | {n} steps pasted after {after}"
+    },
+    "undo": "Undo",
+    "redo": "Redo",
+    "tidy": "Tidy up the steps",
+    "links": {
+      "title": "Wires from {name}",
+      "hint": "Choose what comes next. Steps that nothing leads to stay on the canvas, unconnected, until you link them again.",
+      "next": "Leads to",
+      "then": "Then leads to",
+      "else": "Else leads to",
+      "end": "Nothing: the workflow ends here",
+      "done": "Done"
+    },
+    "keys": {
+      "title": "Keyboard shortcuts",
+      "close": "Close",
+      "nodeHint": "Enter opens its settings. Arrows follow the wires. A adds a step after it, L changes its wires, Delete removes it. Question mark lists the shortcuts.",
+      "tab": "Move between steps, add buttons and wires",
+      "arrows": "Follow the wires: right and down go forward (down takes the else branch), left and up go back",
+      "enter": "Open the settings of the focused step",
+      "add": "Add a step after the focused step (in an empty branch for a condition)",
+      "link": "Change the wires of the focused step: link or unlink",
+      "delete": "Remove the focused step",
+      "escape": "Close the settings and go back to the step",
+      "select": "Add a step to the selection, or take it out",
+      "move": "Move the selected steps (with Shift: further)",
+      "undo": "Undo the last change",
+      "redo": "Redo what was undone",
+      "copy": "Copy the selected steps, or the focused one",
+      "paste": "Paste the copied steps after the focused step",
+      "help": "Show this list"
+    }
+  },
+  "services": {
+    "intro": "Services you can use in a workflow. New connectors show up here as soon as they start.",
+    "loading": "Loading services…",
+    "loadError": "The services could not be loaded.",
+    "empty": "No service yet. Services appear here when a connector starts.",
+    "unavailable": "Unavailable",
+    "unavailableSince": "Not responding since {date}. Its Actions and REActions stay listed.",
+    "actionCount": "{n} Action | {n} Actions",
+    "reactionCount": "{n} REAction | {n} REActions",
+    "account": "Account needed",
+    "noAccount": "No account needed",
+    "actions": "Actions (when…)",
+    "reactions": "REActions (then…)",
+    "deprecated": "Deprecated",
+    "none": "None."
+  },
+  "connections": {
+    "connect": "Connect",
+    "reconnect": "Reconnect",
+    "disconnect": "Disconnect",
+    "connectNamed": "Connect {name}",
+    "reconnectNamed": "Reconnect {name}",
+    "disconnectNamed": "Disconnect {name}",
+    "status": {
+      "connected": "Connected",
+      "not_connected": "Not connected",
+      "revoked": "Reconnect needed"
+    },
+    "revokedNote": "{name} stopped accepting AREA's access. Reconnect to use it in workflows again.",
+    "notConnectable": "Not available on this server yet.",
+    "loadError": "Your connections could not be loaded.",
+    "dismiss": "Dismiss",
+    "result": {
+      "connected": "{name} is connected.",
+      "access_denied": "{name} was not connected: you declined on its page.",
+      "invalid_state": "{name} was not connected: the request expired. Try again.",
+      "exchange_failed": "{name} did not complete the connection. Try again."
+    },
+    "confirm": {
+      "title": "Disconnect {name}?",
+      "body": "AREA revokes its access at {name} and deletes it. Workflows that use {name} cannot act there until you connect it again.",
+      "cancel": "Cancel",
+      "error": "The service could not be disconnected. Try again."
+    }
   },
   "notFound": {
     "title": "Page not found",

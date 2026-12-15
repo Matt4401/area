@@ -6,8 +6,348 @@
   "language": {
     "label": "Langue"
   },
-  "home": {
-    "comingSoon": "Bientôt disponible."
+  "common": {
+    "comingSoon": "Bientôt disponible.",
+    "retry": "Réessayer"
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "workflows": "Workflows",
+    "services": "Services",
+    "runs": "Exécutions",
+    "settings": "Paramètres"
+  },
+  "session": {
+    "logout": "Se déconnecter"
+  },
+  "auth": {
+    "login": {
+      "title": "Se connecter à AREA",
+      "submit": "Se connecter",
+      "toRegister": "Créer un compte",
+      "invalid": "E-mail, nom d'utilisateur ou mot de passe incorrect.",
+      "notConfirmed": "Confirmez d'abord votre adresse e-mail. Nous vous avons envoyé un lien à l'inscription."
+    },
+    "register": {
+      "title": "Créer votre compte",
+      "submit": "Créer le compte",
+      "toLogin": "J'ai déjà un compte"
+    },
+    "sent": {
+      "title": "Consultez votre boîte de réception",
+      "body": "Si {email} peut être utilisée, nous y avons envoyé un lien de confirmation. Il est valable 24 heures.",
+      "bodyNoEmail": "Si votre adresse peut être utilisée, nous y avons envoyé un lien de confirmation. Il est valable 24 heures.",
+      "toLogin": "Retour à la connexion"
+    },
+    "confirm": {
+      "title": "Confirmer votre compte",
+      "body": "Appuyez sur le bouton pour finaliser la création de votre compte.",
+      "submit": "Confirmer mon compte",
+      "doneTitle": "Compte confirmé",
+      "done": "Vous pouvez maintenant vous connecter.",
+      "expiredTitle": "Ce lien a expiré",
+      "invalidTitle": "Ce lien n'est pas valide",
+      "askEmail": "Saisissez votre adresse e-mail pour recevoir un nouveau lien."
+    },
+    "resend": {
+      "action": "Envoyer un nouveau lien",
+      "sent": "Si cette adresse en a besoin, un nouveau lien est en route."
+    },
+    "fields": {
+      "identifier": {
+        "label": "E-mail ou nom d'utilisateur"
+      },
+      "username": {
+        "label": "Nom d'utilisateur",
+        "help": "3 à 30 caractères : lettres, chiffres, _ et .",
+        "invalid": "Utilisez 3 à 30 caractères : lettres, chiffres, _ et .",
+        "taken": "Ce nom d'utilisateur est déjà pris."
+      },
+      "email": {
+        "label": "E-mail",
+        "invalid": "Saisissez une adresse e-mail valide."
+      },
+      "password": {
+        "label": "Mot de passe",
+        "help": "Au moins 8 caractères.",
+        "invalid": "Utilisez 8 à 128 caractères."
+      }
+    },
+    "errors": {
+      "tooMany": "Trop de tentatives. Patientez quelques minutes puis réessayez.",
+      "generic": "Une erreur est survenue. Réessayez."
+    }
+  },
+  "workflows": {
+    "new": "Nouveau workflow",
+    "loading": "Chargement des workflows…",
+    "loadError": "Impossible de charger les workflows.",
+    "empty": "Aucun workflow pour l’instant.",
+    "createFirst": "Créer un workflow",
+    "draft": "Brouillon",
+    "updated": "Modifié le {date}",
+    "enable": "Activer {name}",
+    "toggleError": {
+      "invalid": "Ce workflow contient des erreurs. Corrigez-le dans le Builder avant de l’activer.",
+      "generic": "La modification n’a pas pu être enregistrée. Réessayez."
+    }
+  },
+  "builder": {
+    "title": "Builder",
+    "untitled": "Workflow sans nom",
+    "back": "Retour aux workflows",
+    "name": "Nom du workflow",
+    "enabled": "Activé",
+    "valid": "Valide",
+    "draft": "Brouillon | Brouillon · 1 problème | Brouillon · {n} problèmes",
+    "problems": "{n} problème | {n} problème | {n} problèmes",
+    "loadError": "Impossible de charger ce workflow.",
+    "emptyHint": "Choisissez ce qui déclenche ce workflow",
+    "addTrigger": "Ajouter un déclencheur",
+    "addAfter": "Ajouter une étape après {name}",
+    "addInThen": "Ajouter une étape dans la branche « alors » de {name}",
+    "addInElse": "Ajouter une étape dans la branche « sinon » de {name}",
+    "changeTrigger": "Changer le déclencheur",
+    "remove": "Supprimer {name}",
+    "conditionTitle": "Condition",
+    "dismiss": "Fermer",
+    "kind": {
+      "trigger": "Déclencheur",
+      "reaction": "Réaction",
+      "condition": "Condition",
+      "action": "Action",
+      "reactionName": "REAction"
+    },
+    "branch": {
+      "then": "alors",
+      "else": "sinon"
+    },
+    "state": {
+      "saved": "Enregistré",
+      "pending": "Pas encore enregistré",
+      "saving": "Enregistrement…",
+      "conflict": "Modifié ailleurs",
+      "rejected": "Non enregistré",
+      "failed": "Non enregistré : nouvel essai à la prochaine modification"
+    },
+    "rejected": "Cette modification n'est pas enregistrée : le workflow est activé et la modification contient des erreurs. La dernière version valide continue de tourner.",
+    "refused": {
+      "merge": "Les branches ne peuvent pas se rejoindre : chaque étape n'a qu'une entrée.",
+      "cycle": "Un workflow ne peut pas boucler sur lui-même.",
+      "second_condition": "Un workflow a au plus une condition, jamais dans une branche.",
+      "trigger_target": "Rien ne peut ramener au déclencheur.",
+      "trigger_delete": "Le déclencheur ne peut pas être supprimé. Changez-le plutôt.",
+      "condition_branches": "Videz une branche de la condition avant de la supprimer."
+    },
+    "conflict": {
+      "title": "Modifié ailleurs",
+      "body": "Ce workflow a été enregistré depuis un autre onglet ou appareil après son ouverture ici. Votre dernière modification n'est pas encore enregistrée.",
+      "theirs": "Charger leur version",
+      "mine": "Garder la mienne"
+    },
+    "picker": {
+      "title": "Ajouter une étape",
+      "triggerTitle": "Choisir un déclencheur",
+      "search": "Rechercher une Action ou un service",
+      "cancel": "Annuler",
+      "none": "Aucun résultat.",
+      "logic": "Logique",
+      "condition": "Ajouter une condition",
+      "conditionHint": "Sépare le workflow en deux branches.",
+      "notConnected": "Non connecté",
+      "revoked": "À reconnecter",
+      "connect": "Connecter {name}",
+      "changeAction": "Changer l'Action",
+      "changeReaction": "Changer la REAction"
+    },
+    "panel": {
+      "close": "Fermer les réglages",
+      "remove": "Supprimer l'étape",
+      "noParams": "Rien à régler pour cette étape.",
+      "required": "Obligatoire.",
+      "invalid": "Valeur non valide.",
+      "between": "Entre {min} et {max}.",
+      "atLeast": "Au moins {min}.",
+      "atMost": "Au plus {max}.",
+      "integer": "Un nombre entier.",
+      "maxLength": "{n} caractères au plus.",
+      "choose": "Choisir…",
+      "amount": "Valeur",
+      "unitLabel": "Unité",
+      "units": {
+        "days": "jours",
+        "hours": "heures",
+        "minutes": "minutes",
+        "seconds": "secondes"
+      },
+      "unit": {
+        "days": "{n} jour | {n} jours",
+        "hours": "{n} heure | {n} heures",
+        "minutes": "{n} minute | {n} minutes",
+        "seconds": "{n} seconde | {n} secondes"
+      },
+      "unknown": "Cette étape n'est plus dans le catalogue. Changez-la ou supprimez-la.",
+      "wrongKind": "Cette étape n'est pas à sa place : un déclencheur demande une Action, les autres étapes une REAction.",
+      "unavailable": "{name} n'est pas disponible pour le moment. Le workflow ne pourra pas être activé avant son retour.",
+      "deprecated": "Cette étape va être retirée de son service. Changez-la dès que possible.",
+      "unused": "Des réglages enregistrés ne servent plus : {keys}. Ils disparaîtront au prochain changement d'étape.",
+      "changeAction": "Changer d'Action",
+      "changeReaction": "Changer de REAction",
+      "fillFirst": "Renseignez d'abord {names} : les choix en dépendent.",
+      "loadingChoices": "Chargement des choix depuis votre compte…",
+      "noChoices": "Rien à choisir dans votre compte {name}.",
+      "not_connected": "Connectez {name} pour choisir dans une liste. En attendant, saisissez la valeur.",
+      "connection_revoked": "{name} doit être reconnecté pour afficher la liste. En attendant, saisissez la valeur.",
+      "choicesFailed": "Les choix n'ont pas pu être chargés. Vous pouvez saisir la valeur.",
+      "retryChoices": "Recharger les choix",
+      "connect": "Connecter {name}",
+      "reconnect": "Reconnecter {name}",
+      "notInList": "{value} (n'est plus dans votre compte)"
+    },
+    "mapping": {
+      "trigger": "Déclencheur",
+      "chip": "{node} › {key}",
+      "broken": "Cassée : {'{{'} {reference} {'}}'}",
+      "remove": "Retirer {chip}",
+      "used": "Données utilisées dans {name}",
+      "insert": "Insérer une donnée",
+      "insertIn": "Insérer une donnée dans {name}",
+      "title": "Insérer une donnée",
+      "hint": "Données des étapes avant celle-ci, pour {name}. Elles sont remplies à chaque exécution du workflow.",
+      "cancel": "Annuler"
+    },
+    "condition": {
+      "subtitle": "Deux branches",
+      "explain": "La branche alors s'exécute quand les règles sont vérifiées ; la branche sinon dans le cas contraire.",
+      "join": "Continuer sur alors quand",
+      "all": "Toutes les règles sont vérifiées",
+      "any": "Au moins une règle est vérifiée",
+      "rule": "Règle {n}",
+      "key": "Donnée",
+      "operator": "Test",
+      "value": "Valeur",
+      "true": "Vrai",
+      "false": "Faux",
+      "removeRule": "Supprimer la règle {n}",
+      "removeRuleShort": "Supprimer",
+      "addRule": "Ajouter une règle",
+      "empty": "Aucune règle : la condition prend toujours la branche alors.",
+      "noData": "Aucune étape précédente ne publie de donnée à tester.",
+      "remove": "Supprimer la condition",
+      "brokenKey": "Cette donnée n'existe plus. Choisissez-en une autre.",
+      "expects": {
+        "number": "Saisissez un nombre.",
+        "boolean": "Choisissez vrai ou faux.",
+        "string": "Saisissez un texte."
+      },
+      "noRules": "Aucune règle",
+      "says": {
+        "compare": "{key} {op} « {value} »",
+        "exists": "{key} {op}"
+      },
+      "andJoin": ", et ",
+      "orJoin": ", ou ",
+      "op": {
+        "eq": "est",
+        "neq": "n'est pas",
+        "contains": "contient",
+        "starts_with": "commence par",
+        "gt": "est supérieur à",
+        "gte": "est au moins",
+        "lt": "est inférieur à",
+        "lte": "est au plus",
+        "exists": "a une valeur"
+      }
+    },
+    "wire": "Lien de {from}{branch} vers {to}",
+    "wireEnd": "Lien de {from}{branch} vers sa fin",
+    "announce": {
+      "added": "{name} ajouté après {after}",
+      "removed": "{name} supprimé",
+      "linked": "{from} mène maintenant à {to}",
+      "unlinked": "{from} se termine maintenant ici. Les étapes suivantes ne sont plus reliées.",
+      "undone": "Annulé",
+      "redone": "Rétabli",
+      "tidied": "Étapes rangées",
+      "copied": "{n} étape copiée | {n} étapes copiées",
+      "pasted": "{n} étape collée après {after} | {n} étapes collées après {after}"
+    },
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "tidy": "Ranger les étapes",
+    "links": {
+      "title": "Liens de {name}",
+      "hint": "Choisissez la suite. Les étapes auxquelles rien ne mène restent sur le canevas, non reliées, jusqu'à ce que vous les reliiez.",
+      "next": "Mène à",
+      "then": "Alors mène à",
+      "else": "Sinon mène à",
+      "end": "Rien : le workflow s'arrête ici",
+      "done": "Terminé"
+    },
+    "keys": {
+      "title": "Raccourcis clavier",
+      "close": "Fermer",
+      "nodeHint": "Entrée ouvre ses réglages. Les flèches suivent les liens. A ajoute une étape après, L change ses liens, Suppr la supprime. Point d'interrogation liste les raccourcis.",
+      "tab": "Passer d'une étape, d'un bouton d'ajout ou d'un lien à l'autre",
+      "arrows": "Suivre les liens : droite et bas avancent (bas prend la branche sinon), gauche et haut reviennent",
+      "enter": "Ouvrir les réglages de l'étape",
+      "add": "Ajouter une étape après l'étape (dans une branche vide pour une condition)",
+      "link": "Changer les liens de l'étape : relier ou délier",
+      "delete": "Supprimer l'étape",
+      "escape": "Fermer les réglages et revenir à l'étape",
+      "select": "Ajouter une étape à la sélection, ou l'en retirer",
+      "move": "Déplacer les étapes sélectionnées (avec Maj : plus loin)",
+      "undo": "Annuler la dernière modification",
+      "redo": "Rétablir ce qui a été annulé",
+      "copy": "Copier les étapes sélectionnées, ou l'étape active",
+      "paste": "Coller les étapes copiées après l'étape active",
+      "help": "Afficher cette liste"
+    }
+  },
+  "services": {
+    "intro": "Les services utilisables dans un workflow. Un nouveau connecteur apparaît ici dès son démarrage.",
+    "loading": "Chargement des services…",
+    "loadError": "Impossible de charger les services.",
+    "empty": "Aucun service pour l'instant. Les services apparaissent ici au démarrage d'un connecteur.",
+    "unavailable": "Indisponible",
+    "unavailableSince": "Ne répond plus depuis le {date}. Ses Actions et REActions restent listées.",
+    "actionCount": "{n} Action | {n} Action | {n} Actions",
+    "reactionCount": "{n} REAction | {n} REAction | {n} REActions",
+    "account": "Compte requis",
+    "noAccount": "Aucun compte requis",
+    "actions": "Actions (quand…)",
+    "reactions": "REActions (alors…)",
+    "deprecated": "Obsolète",
+    "none": "Aucune."
+  },
+  "connections": {
+    "connect": "Connecter",
+    "reconnect": "Reconnecter",
+    "disconnect": "Déconnecter",
+    "connectNamed": "Connecter {name}",
+    "reconnectNamed": "Reconnecter {name}",
+    "disconnectNamed": "Déconnecter {name}",
+    "status": {
+      "connected": "Connecté",
+      "not_connected": "Non connecté",
+      "revoked": "À reconnecter"
+    },
+    "revokedNote": "{name} n'accepte plus l'accès d'AREA. Reconnectez-le pour l'utiliser à nouveau dans vos workflows.",
+    "notConnectable": "Pas encore disponible sur ce serveur.",
+    "loadError": "Impossible de charger vos connexions.",
+    "dismiss": "Fermer",
+    "result": {
+      "connected": "{name} est connecté.",
+      "access_denied": "{name} n'a pas été connecté : vous avez refusé sur sa page.",
+      "invalid_state": "{name} n'a pas été connecté : la demande a expiré. Réessayez.",
+      "exchange_failed": "{name} n'a pas terminé la connexion. Réessayez."
+    },
+    "confirm": {
+      "title": "Déconnecter {name} ?",
+      "body": "AREA révoque son accès à {name} et le supprime. Les workflows qui utilisent {name} ne pourront plus y agir tant que vous ne l'aurez pas reconnecté.",
+      "cancel": "Annuler",
+      "error": "Impossible de déconnecter le service. Réessayez."
+    }
   },
   "notFound": {
     "title": "Page introuvable",

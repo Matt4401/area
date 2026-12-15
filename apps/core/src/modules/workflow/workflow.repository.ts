@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { workflowGraph } from '@area/contracts';
+import { workflowGraph, workflowLayout } from '@area/contracts';
 import { type Db, InjectDb } from '@area/db';
 import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import { workflows } from './workflow.schema.ts';
@@ -7,8 +7,8 @@ import { workflows } from './workflow.schema.ts';
 type Row = typeof workflows.$inferSelect;
 export type Workflow = Row;
 /** What a list shows: no graph. */
-export type WorkflowSummary = Omit<Row, 'graph' | 'userId' | 'createdAt' | 'deletedAt'>;
-export type WorkflowDraft = Pick<Row, 'name' | 'status' | 'graph'>;
+export type WorkflowSummary = Omit<Row, 'graph' | 'layout' | 'userId' | 'createdAt' | 'deletedAt'>;
+export type WorkflowDraft = Pick<Row, 'name' | 'status' | 'graph' | 'layout'>;
 export type ReplaceResult =
   { ok: true; workflow: Workflow } | { ok: false; reason: 'not_found' | 'stale' };
 
@@ -26,7 +26,11 @@ const mine = (userId: string, id: string) =>
   and(eq(workflows.userId, userId), eq(workflows.id, id), isNull(workflows.deletedAt));
 
 /** A stored graph is parsed again: a row edited by hand fails loudly instead of leaking out. */
-const parsed = (row: Row): Workflow => ({ ...row, graph: workflowGraph.parse(row.graph) });
+const parsed = (row: Row): Workflow => ({
+  ...row,
+  graph: workflowGraph.parse(row.graph),
+  layout: workflowLayout.parse(row.layout),
+});
 
 /**
  * A draft cannot be enabled: the table refuses `enabled` with `status = 'draft'`, so callers
@@ -66,7 +70,7 @@ export class WorkflowRepository {
     return row && parsed(row);
   }
 
-  /** Replaces name and graph if `version` is still the stored one, and increments it. */
+  /** Replaces name, graph and layout if `version` is still the stored one, and increments it. */
   async replace(
     userId: string,
     id: string,

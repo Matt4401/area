@@ -200,6 +200,45 @@ describe('/api/workflows', () => {
     expect(enabled).toMatchObject({ status: 200, body: { enabled: true, status: 'valid' } });
   });
 
+  test('stores node positions apart from the graph and returns them as saved (#246)', async () => {
+    const plain = await create();
+    expect(plain.body).toMatchObject({ layout: {} });
+    const layout = { trigger: { x: 0, y: 0 }, node_1: { x: 280, y: -40.5 } };
+    const created = await call('POST', '/workflows', alice, { name: 'w', graph: full(), layout });
+    expect(created.status).toBe(201);
+    // Positions change neither the status nor the errors.
+    expect(created.body).toMatchObject({ layout, status: 'valid', errors: [] });
+    const { id } = created.body!;
+    expect((await call('GET', `/workflows/${id}`)).body).toMatchObject({ layout });
+
+    // Positions of ids the graph does not have are not stored, own keys only.
+    const moved = { node_2: { x: 1, y: 2 }, node_9: { x: 3, y: 4 }, constructor: { x: 5, y: 6 } };
+    const saved = await call('PUT', `/workflows/${id}`, alice, {
+      name: 'w',
+      graph: full(),
+      layout: moved,
+      version: 1,
+    });
+    expect(saved.body!.layout).toEqual({ node_2: { x: 1, y: 2 } });
+    expect((await call('GET', `/workflows/${id}`)).body!.layout).toEqual({
+      node_2: { x: 1, y: 2 },
+    });
+
+    // A draft keeps its positions and its errors.
+    const bad = full((n) => (n.node_2!.params.text = '{{ trigger.nope }}'));
+    const draft = await call('POST', '/workflows', alice, { name: 'd', graph: bad, layout });
+    expect(draft.body).toMatchObject({ status: 'draft', layout });
+    const without = await create(bad);
+    expect(draft.body!.errors).toEqual(without.body!.errors);
+
+    const wrong = await call('POST', '/workflows', alice, {
+      name: 'w',
+      graph: full(),
+      layout: { trigger: { x: 'a', y: 0 } },
+    });
+    expect(wrong.status).toBe(400);
+  });
+
   test("hides another user's workflow: 404 on read, change, enable and delete", async () => {
     const { id } = (await create()).body!;
     const body = { name: 'x', graph: full(), version: 1 };

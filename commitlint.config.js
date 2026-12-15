@@ -19,6 +19,7 @@ export const scopes = [
   'config', // packages/config: validated environment per service
   'connectors', // packages/connector-kit, apps/connector-template, scaffold scripts
   'messaging', // broker topology, message contracts, @area/messaging
+  'design-system', // packages/design-tokens and packages/ui (ADR-0015)
   // Documentation
   'docs', // documentation site itself (apps/docs: config, theme, scripts)
   'adr',

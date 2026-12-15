@@ -45,6 +45,8 @@ The team listed four candidates and voted in Notion (AREA › Architecture › R
 
 > ⚠️ **Gap:** unlike the back end, **no front-end spike is recorded**, and the reasons for the vote are not written down. The subject requires selection documents "backed by exploratory code". Before this ADR moves to `accepted`, the PoC in [Confirmation](#confirmation) must be done and its results added here.
 
+**PoC results (2026-12-15, [#254](https://github.com/Matt4401/area/issues/254)).** The PoC is the Builder itself, built on this stack through epic #40 (#246 to #253). Nine of the twelve [Confirmation](#confirmation) checks pass, each backed by a test or a recorded run. Three are open: one is partial (i18n), and two need the run history screen, which does not exist yet (XSS in the run history, URL scheme). This ADR stays `proposed` until they pass. How the Builder is built, and why it is a canvas: [Workflow Builder](../builder.md). The accessibility runs: [Accessibility report](../accessibility.md). The learning-curve scores of the matrix were not measured; the PoC shows the stack can carry the Builder, not how fast a newcomer learns it.
+
 ## Options compared
 
 |                         | React        | **Vue 3**      | Svelte       | Angular       |
@@ -108,10 +110,11 @@ Score notes:
 | Language       | TypeScript (`strict`)                       | Imports `contracts` from the monorepo                     |
 | Build          | Vite                                        | Native Vue tooling, fast dev server, static output        |
 | Routing        | Vue Router                                  | Official                                                  |
-| State          | Pinia                                       | Official, typed                                           |
+| Server state   | TanStack Vue Query                          | Cache, invalidation and polling for API data (see [Web data layer](#web-data-layer)) |
+| Local state    | Pinia                                       | Official, typed; client-only state (session, Builder draft) |
 | Builder        | `@xyflow/vue` (MIT, free tier) + `@dagrejs/dagre` (MIT) | Node-graph canvas; extra features built in-house (see below) |
 | i18n           | `vue-i18n`                                  | Two languages on the whole main flow                      |
-| API client     | Generated from the OpenAPI description      | No hand-written request types, drift caught at build      |
+| API client     | `openapi-typescript` types + `openapi-fetch` | Generated from the OpenAPI description: no hand-written request types, drift caught at build |
 | Delivery       | Static files served by a web server container | No server-side code in the client                       |
 
 ### Rules
@@ -123,6 +126,23 @@ Score notes:
 | Text           | Every user-visible string goes through `vue-i18n`. A lint rule rejects raw strings in templates.                     |
 | Accessibility  | Automated a11y checks (e.g. axe) run in CI on the main flow pages. Manual keyboard and screen-reader checks for the Builder. |
 | SSR            | No Nuxt / SSR. The client is a pure SPA.                                                                              |
+
+### Web data layer
+
+Three concerns, three tools, each kept to its own job.
+
+| Concern | Choice | Rule |
+| ------- | ------ | ---- |
+| Calling the API | **`openapi-typescript`** generates types from `core`'s `/api/openapi.json` ([ADR-0017](0017-openapi-generation-from-zod-contracts.md)); **`openapi-fetch`** (~6 kB) calls it with those types | One script regenerates the types; CI fails when they are stale. Errors are turned into the common error schema as a typed error. Cookies are sent on the same origin ([ADR-0021](0021-authentication-with-better-auth.md)). |
+| Server state | **TanStack Vue Query** | Every read of API data goes through a query: catalogue, workflows, runs (polled). Mutations invalidate the queries they change. No API data copied into Pinia. |
+| Local state | **Pinia** | Only state the server does not own: the session (fed by `GET /api/auth/me`), the Builder draft and its undo history. |
+
+| Alternative | Why not |
+| ----------- | ------- |
+| Hey API / Orval (generated SDK and query hooks) | More convenient, but a large generated runtime to review and version. `openapi-fetch` keeps the generated part to types only. |
+| Hand-written `fetch` with `@area/contracts` types | No codegen, but routes and payloads can drift from what `core` actually serves. |
+| Pinia only (no Vue Query) | One tool fewer, but caching, deduplication, invalidation, loading and error states and run polling written by hand on every screen. |
+| Composables only | Enough for a few screens; the same hand-written cache problem appears with the Builder and run history. |
 
 ### Builder
 
@@ -137,10 +157,10 @@ The Builder is a canvas built on **`@xyflow/vue`**, the Vue Flow v2 package now 
 
 | Feature             | How                                                                                     |
 | ------------------- | --------------------------------------------------------------------------------------- |
-| Copy / paste        | Serialise selected nodes to the clipboard, paste with new ids and remapped `{{ }}` keys |
-| Undo / redo         | Command history in the Pinia store                                                      |
+| Copy / paste        | Copy selected nodes to an in-page clipboard, paste with new ids and remapped `{{ }}` keys |
+| Undo / redo         | Snapshots of graph and layout in the Pinia store                                        |
 | Auto layout         | `@dagrejs/dagre` (MIT). `elkjs` is rejected because it is EPL-2.0 / GPL-3.0              |
-| Helper lines / snap | Built-in snap grid; alignment guides only if time allows                                |
+| Helper lines / snap | Not built: dagre places steps and "Tidy up" lays them out again                         |
 | Keyboard editing    | Add, select, connect and delete nodes without a mouse (WCAG AA)                         |
 
 **The canvas must enforce the structural rules.** A free-form graph editor lets users draw shapes the subject forbids: merging branches, a nested condition, a third branch. Every edit (connect, paste, delete) goes through a guard that rejects invalid shapes **before** they reach the store. The server still validates at save time. The client guard only gives earlier feedback.
@@ -193,18 +213,38 @@ The web client's main risk is **cross-site scripting (XSS)**. AREA displays a lo
 
 The decision holds only if all of these pass in a PoC. Otherwise, revisit (React is the first alternative).
 
-- [ ] **Builder**: build a workflow with a trigger, 4 reactions and one condition with two branches, using only the keyboard.
-- [ ] **Structural guard**: try to merge two branches, add a second condition, and paste a condition inside a branch; each is refused in the canvas.
-- [ ] **Copy / paste and undo**: copy two reactions, paste them, undo, redo; `{{ }}` references in the copies point to the new nodes.
-- [ ] **Data mapping**: insert `{{ trigger.subject }}` into a reaction field from a list of keys declared by earlier nodes.
-- [ ] **Catalogue**: add a field to a connector manifest; the form shows it without client changes.
-- [ ] **Contracts**: change a type in `contracts`; the client build fails.
-- [ ] **i18n**: switch language on registration → AREA creation; no untranslated string.
-- [ ] **Accessibility**: automated audit reports no WCAG AA violation on the main flow pages.
-- [ ] **XSS**: a trigger whose subject is `<img src=x onerror=alert(1)>` is shown as plain text in the run history and in the data-mapping preview; no script runs.
-- [ ] **`v-html` ban**: a component using `v-html` makes CI fail.
-- [ ] **URL scheme**: a run output containing `javascript:alert(1)` as a link is not rendered as a clickable link.
-- [ ] **CSP**: an inline `<script>` injected through the dev tools is blocked and reported in the console.
+Results of 2026-12-15 ([#254](https://github.com/Matt4401/area/issues/254)). Test names are in `apps/web/src/__tests__/` unless another path is given.
+
+- [x] **Builder**: build a workflow with a trigger, 4 reactions and one condition with two branches, using only the keyboard.
+  Evidence: `builder.spec.ts`, "builds a trigger, 4 reactions and a two-branch condition with the keyboard only". The saved graph passes `validateStructure`, and axe finds no violation.
+- [x] **Structural guard**: try to merge two branches, add a second condition, and paste a condition inside a branch; each is refused in the canvas.
+  Evidence: `builder.spec.ts`, "links, unlinks and removes from the keyboard" (merge), "refuses a second condition and says why", and "undoes a typed parameter in one step, and refuses to paste a second condition". `builder-graph.spec.ts` also covers loops and refusing a copied condition.
+- [x] **Copy / paste and undo**: copy two reactions, paste them, undo, redo; `{{ }}` references in the copies point to the new nodes.
+  Evidence: `builder.spec.ts`, "copies two steps, pastes them, and undoes and redoes from the keyboard". The copy of the second step references the copy of the first. Undo restores the exact original graph.
+- [x] **Data mapping**: insert `{{ trigger.subject }}` into a reaction field from a list of keys declared by earlier nodes.
+  Evidence: `builder.spec.ts`, "inserts data from an earlier step as a chip". The test fixture's trigger declares `title`, not `subject`, so the inserted reference is `{{ trigger.title }}`.
+- [x] **Catalogue**: add a field to a connector manifest; the form shows it without client changes.
+  Evidence: the parameter form has one field per parameter of the manifest (`ParamField.vue`), with no connector-specific code. The `builder.spec.ts` tests render forms, including dynamic selects, only from the fixture manifests.
+- [x] **Contracts**: change a type in `contracts`; the client build fails.
+  Evidence: in a run of 2026-12-15, changing `workflowLayout`'s `x` from number to string made `vue-tsc` fail in `apps/web` (`flow.ts`, `builder-graph.spec.ts`). CI's `typecheck` job and the pre-push hook run it. `vite build` alone does not typecheck.
+- [ ] **i18n**: switch language on registration → AREA creation; no untranslated string. **Partial.**
+  What holds: every string goes through `vue-i18n`, `i18n.spec.ts` fails when English and French keys differ, and the Builder was checked by hand in French.
+  What is missing: nothing fails on a raw string in a template, and no recorded run goes from registration to a saved workflow in both languages. Follow-up: add `@intlify/eslint-plugin-vue-i18n` (`no-raw-text`, `no-missing-keys`) and an end-to-end run in both languages.
+- [x] **Accessibility**: automated audit reports no WCAG AA violation on the main flow pages.
+  Evidence: for the Builder, axe-core in Chrome reported no violation in seven states, dark and light ([report](../accessibility.md#builder)). It found one problem, the picker's names (WCAG 2.5.3), which is fixed. The jsdom axe runs cover the app shell, sign-in, services and the Builder on every pull request. A real screen reader pass is still to do (see the report).
+- [ ] **XSS**: a trigger whose subject is `<img src=x onerror=alert(1)>` is shown as plain text in the run history and in the data-mapping preview; no script runs. **Half done.**
+  The data-mapping preview passes: `builder.spec.ts`, "shows markup in a parameter and in a reference as plain text", with the payload as text and as a broken reference. No `<img>` is created. The run history screen does not exist yet. Follow-up: run this check when it ships (epic #225).
+- [x] **`v-html` ban**: a component using `v-html` makes CI fail.
+  Evidence: `vue/no-v-html` is an error in `packages/eslint-config`, checked by its own test (`vue.test.js`). CI's lint job runs it on every package.
+- [ ] **URL scheme**: a run output containing `javascript:alert(1)` as a link is not rendered as a clickable link. **Not run.**
+  The client shows no run output yet. Follow-up: with the run history screen (epic #225).
+- [x] **CSP**: an inline `<script>` injected through the dev tools is blocked and reported in the console.
+  Evidence: the built app was served with the web image's policy (`apps/web/docker/security-headers.conf`, `script-src 'self'`). In headless Chrome, a `<script>` added to the page did not run, a `securitypolicyviolation` event fired (`script-src-elem`, `inline`), and Chrome logged "Executing inline script violates the following Content Security Policy directive". The compose smoke test checks that the web image sends the header.
+
+## Changelog
+
+- **2026-12-15**: PoC results recorded in [Evidence](#evidence) and [Confirmation](#confirmation): 9 of 12 checks pass, 3 are open. The status stays `proposed`. The table of features we build matches what was built (in-page clipboard, snapshots, no snap grid). Issue #254.
+- **2026-12-14**: the Stack table splits state into server state (TanStack Vue Query) and local state (Pinia), and names the API client (`openapi-typescript` + `openapi-fetch`). New section [Web data layer](#web-data-layer). Issue #208.
 
 ## Related
 
