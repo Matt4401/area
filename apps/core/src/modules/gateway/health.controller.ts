@@ -17,7 +17,14 @@ import { HealthCheckResponseDto } from './health.dto.ts';
 import { SchedulerHealthIndicator } from './scheduler.health.ts';
 
 /** One pool per stateful module (ADR-0004): each can break on its own. */
-export const CORE_DATABASES = ['identity', 'credentials', 'workflow', 'catalog', 'engine'];
+export const CORE_DATABASES = [
+  'identity',
+  'credentials',
+  'workflow',
+  'catalog',
+  'scheduler',
+  'engine',
+];
 
 /**
  * Readiness (SYS-HEALTH): each dependency on its own line. 503 when a required one is down

@@ -27,6 +27,7 @@ test('GET /api/health reports each dependency, fails without PostgreSQL and Rabb
     'postgres.credentials',
     'postgres.engine',
     'postgres.identity',
+    'postgres.scheduler',
     'postgres.workflow',
     'rabbitmq',
   ]);
