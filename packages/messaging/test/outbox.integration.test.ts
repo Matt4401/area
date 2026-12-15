@@ -10,7 +10,14 @@ import { count, isNull, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
-import { enqueue, handleOnce, MessagingClient, OutboxRelay } from '../src/index.ts';
+import {
+  deadLetterQueue,
+  enqueue,
+  handleOnce,
+  MessagingClient,
+  OutboxRelay,
+  retryQueue,
+} from '../src/index.ts';
 import { envelope, startBroker, type TestBroker, until } from './broker.ts';
 import { events, outbox, processedMessages } from './fixtures/service/schema.ts';
 
@@ -89,6 +96,39 @@ describe('outbox', () => {
       expect(ids(delivered)).toEqual([message.id]);
       const [row] = await db.select().from(outbox);
       expect(row?.sentAt).toBeInstanceOf(Date);
+    } finally {
+      await relay.stop();
+    }
+  });
+
+  test('a job the engine sends to a retry queue comes back to the work queue; a dead letter stays put', async () => {
+    const job = (key: string): Message<'reaction.job.v1'> =>
+      envelope('reaction.job', {
+        runId: crypto.randomUUID(),
+        attempt: 1,
+        try: 2,
+        nodeId: 'node_2',
+        userId: crypto.randomUUID(),
+        reaction: 'discord.send_message',
+        params: { text: key },
+      });
+    const retried = job('retry');
+    const dead = job('dead');
+    await db.transaction(async (tx) => {
+      await enqueue(tx, retryQueue(QUEUE, 1), retried);
+      await enqueue(tx, deadLetterQueue(QUEUE), dead);
+    });
+    const relay = new OutboxRelay(db, client, { intervalMs: 50 });
+    relay.start();
+    try {
+      const back = await until(async () => {
+        const got = await broker.drain(QUEUE);
+        return got.length > 0 ? got : undefined;
+      });
+      const bodyIds = (got: { content: Buffer }[]) =>
+        got.map((m) => (JSON.parse(m.content.toString()) as { data: { id: string } }).data.id);
+      expect(bodyIds(back)).toEqual([retried.id]);
+      expect(bodyIds(await broker.drain(deadLetterQueue(QUEUE)))).toEqual([dead.id]);
     } finally {
       await relay.stop();
     }
