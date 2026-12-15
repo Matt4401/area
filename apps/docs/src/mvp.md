@@ -90,6 +90,8 @@ OIDC answers *who the user is*. OAuth2 answers *what AREA may do on GitHub for t
 
 Webhooks are out of scope for the MVP: the product runs locally under Compose without a public URL.
 
+Scheduling, event identification, cursors and deduplication: [ADR-0025](adr/0025-hooks-polling-and-event-identification.md).
+
 ## Workflows
 
 ### Structure (checked when saving)
