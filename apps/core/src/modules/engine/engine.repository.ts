@@ -83,7 +83,12 @@ export class EngineRepository {
       await tx
         .insert(workflowVersions)
         .values({ workflowId: input.workflowId, version: input.version, graph: input.graph })
-        .onConflictDoNothing();
+        // A no-op update, not DO NOTHING: it locks an existing row so the retention purge cannot
+        // delete the version between this statement and the run insert (ADR-0024).
+        .onConflictDoUpdate({
+          target: [workflowVersions.workflowId, workflowVersions.version],
+          set: { createdAt: sql`${workflowVersions.createdAt}` },
+        });
       const [row] = await tx
         .insert(runs)
         .values({
