@@ -1,4 +1,9 @@
-import type { OutputDescriptor, Rule, WorkflowGraph } from '@area/contracts';
+import {
+  unaryOperators,
+  type OutputDescriptor,
+  type Rule,
+  type WorkflowGraph,
+} from '@area/contracts';
 import { clone } from './graph';
 
 /**
@@ -16,20 +21,23 @@ export interface ConditionParams {
 
 /** The operators that make sense for a key's type, most useful first. */
 export const OPERATORS: Record<KeyType, Operator[]> = {
-  string: ['contains', 'eq', 'neq', 'starts_with', 'exists'],
-  number: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'exists'],
-  boolean: ['eq', 'neq', 'exists'],
-  datetime: ['eq', 'neq', 'exists'],
+  string: ['contains', 'eq', 'neq', 'starts_with', 'empty', 'not_empty', 'is_null', 'not_null'],
+  number: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'is_null', 'not_null'],
+  boolean: ['eq', 'neq', 'is_null', 'not_null'],
+  datetime: ['eq', 'neq', 'is_null', 'not_null'],
 };
 
 const COMPARES_NUMBERS = new Set<Operator>(['gt', 'gte', 'lt', 'lte']);
 
-/** The type a rule's value must have, or `undefined` for `exists` (no value). */
+/** Whether the operator takes no value (the contract refuses one). */
+export const isUnary = (operator: Operator): boolean => unaryOperators.includes(operator);
+
+/** The type a rule's value must have, or `undefined` for a unary operator (no value). */
 export function valueType(
   operator: Operator,
   key: KeyType,
 ): 'string' | 'number' | 'boolean' | undefined {
-  if (operator === 'exists') return undefined;
+  if (isUnary(operator)) return undefined;
   if (COMPARES_NUMBERS.has(operator) || key === 'number') return 'number';
   if (key === 'boolean') return 'boolean';
   return 'string';

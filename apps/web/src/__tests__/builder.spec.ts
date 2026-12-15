@@ -535,7 +535,8 @@ describe('builder page', () => {
       'is at least',
       'is less than',
       'is at most',
-      'has a value',
+      'is null',
+      'is not null',
     ]);
     await user.keyboard('{Escape}');
     await user.clear(value);

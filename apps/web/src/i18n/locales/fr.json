@@ -243,7 +243,7 @@
       "noRules": "Aucune règle",
       "says": {
         "compare": "{key} {op} « {value} »",
-        "exists": "{key} {op}"
+        "unary": "{key} {op}"
       },
       "andJoin": ", et ",
       "orJoin": ", ou ",
@@ -256,7 +256,10 @@
         "gte": "est au moins",
         "lt": "est inférieur à",
         "lte": "est au plus",
-        "exists": "a une valeur"
+        "is_null": "est nul",
+        "not_null": "n'est pas nul",
+        "empty": "est vide",
+        "not_empty": "n'est pas vide"
       }
     },
     "wire": "Lien de {from}{branch} vers {to}",

@@ -262,9 +262,9 @@ describe('builder condition rules', () => {
       operator: 'contains',
       value: '3',
     });
-    expect(fit({ key: 'a.b', operator: 'exists', value: 'x' }, 'boolean')).toEqual({
+    expect(fit({ key: 'a.b', operator: 'not_null', value: 'x' }, 'boolean')).toEqual({
       key: 'a.b',
-      operator: 'exists',
+      operator: 'not_null',
     });
     expect(OPERATORS.boolean).not.toContain('gt');
   });
@@ -275,7 +275,7 @@ describe('builder condition rules', () => {
     expect(
       valueProblem({ key: 'a.b', operator: 'contains', value: 'x' }, 'string'),
     ).toBeUndefined();
-    expect(valueProblem({ key: 'a.b', operator: 'exists' }, 'number')).toBeUndefined();
+    expect(valueProblem({ key: 'a.b', operator: 'not_null' }, 'number')).toBeUndefined();
   });
 });
 
@@ -368,7 +368,8 @@ describe('copy and paste (#252)', () => {
     graph = graphOf(withCondition);
     const id = withCondition.id!;
     const cond = graph.nodes[id]!;
-    if (cond.kind === 'condition') cond.params.rules = [{ key: 'node_1.url', operator: 'exists' }];
+    if (cond.kind === 'condition')
+      cond.params.rules = [{ key: 'node_1.url', operator: 'not_null' }];
     const clip = copy(graph, ['node_1', id])!;
     expect(paste(graph, clip, { from: 'node_2', branch: 'next' })).toEqual({
       refused: 'second_condition',
@@ -376,7 +377,7 @@ describe('copy and paste (#252)', () => {
     const alone = graphOf(paste(source(), clip, { from: 'node_2', branch: 'next' }));
     expect(alone.nodes.node_4).toMatchObject({
       kind: 'condition',
-      params: { rules: [{ key: 'node_3.url', operator: 'exists' }] },
+      params: { rules: [{ key: 'node_3.url', operator: 'not_null' }] },
     });
   });
 });

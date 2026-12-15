@@ -7,6 +7,7 @@ import { useBuilderStore } from '../stores/builder';
 import { useCatalogue } from './catalogue';
 import {
   fit,
+  isUnary,
   OPERATORS,
   setCondition,
   valueProblem,
@@ -167,7 +168,7 @@ const booleans = computed(() => [
         </div>
       </template>
       <AreaTextField
-        v-else-if="rule.operator !== 'exists'"
+        v-else-if="!isUnary(rule.operator)"
         :label="t('builder.condition.value')"
         :type="valueType(rule.operator, typeOf(rule) ?? 'string') === 'number' ? 'number' : 'text'"
         :model-value="rule.value === undefined ? '' : String(rule.value)"

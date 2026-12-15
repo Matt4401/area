@@ -692,7 +692,7 @@ export interface components {
                             rules: {
                                 key: string;
                                 /** @enum {string} */
-                                operator: "eq" | "neq" | "contains" | "starts_with" | "gt" | "gte" | "lt" | "lte" | "exists";
+                                operator: "eq" | "neq" | "contains" | "starts_with" | "gt" | "gte" | "lt" | "lte" | "is_null" | "not_null" | "empty" | "not_empty";
                                 value?: string | number | boolean;
                             }[];
                         };
@@ -792,7 +792,7 @@ export interface components {
             /** @description Only with `code: "workflow_invalid"`: why the workflow cannot be saved or enabled */
             workflowErrors?: {
                 /** @enum {string} */
-                code: "missing_trigger" | "trigger_kind" | "extra_trigger" | "trigger_target" | "dangling_pointer" | "merge" | "cycle" | "orphan" | "second_condition" | "next_node_id" | "invalid_reference" | "unknown_node" | "not_earlier" | "condition_source" | "unknown_ref" | "unknown_key" | "wrong_kind" | "missing_param" | "unknown_param" | "invalid_value" | "service_unavailable";
+                code: "missing_trigger" | "trigger_kind" | "extra_trigger" | "trigger_target" | "dangling_pointer" | "merge" | "cycle" | "orphan" | "second_condition" | "next_node_id" | "invalid_reference" | "unknown_function" | "unknown_node" | "not_earlier" | "condition_source" | "unknown_ref" | "unknown_key" | "wrong_kind" | "missing_param" | "unknown_param" | "invalid_value" | "service_unavailable";
                 /** @description English, for developers: clients show their own text per `code` */
                 message: string;
                 /** @description The node to highlight; absent for a whole-graph error */
@@ -845,7 +845,7 @@ export interface components {
                             rules: {
                                 key: string;
                                 /** @enum {string} */
-                                operator: "eq" | "neq" | "contains" | "starts_with" | "gt" | "gte" | "lt" | "lte" | "exists";
+                                operator: "eq" | "neq" | "contains" | "starts_with" | "gt" | "gte" | "lt" | "lte" | "is_null" | "not_null" | "empty" | "not_empty";
                                 value?: string | number | boolean;
                             }[];
                         };
@@ -886,7 +886,7 @@ export interface components {
             /** @description Why the workflow is a draft; empty when valid */
             errors: {
                 /** @enum {string} */
-                code: "missing_trigger" | "trigger_kind" | "extra_trigger" | "trigger_target" | "dangling_pointer" | "merge" | "cycle" | "orphan" | "second_condition" | "next_node_id" | "invalid_reference" | "unknown_node" | "not_earlier" | "condition_source" | "unknown_ref" | "unknown_key" | "wrong_kind" | "missing_param" | "unknown_param" | "invalid_value" | "service_unavailable";
+                code: "missing_trigger" | "trigger_kind" | "extra_trigger" | "trigger_target" | "dangling_pointer" | "merge" | "cycle" | "orphan" | "second_condition" | "next_node_id" | "invalid_reference" | "unknown_function" | "unknown_node" | "not_earlier" | "condition_source" | "unknown_ref" | "unknown_key" | "wrong_kind" | "missing_param" | "unknown_param" | "invalid_value" | "service_unavailable";
                 /** @description English, for developers: clients show their own text per `code` */
                 message: string;
                 /** @description The node to highlight; absent for a whole-graph error */
@@ -925,7 +925,7 @@ export interface components {
                             rules: {
                                 key: string;
                                 /** @enum {string} */
-                                operator: "eq" | "neq" | "contains" | "starts_with" | "gt" | "gte" | "lt" | "lte" | "exists";
+                                operator: "eq" | "neq" | "contains" | "starts_with" | "gt" | "gte" | "lt" | "lte" | "is_null" | "not_null" | "empty" | "not_empty";
                                 value?: string | number | boolean;
                             }[];
                         };

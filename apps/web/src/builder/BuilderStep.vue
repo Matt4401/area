@@ -5,6 +5,7 @@ import { computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBuilderStore } from '../stores/builder';
 import { useCatalogue } from './catalogue';
+import { isUnary } from './condition';
 import { useDataKeys } from './data';
 import { BUILDER } from './context';
 
@@ -26,7 +27,7 @@ const summary = computed(() => {
   if (!rules.length) return t('builder.condition.noRules');
   return rules
     .map((rule) =>
-      t(`builder.condition.says.${rule.operator === 'exists' ? 'exists' : 'compare'}`, {
+      t(`builder.condition.says.${isUnary(rule.operator) ? 'unary' : 'compare'}`, {
         key: describe(rule.key)?.label ?? rule.key,
         op: t(`builder.condition.op.${rule.operator}`),
         value: String(rule.value ?? ''),
