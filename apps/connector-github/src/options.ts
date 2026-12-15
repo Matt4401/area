@@ -54,4 +54,19 @@ export class RepositoryOptions {
   issueOpened(context: OptionsContext) {
     return this.list(context);
   }
+
+  @OptionsFor('github.add_label', 'repository')
+  addLabel(context: OptionsContext) {
+    return this.list(context);
+  }
+
+  @OptionsFor('github.assign', 'repository')
+  assign(context: OptionsContext) {
+    return this.list(context);
+  }
+
+  @OptionsFor('github.comment', 'repository')
+  comment(context: OptionsContext) {
+    return this.list(context);
+  }
 }
