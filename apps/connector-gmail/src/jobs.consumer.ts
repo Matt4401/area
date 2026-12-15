@@ -1,10 +1,19 @@
-import { Controller, Logger, Module } from '@nestjs/common';
+import { Controller, Module } from '@nestjs/common';
 import { Payload } from '@nestjs/microservices';
 import type { KeyValues, Message } from '@area/contracts';
-import { connectorQueue, handleReactionJob, ReactionError } from '@area/connector-kit';
+import {
+  connectorQueue,
+  handlePollTick,
+  handleReactionJob,
+  type PollFunction,
+  ReactionError,
+  TokenClient,
+} from '@area/connector-kit';
 import { type Db, InjectDb } from '@area/db';
 import { OnMessage } from '@area/messaging';
+import { EmailReceived } from './actions/email-received.ts';
 import { db } from './db/db.ts';
+import { gmailApiProvider, GmailService } from './gmail/gmail.service.ts';
 import { manifest } from './manifest.ts';
 
 /** This connector's work queue, provisioned by its broker-bootstrap service. */
@@ -21,20 +30,31 @@ const reactions: Record<
 
 /**
  * Work core sends to this connector (ADR-0008). A handler that returns acks
- * the message; one that throws a `MessageFailure` gets it retried or
- * dead-lettered. Replace the bodies once the manifest declares Actions and
- * REActions (epics #36, #37).
+ * the message; the kit reports a failed REAction to the engine, which decides on retries.
  */
 @Controller()
 export class JobsConsumer {
-  private readonly logger = new Logger('Jobs');
+  private readonly triggers: Readonly<Record<string, PollFunction>>;
 
-  constructor(@InjectDb(db.name) private readonly database: Db) {}
+  constructor(
+    @InjectDb(db.name) private readonly database: Db,
+    private readonly tokens: TokenClient,
+    emailReceived: EmailReceived,
+  ) {
+    this.triggers = { 'gmail.email_received': emailReceived.poll };
+  }
 
-  /** Polls one trigger; new occurrences go to the engine as `event.detected`. */
+  /**
+   * Polls one trigger; each new occurrence goes to the engine once, as `event.detected`.
+   * Always acked: a failed poll is not retried, the next tick is (ADR-0025).
+   */
   @OnMessage(QUEUE, 'poll.tick.v1')
-  onPollTick(@Payload() message: Message<'poll.tick.v1'>): void {
-    this.logger.warn(`no Action ${message.payload.action}: tick ignored`);
+  async onPollTick(@Payload() message: Message<'poll.tick.v1'>): Promise<void> {
+    const { action } = message.payload;
+    await handlePollTick(this.database, message.payload, {
+      poll: Object.hasOwn(this.triggers, action) ? this.triggers[action] : undefined,
+      tokens: this.tokens,
+    });
   }
 
   /**
@@ -53,5 +73,8 @@ export class JobsConsumer {
   }
 }
 
-@Module({ controllers: [JobsConsumer] })
+@Module({
+  controllers: [JobsConsumer],
+  providers: [gmailApiProvider, GmailService, EmailReceived],
+})
 export class JobsModule {}
