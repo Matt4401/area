@@ -30,8 +30,18 @@ COPY gradlew ./
 COPY gradle gradle
 COPY *.kts gradle.properties ./
 COPY app app
+# Google web client ID (the server's GOOGLE_CLIENT_ID): empty hides "Continue with Google".
+ARG AREA_GOOGLE_WEB_CLIENT_ID=
+ENV AREA_GOOGLE_WEB_CLIENT_ID=${AREA_GOOGLE_WEB_CLIENT_ID}
+# Optional stable signing key, as BuildKit secrets (never in an image layer or the repo):
+# area_keystore (the .jks file) and area_keystore_password. Absent: the builder's own debug key is used.
 RUN --mount=type=cache,id=gradle-home,target=/gradle \
-    ./gradlew --no-daemon :app:assembleDebug \
+    --mount=type=secret,id=area_keystore \
+    --mount=type=secret,id=area_keystore_password \
+    if [ -s /run/secrets/area_keystore ]; then \
+      export AREA_KEYSTORE=/run/secrets/area_keystore AREA_KEYSTORE_PASSWORD="$(cat /run/secrets/area_keystore_password)"; \
+    fi \
+    && ./gradlew --no-daemon :app:assembleDebug \
     && cp app/build/outputs/apk/debug/app-debug.apk /area.apk
 
 FROM busybox:${BUSYBOX_VERSION} AS runtime
