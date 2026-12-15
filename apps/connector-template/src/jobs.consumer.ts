@@ -1,7 +1,14 @@
 import { Controller, Logger, Module } from '@nestjs/common';
 import { Payload } from '@nestjs/microservices';
-import type { KeyValues, Message } from '@area/contracts';
-import { connectorQueue, handleReactionJob, ReactionError } from '@area/connector-kit';
+import type { ConnectorManifest, KeyValues, Message } from '@area/contracts';
+import {
+  connectorQueue,
+  handlePollTick,
+  handleReactionJob,
+  type PollFunction,
+  ReactionError,
+  TokenClient,
+} from '@area/connector-kit';
 import { type Db, InjectDb } from '@area/db';
 import { OnMessage } from '@area/messaging';
 import { db } from './db/db.ts';
@@ -9,6 +16,16 @@ import { manifest } from './manifest.ts';
 
 /** This connector's work queue, provisioned by its broker-bootstrap service. */
 const QUEUE = connectorQueue(manifest.name);
+/** Only a service users connect has tokens to ask for. */
+const needsToken = (manifest.auth as ConnectorManifest['auth']).type === 'oauth2';
+
+/**
+ * The Actions this connector polls, by `service.action` name: return the new events, oldest
+ * first and at most `maxEvents`, each with a key that identifies it for good, and the cursor
+ * to start from next time (ADR-0025). Throw a `PollError` (or an HTTP error with `status`) on
+ * failure: the cursor stays put.
+ */
+const triggers: Record<string, PollFunction> = {};
 
 /**
  * The REActions this connector runs, by `service.action` name: return the node's
@@ -29,12 +46,22 @@ const reactions: Record<
 export class JobsConsumer {
   private readonly logger = new Logger('Jobs');
 
-  constructor(@InjectDb(db.name) private readonly database: Db) {}
+  constructor(
+    @InjectDb(db.name) private readonly database: Db,
+    private readonly tokens: TokenClient,
+  ) {}
 
-  /** Polls one trigger; new occurrences go to the engine as `event.detected`. */
+  /**
+   * Polls one trigger; each new occurrence goes to the engine once, as `event.detected`.
+   * Always acked: a failed poll is not retried, the next tick is (ADR-0025).
+   */
   @OnMessage(QUEUE, 'poll.tick.v1')
-  onPollTick(@Payload() message: Message<'poll.tick.v1'>): void {
-    this.logger.warn(`no Action ${message.payload.action}: tick ignored`);
+  async onPollTick(@Payload() message: Message<'poll.tick.v1'>): Promise<void> {
+    const outcome = await handlePollTick(this.database, message.payload, {
+      poll: triggers[message.payload.action],
+      tokens: needsToken ? this.tokens : undefined,
+    });
+    this.logger.debug(`${message.payload.action}: ${outcome.status}`);
   }
 
   /**
