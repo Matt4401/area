@@ -67,7 +67,7 @@ Score notes:
 
 - A **run** is created when a trigger event is accepted (`(trigger_id, event_key)` stays unique, [MVP scope](../mvp.md)). It holds `workflow_id`, `version`, the stored trigger payload, a `status`, the current `attempt` (starting at 1), and timestamps.
 - A **node result** exists once per `(run_id, attempt, node_id)`.
-- The **job idempotency key** becomes `run_id + attempt + node_id`. A broker redelivery keeps its key and is ignored by the connector; a re-run has a new `attempt`, so it executes. This amends `run_id + node_id` of [MVP scope](../mvp.md).
+- The **job idempotency key** becomes `run_id + attempt + node_id`, plus `try` on the connector side (see [Connector idempotency](#connector-idempotency)). A broker redelivery keeps its key and is not executed again; a re-run has a new `attempt`, and a retry a new `try`, so they execute. This amends `run_id + node_id` of [MVP scope](../mvp.md).
 - **One live attempt per run.** A re-run is accepted only when the run is `succeeded` or `failed`; otherwise the API answers `409`.
 - A result whose `attempt` is lower than the run's current attempt (or whose node is already final) is **ignored and logged**, then acknowledged. It never changes the current attempt.
 
@@ -106,6 +106,13 @@ A result holds, per `(run_id, attempt, node_id)`:
 | `skippedBy` | The node that caused `skipped` or `canceled` |
 | `logs[]` | Log lines of the node |
 | timestamps | `startedAt`, `finishedAt` |
+
+### Connector idempotency
+
+- A connector keeps one `job_results` row per `(run_id, attempt, node_id, try)`. The row is committed as `running` **before** the third-party call, then updated to `done` with the result message, which goes through the outbox in the same transaction.
+- A redelivery of a `done` job is not executed: its stored result is published again (new message id; core ignores a duplicate try). A redelivery that finds the row still `running` means the connector restarted during the call. It is not executed either, since the effect may have happened: the connector reports a failed, non-retryable `interrupted` result. The guarantee is at-most-once on the third-party side; the user may see a failure, never a duplicate message.
+- The connector acks after processing and always answers with a `job.result` instead of throwing, since the engine owns the retry decision.
+- A third-party error is classified into the result's `code` and `retryable`: timeouts, network errors, HTTP 408, 425, 429 and 5xx are retryable; other 4xx and unknown errors are not. Only a code and a fixed message leave the connector, never a third-party body. `job_results` rows are deleted after 7 days.
 
 ### Retries
 
