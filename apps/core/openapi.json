@@ -28,21 +28,21 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "",
+            "description": "`ok`, or `degraded` (Google)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthResponseDto"
+                  "$ref": "#/components/schemas/HealthCheckResponseDto"
                 }
               }
             }
           },
           "503": {
-            "description": "",
+            "description": "`error`: a required dependency is down; `shutting_down`",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthResponseDto"
+                  "$ref": "#/components/schemas/HealthCheckResponseDto"
                 }
               }
             }
@@ -1252,6 +1252,147 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "HealthCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "error",
+              "shutting_down"
+            ]
+          },
+          "info": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "degraded",
+                    "down"
+                  ]
+                },
+                "responseTime": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "cachedResponse": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "configured": {
+                  "type": "boolean"
+                },
+                "jobs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "status"
+              ]
+            }
+          },
+          "error": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "degraded",
+                    "down"
+                  ]
+                },
+                "responseTime": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "cachedResponse": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "configured": {
+                  "type": "boolean"
+                },
+                "jobs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "status"
+              ]
+            }
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "up",
+                    "degraded",
+                    "down"
+                  ]
+                },
+                "responseTime": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "cachedResponse": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "configured": {
+                  "type": "boolean"
+                },
+                "jobs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "status"
+              ]
+            }
+          }
+        },
+        "required": [
+          "status",
+          "details"
         ]
       },
       "ProblemDetailsDto": {

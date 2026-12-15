@@ -1,5 +1,6 @@
-import { healthResponse } from '@area/contracts';
+import { healthCheckResponse, healthResponse } from '@area/contracts';
 import { createZodDto } from 'nestjs-zod';
 
-// The Zod schema stays in @area/contracts; the class only lets Swagger see it.
+// The Zod schemas stay in @area/contracts; the classes only let Swagger see them.
 export class HealthResponseDto extends createZodDto(healthResponse) {}
+export class HealthCheckResponseDto extends createZodDto(healthCheckResponse) {}
