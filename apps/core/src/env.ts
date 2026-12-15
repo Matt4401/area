@@ -16,6 +16,12 @@ export const coreEnv = z
     ...dbEnv('ENGINE'),
     // ADR-0008: one broker user for core, one queue per consuming module.
     ...brokerEnv('CORE'),
+    /** Backoff before each retry of a reaction job: one delay per retry, as in broker-bootstrap (ADR-0024). */
+    BROKER_RETRY_DELAYS_MS: z
+      .string()
+      .default('1000 5000 25000')
+      .transform((list) => list.trim().split(/\s+/).map(Number))
+      .pipe(z.array(z.int().min(1)).min(1)),
     /** A connector not heard from this long is unavailable: three heartbeat intervals (ADR-0020). */
     CATALOG_UNAVAILABLE_AFTER_MS: z.coerce.number().int().min(1_000).default(UNAVAILABLE_AFTER_MS),
     /** A stored run value above this many bytes of JSON is kept as its size only (ADR-0024). */
