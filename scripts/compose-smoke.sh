@@ -78,6 +78,8 @@ check "android-builder exited 0 and /download/android serves the APK" \
 
 check "/api/ping reaches core through Traefik" \
   grep -q '"status":"ok"' <<<"$(body "$http/api/ping")"
+check "/api/health reports every dependency up (SYS-HEALTH)" \
+  grep -q '^{"status":"ok"' <<<"$(body "$http/api/health")"
 check "/api/unknown is a core 404, not the SPA" \
   bash -c '[[ $(curl -sk -o /dev/null -w "%{http_code}" "$1") == 404 ]] && ! curl -sk "$1" | grep -q "id=\"app\""' _ "$http/api/unknown"
 
