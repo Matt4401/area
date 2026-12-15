@@ -65,6 +65,7 @@
     <string name="login_submit">Se connecter</string>
     <string name="login_busy">Connexion en cours</string>
     <string name="login_google">Continuer avec Google</string>
+    <string name="login_google_not_configured">La connexion Google n\'est pas configurée dans cette version.</string>
     <string name="login_or">ou</string>
     <string name="login_forgot_soon">Mot de passe oublié ? (bientôt)</string>
     <string name="login_server_description">Serveur %1$s. Changer de serveur</string>
