@@ -50,6 +50,7 @@ services:
       CREDENTIALS_MIGRATION_DATABASE_URL: postgres://credentials_owner:${CREDENTIALS_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/credentials
       WORKFLOW_MIGRATION_DATABASE_URL: postgres://workflow_owner:${WORKFLOW_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/workflow
       CATALOG_MIGRATION_DATABASE_URL: postgres://catalog_owner:${CATALOG_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/catalog
+      SCHEDULER_MIGRATION_DATABASE_URL: postgres://scheduler_owner:${SCHEDULER_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/scheduler
       ENGINE_MIGRATION_DATABASE_URL: postgres://engine_owner:${ENGINE_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/engine
     networks: [data]
 
@@ -72,6 +73,7 @@ services:
       CREDENTIALS_DATABASE_URL: postgres://credentials_runtime:${CREDENTIALS_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/credentials
       WORKFLOW_DATABASE_URL: postgres://workflow_runtime:${WORKFLOW_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/workflow
       CATALOG_DATABASE_URL: postgres://catalog_runtime:${CATALOG_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/catalog
+      SCHEDULER_DATABASE_URL: postgres://scheduler_runtime:${SCHEDULER_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/scheduler
       ENGINE_DATABASE_URL: postgres://engine_runtime:${ENGINE_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/engine
       CORE_BROKER_URL: amqp://core:${CORE_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
       # The same delays as broker-bootstrap: the engine records the backoff the retry queues apply.

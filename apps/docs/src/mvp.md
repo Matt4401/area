@@ -45,11 +45,12 @@ flowchart LR
 | -------------- | --------------------------- | ---------------------- | ------------------------------------------- |
 | Manifest       | connector → `catalog`       | Event, at startup      | Service, its Actions and REActions with their parameters and outputs ([reference](reference/about-json.md)) |
 | Heartbeat      | connector → `catalog`       | Event, every 30 s      | Service name and version, for its availability |
-| Poll tick      | `scheduler` → connector     | Command                | Trigger id, user id, Action, parameters (the cursor stays in the connector) |
+| Poll tick      | `scheduler` → connector     | Command, never retried | Trigger id, user id, Action, parameters, `enabledAt`, `expiresAt` (the cursor stays in the connector, [ADR-0025](adr/0025-hooks-polling-and-event-identification.md)) |
 | Event detected | connector → `engine`        | Event                  | Trigger id, event key, published keys       |
 | Reaction job   | `engine` → connector        | Command, acked         | Run id, node id, user id, REAction, resolved parameters |
 | Job result     | connector → `engine`        | Event                  | Run id, node id, status, published keys or error code |
 | Token request  | connector → `credentials`   | RPC (request / reply)  | User id, service → short-lived access token |
+| Token rejected | connector → `credentials`   | Event                  | User id, service, after a 401: `credentials` refreshes, and marks the connection `revoked` if the grant is gone |
 
 Each consuming module has its own queue (`core.catalog`, `core.engine`, `core.credentials`, `connector.<name>`), with retry queues and a bounded dead-letter queue. Messages are versioned envelopes validated against `contracts`; they carry the data their consumer needs. Access tokens are **never** put in a persisted message or a dead-letter queue: connectors ask for them at the moment they act. Topology, provisioning and rules: [ADR-0008](adr/0008-message-broker.md). Schemas, one per pattern (`poll.tick.v1`, …): [`packages/contracts/src/messages`](https://github.com/Matt4401/area/tree/main/packages/contracts/src/messages).
 
@@ -89,6 +90,8 @@ OIDC answers *who the user is*. OAuth2 answers *what AREA may do on GitHub for t
 - No client needs to be open.
 
 Webhooks are out of scope for the MVP: the product runs locally under Compose without a public URL.
+
+Scheduling, event identification, cursors and deduplication: [ADR-0025](adr/0025-hooks-polling-and-event-identification.md).
 
 ## Workflows
 

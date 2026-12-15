@@ -30,7 +30,11 @@ export const connectorHeartbeatV1 = envelope(
   z.strictObject({ name: serviceFields.name, version: serviceFields.version }),
 );
 
-/** scheduler → connector: poll one trigger now. The cursor stays in the connector's database (#32). */
+/**
+ * scheduler → connector: poll one trigger now. The cursor stays in the connector's database.
+ * A tick past `expiresAt` is dropped unpolled, and a failed poll is neither retried nor
+ * dead-lettered: the next tick replaces it (ADR-0025).
+ */
 export const pollTickV1 = envelope(
   'poll.tick',
   1,
@@ -39,6 +43,16 @@ export const pollTickV1 = envelope(
     userId: id,
     action: capability,
     params: keyValues,
+    /**
+     * When the trigger was last enabled or changed. Nothing created before it fires, and a newer
+     * value than the connector's resets its cursor (ADR-0025).
+     */
+    enabledAt: z.iso.datetime(),
+    /**
+     * About one interval after publishing. Checked by the connector, not set as a broker TTL: an
+     * expired message would be dead-lettered by the work queue's policy (ADR-0008).
+     */
+    expiresAt: z.iso.datetime(),
   }),
 );
 
@@ -171,4 +185,18 @@ export const optionsReplyV1 = envelope(
       code: z.enum(['not_connected', 'revoked', 'unavailable']),
     }),
   ]),
+);
+
+/**
+ * connector → credentials: the provider refused this user's access token (HTTP 401). Carries no
+ * token. Credentials forces a refresh: a grant the provider still honours stays connected, a gone
+ * one becomes `revoked` and the user must reconnect (ADR-0025, #307).
+ */
+export const credentialRejectedV1 = envelope(
+  'credential.rejected',
+  1,
+  z.strictObject({
+    userId: id,
+    service: z.string().regex(/^[a-z][a-z0-9-]*$/),
+  }),
 );

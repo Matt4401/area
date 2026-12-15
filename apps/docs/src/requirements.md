@@ -46,7 +46,7 @@ The common base every group delivers, summarised from the Epitech **AREA** subje
 
 - Detect Actions and start workflows with no client open.
 - Must not treat the same occurrence as a new event forever (deduplication).
-- Event identification, scheduling and persistence are architecture decisions to document.
+- Event identification, scheduling and persistence are architecture decisions to document. See [ADR-0025](adr/0025-hooks-polling-and-event-identification.md).
 
 ## Clients
 

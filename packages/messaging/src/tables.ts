@@ -73,3 +73,35 @@ export const jobResults = pgTable(
     index('job_results_created_at_idx').on(t.createdAt),
   ],
 );
+
+/**
+ * Where each trigger a connector polls stands (ADR-0025): its opaque cursor, owned by the
+ * Action, the `enabledAt` it was polled from, and until when the provider asked to wait. Its row
+ * is locked while a poll runs, so one trigger is never polled twice at once.
+ */
+export const triggerCursors = pgTable('trigger_cursors', {
+  triggerId: uuid('trigger_id').primaryKey(),
+  enabledAt: timestamp('enabled_at', { withTimezone: true }).notNull(),
+  /** Null before the first poll and after a reset: the Action starts from `enabledAt`. */
+  cursor: jsonb(),
+  /** Ticks before this are skipped (HTTP 429 `Retry-After`). */
+  retryAfter: timestamp('retry_after', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Keys of the events a trigger already emitted: an event is emitted once, even when a poll is
+ * replayed or the cursor reset (ADR-0025). Pruned after the retention, once the cursor is past them.
+ */
+export const triggerEvents = pgTable(
+  'trigger_events',
+  {
+    triggerId: uuid('trigger_id').notNull(),
+    eventKey: text('event_key').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.triggerId, t.eventKey] }),
+    index('trigger_events_created_at_idx').on(t.createdAt),
+  ],
+);

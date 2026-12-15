@@ -126,6 +126,28 @@ const request = (userId: string, publisher: string | null = 'connector-demo') =>
     )
     .then((reply: Message<'token.reply.v1'>) => reply.payload);
 
+/** A connector reporting that the provider refused the user's token (#307). */
+const reject = (userId: string, publisher: string | null = 'connector-demo') =>
+  consumer.onCredentialRejected(
+    {
+      id: randomUUID(),
+      type: 'credential.rejected',
+      version: 1,
+      occurredAt: new Date().toISOString(),
+      payload: { userId, service: 'demo' },
+    },
+    {
+      getMessage: () => ({ properties: { userId: publisher, headers: {} } }),
+    } as unknown as RmqContext,
+  );
+
+const statusOf = async (userId: string) =>
+  (
+    await db.execute<{ status: string }>(
+      sql`select status from connections where user_id = ${userId}`,
+    )
+  ).rows[0]?.status;
+
 /** A connected user whose access token expires in `expiresInMs`. */
 async function connect(expiresInMs: number): Promise<{ userId: string; tokens: Tokens }> {
   const { access, refresh } = newTokens();
@@ -252,6 +274,42 @@ test('no connection, and requests from another broker user, get not_connected', 
     });
   }
   expect(refreshCalls).toBe(0);
+});
+
+test('a rejected token the provider still honours is refreshed, and stays connected', async () => {
+  const { userId, tokens } = await connect(3600_000); // looks valid, but GitHub said 401
+  await reject(userId);
+  expect(refreshCalls).toBe(1);
+  expect(await statusOf(userId)).toBe('connected');
+  const reply = await request(userId);
+  expect(reply).toMatchObject({ status: 'ok' });
+  expect(reply).not.toMatchObject({ accessToken: tokens.accessToken });
+});
+
+test('a rejected token whose grant is gone revokes the connection', async () => {
+  const { userId, tokens } = await connect(3600_000);
+  liveRefreshTokens.delete(tokens.refreshToken!); // the user removed AREA on GitHub
+  await reject(userId);
+  expect(await statusOf(userId)).toBe('revoked');
+  expect(await request(userId)).toEqual({ status: 'error', code: 'revoked' });
+  // Reported again: nothing left to check, the provider is not asked.
+  await reject(userId);
+  expect(refreshCalls).toBe(1);
+});
+
+test('a rejected token during a provider outage leaves the connection alone', async () => {
+  const { userId } = await connect(3600_000);
+  failNext = 'server_error';
+  await reject(userId);
+  expect(await statusOf(userId)).toBe('connected');
+});
+
+test('a rejection from another broker user, or for nobody, changes nothing', async () => {
+  const { userId } = await connect(3600_000);
+  for (const publisher of ['connector-other', 'core', null]) await reject(userId, publisher);
+  await reject(randomUUID());
+  expect(refreshCalls).toBe(0);
+  expect(await statusOf(userId)).toBe('connected');
 });
 
 test('a key rotation moves every row to the new key, so the old one can go', async () => {

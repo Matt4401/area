@@ -3,9 +3,12 @@ import {
   aboutJson,
   type ConnectorManifest,
   connectorManifest,
+  DEFAULT_POLL_INTERVAL_SECONDS,
   MAX_ICON_BYTES,
+  MIN_POLL_INTERVAL_SECONDS,
   type ParamDescriptor,
   paramTypes,
+  pollIntervalSeconds,
 } from './about.js';
 
 const text = (en: string) => ({ en, fr: `${en} (fr)` });
@@ -107,6 +110,22 @@ describe('connectorManifest', () => {
   test('a manifest with every parameter type and output type parses', () => {
     expect(connectorManifest.parse(manifest())).toEqual(manifest());
     expect(new Set(params.map((p) => p.type))).toEqual(new Set(paramTypes));
+  });
+
+  test('an Action declares a poll interval of at least 30 s, or gets the default', () => {
+    const action = (m: ConnectorManifest) => m.actions[0] as { pollIntervalSeconds?: number };
+    expect(MIN_POLL_INTERVAL_SECONDS).toBe(30);
+    expect(rejects((m) => (action(m).pollIntervalSeconds = 29))).toBe(true);
+    expect(rejects((m) => (action(m).pollIntervalSeconds = 30.5))).toBe(true);
+    expect(rejects((m) => (action(m).pollIntervalSeconds = 30))).toBe(false);
+    expect(pollIntervalSeconds({ pollIntervalSeconds: 120 })).toBe(120);
+    expect(pollIntervalSeconds({})).toBe(DEFAULT_POLL_INTERVAL_SECONDS);
+  });
+
+  test('a REAction has no poll interval', () => {
+    expect(
+      rejects((m) => ((m.reactions[0] as Record<string, unknown>).pollIntervalSeconds = 60)),
+    ).toBe(true);
   });
 
   test('a minimal manifest parses: no icon, no node, auth none', () => {

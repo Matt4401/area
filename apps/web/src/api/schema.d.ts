@@ -460,6 +460,7 @@ export interface components {
                         /** @enum {string} */
                         type: "duration";
                     })[];
+                    pollIntervalSeconds?: number;
                 }[];
                 auth: {
                     /** @enum {string} */
