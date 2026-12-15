@@ -30,7 +30,7 @@ const options: ConnectorOptions = {
   config: { ignoreEnvFile: true },
 };
 // No PostgreSQL here: the pool connects on the first query, not at boot.
-const url = 'postgres://connector_demo_runtime:pw@localhost:5432/connector_demo';
+const url = 'postgres://connector_demo_runtime:pw@127.0.0.1:1/connector_demo';
 // Unreachable on purpose: the broker client connects in the background.
 const brokerUrl = 'amqp://connector-demo:pw@127.0.0.1:1/area';
 
@@ -51,10 +51,16 @@ describe('createConnectorApp', () => {
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
 
-    // No RabbitMQ here: the health probe says so.
+    // No PostgreSQL and no RabbitMQ here: the health probe says so, one line each.
     const res = await app.inject({ method: 'GET', url: '/health' });
     expect(res.statusCode).toBe(503);
-    expect(res.json()).toEqual({ status: 'degraded' });
+    expect(res.json()).toMatchObject({
+      status: 'error',
+      error: {
+        'postgres.connector_demo': { status: 'down', message: 'unreachable' },
+        rabbitmq: { status: 'down', message: 'disconnected' },
+      },
+    });
     expect(app.get(CONNECTOR_MANIFEST)).toEqual(manifest);
     expect(app.get(getDbToken('connector_demo'))).toBeDefined();
     expect(app.get(MessagingClient).isConnected()).toBe(false);

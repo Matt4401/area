@@ -47,7 +47,9 @@ WORKDIR /app
 COPY --from=build /out .
 USER node
 EXPOSE 3000
+# Readiness (SYS-HEALTH): unhealthy while PostgreSQL, RabbitMQ or the scheduler is down, so
+# Traefik stops routing to it. /api/ping stays the liveness check.
 HEALTHCHECK --interval=10s --timeout=2s --start-period=10s --retries=3 \
-    CMD wget -q --spider http://127.0.0.1:3000/api/ping || exit 1
+    CMD wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1
 # `core-migrate` runs `node dist/migrate.js` from this image; the migrations stay under src/.
 CMD ["node", "dist/main.js"]

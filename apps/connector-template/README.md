@@ -38,8 +38,8 @@ what is specific to this connector. See [Connectors](../../CONTRIBUTING.md#conne
 
 In Compose, the URLs are built from `CONNECTOR_TEMPLATE_DB_OWNER_PASSWORD`,
 `CONNECTOR_TEMPLATE_DB_RUNTIME_PASSWORD` and `CONNECTOR_TEMPLATE_BROKER_PASSWORD`
-in the root `.env` (see `compose.yaml`). `GET /health` answers `503 degraded`
-while the broker is not reachable.
+in the root `.env` (see `compose.yaml`). `GET /health` answers 503 while its
+database or the broker is not reachable, with one line per dependency (SYS-HEALTH).
 
 ## Scripts
 

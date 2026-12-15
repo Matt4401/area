@@ -8,6 +8,10 @@
       "types": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./health": {
+      "types": "./src/health.ts",
+      "default": "./dist/health.js"
+    },
     "./testing": {
       "types": "./src/testing.ts",
       "default": "./dist/testing.js"
@@ -23,6 +27,7 @@
   "dependencies": {
     "@area/config": "workspace:*",
     "@nestjs/drizzle": "0.0.2",
+    "@nestjs/terminus": "12.2.1",
     "drizzle-orm": "catalog:",
     "pg": "^8.23.1",
     "smol-toml": "^1.9.1",
@@ -42,6 +47,7 @@
   },
   "peerDependencies": {
     "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
     "@testcontainers/postgresql": "^12.2.2"
   },
   "peerDependenciesMeta": {

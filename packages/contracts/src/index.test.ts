@@ -1,8 +1,13 @@
 import { expect, test } from 'vitest';
-import { aboutJson, healthResponse, messages } from './index.js';
+import { aboutJson, healthCheckResponse, healthResponse, messages } from './index.js';
 
 test('bad payloads are rejected', () => {
   expect(healthResponse.safeParse({ status: 'down' }).success).toBe(false);
+  expect(healthCheckResponse.safeParse({ status: 'ok' }).success).toBe(false);
+  expect(
+    healthCheckResponse.safeParse({ status: 'error', details: { db: { status: 'broken' } } })
+      .success,
+  ).toBe(false);
   expect(aboutJson.safeParse({ schemaVersion: 1, services: [] }).success).toBe(false);
 });
 

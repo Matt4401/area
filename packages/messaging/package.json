@@ -24,6 +24,7 @@
     "@area/contracts": "workspace:*",
     "@area/db": "workspace:*",
     "@nestjs/microservices": "^12.6.3",
+    "@nestjs/terminus": "12.2.1",
     "amqp-connection-manager": "^5.0.1",
     "amqplib": "^2.4.3",
     "drizzle-orm": "catalog:",
