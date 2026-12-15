@@ -148,8 +148,12 @@ This completes the table of [MVP scope](../mvp.md).
 
 ### Retention
 
-- **Payloads** (`input`, `output`, `logs`, and the stored trigger payload) are purged after **14 days**; **run summaries** (status, timestamps, node statuses, `error`, `tries[]`) after **90 days**. Both are in configuration.
-- The purge is a job of the `scheduler` module. A purged run keeps its summary and cannot be replayed.
+- **Payloads** (`input`, `output`, `logs`, and the stored trigger payload) are purged after **14 days**; **run summaries** (status, timestamps, node statuses, `error`, `tries[]`) after **90 days**. Both are in configuration: `RUN_PAYLOAD_RETENTION_DAYS` (default 14) and `RUN_RETENTION_DAYS` (default 90); core refuses to start if the first exceeds the second.
+- Both delays count from the end of the run (`finished_at`); a run still running is never purged.
+- The purge is an hourly job of the `scheduler` module that calls a service the `engine` module exports, so the SQL stays behind the module boundary. It works in batches and is idempotent, so it may run in every core instance.
+- Purging nulls `input`, `output` and `logs` of each node result and the run's `trigger`, and sets `purged_at` on both rows, so the API can tell a purged payload from one that was never stored. Status, timings, `error` and `tries[]` stay.
+- After 90 days the run is deleted with its attempts, node results and tries, then every `workflow_versions` row no run references. The run's start transaction locks the version row (a no-op `ON CONFLICT DO UPDATE`) and the purge skips locked rows, so a version is never deleted under a run that is starting.
+- A purged run keeps its summary and cannot be replayed.
 
 ### Re-run
 
