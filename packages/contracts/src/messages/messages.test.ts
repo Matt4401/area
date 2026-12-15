@@ -66,6 +66,8 @@ const samples: Record<MessagePattern, unknown[]> = {
       attempt: 1,
       try: 1,
       nodeId: 'node_3',
+      startedAt: '2026-12-15T10:00:00.000Z',
+      durationMs: 120,
       status: 'succeeded',
       data: { messageId: '1' },
     },
@@ -74,6 +76,8 @@ const samples: Record<MessagePattern, unknown[]> = {
       attempt: 2,
       try: 3,
       nodeId: 'node_3',
+      startedAt: '2026-12-15T10:00:00.000Z',
+      durationMs: 120,
       status: 'failed',
       error: { code: 'rate_limited', message: 'Discord said 429', retryable: true },
     },
@@ -145,12 +149,22 @@ test('a job or result without `attempt` or `try` is rejected', () => {
   }
 });
 
+test('a job result without `startedAt` or `durationMs` is rejected', () => {
+  for (const field of ['startedAt', 'durationMs']) {
+    const payload = { ...(samples['job.result.v1'][0] as Record<string, unknown>) };
+    delete payload[field];
+    expect(parseMessage('job.result.v1', wrap('job.result.v1', payload)).ok).toBe(false);
+  }
+});
+
 test('a failed job carries no stack trace beyond a short message', () => {
   const failed = wrap('job.result.v1', {
     runId: uuid(),
     attempt: 1,
     try: 1,
     nodeId: 'node_1',
+    startedAt: '2026-12-15T10:00:00.000Z',
+    durationMs: 5,
     status: 'failed',
     error: { code: 'boom', message: 'x'.repeat(501), retryable: false },
   });
