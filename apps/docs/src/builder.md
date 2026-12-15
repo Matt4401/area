@@ -66,14 +66,14 @@ A workflow with a trigger, four REActions and a two-branch condition is built fr
 
 | Piece | File | What it does |
 |---|---|---|
-| Graph edits and guard | `graph.ts` | Insert, remove, connect, unlink, change a node, set a parameter; each returns a new graph or a refusal |
+| Graph edits and guard | `graph.ts` | Insert, remove, connect, unlink, change a node, set a parameter; each returns a new graph or a refusal ; also the node pointer helpers the other files share |
 | Canvas model and layout | `flow.ts` | Turns the graph into cards, wires and add buttons; places them with `@dagrejs/dagre` (MIT) |
 | Undo, redo, autosave | `stores/builder.ts` | Snapshots of graph and layout; typing in one field undoes in one step; saves a second after the last edit, with `version` against lost updates |
 | Copy and paste | `clipboard.ts` | New ids, wires kept inside the copy, `{{ node.key }}` references and condition rules moved to the copies |
 | Forms | `BuilderPanel.vue`, `ParamField.vue` | One field per parameter, from the connector's manifest: no client change for a new field |
 | Data mapping | `MappedTextField.vue`, `mapping.ts` | `{{ }}` references shown as chips, picked from the outputs of earlier steps; broken ones flagged |
 | Conditions | `ConditionPanel.vue`, `condition.ts` | Rules (data, test, value) with the tests that fit the data's type, ADR-0022 |
-| Keyboard | `pages/BuilderPage.vue`, `LinkDialog.vue`, `ShortcutsDialog.vue` | The shortcuts above, focus handling, announcements |
+| Keyboard | `shortcuts.ts`, `pages/BuilderPage.vue`, `LinkDialog.vue`, `ShortcutsDialog.vue` | One table of the shortcuts above, read by both the key handler and the help dialog; focus handling, announcements |
 
 ## Layout
 
