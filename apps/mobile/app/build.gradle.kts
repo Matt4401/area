@@ -17,9 +17,29 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        // Web client ID of the Google project (the server's GOOGLE_CLIENT_ID). Empty hides "Continue with Google".
+        val googleWebClientId = providers.gradleProperty("area.googleWebClientId")
+            .orElse(providers.environmentVariable("AREA_GOOGLE_WEB_CLIENT_ID")).getOrElse("")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Stable signing key, so the Google Android OAuth client (package name + SHA-1) keeps matching the APK.
+    // Set area.keystore (a path) and area.keystorePassword, plus optionally area.keyAlias (default "area") and
+    // area.keyPassword (default: the store password), as Gradle properties or AREA_KEYSTORE... environment variables.
+    // Without them the machine's default debug key is used. See apps/docs/src/mobile-google-signin.md.
+    val signingKeystore = providers.gradleProperty("area.keystore").orElse(providers.environmentVariable("AREA_KEYSTORE")).orNull
+    if (signingKeystore != null) {
+        fun secret(name: String, env: String) = providers.gradleProperty(name).orElse(providers.environmentVariable(env)).get()
+        signingConfigs.getByName("debug") {
+            storeFile = file(signingKeystore)
+            val password = secret("area.keystorePassword", "AREA_KEYSTORE_PASSWORD")
+            storePassword = password
+            keyAlias = providers.gradleProperty("area.keyAlias").orElse(providers.environmentVariable("AREA_KEY_ALIAS")).getOrElse("area")
+            keyPassword = providers.gradleProperty("area.keyPassword").orElse(providers.environmentVariable("AREA_KEY_PASSWORD")).getOrElse(password)
+        }
+    }
     buildTypes {
         release {
             optimization {
@@ -51,6 +71,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
