@@ -137,7 +137,7 @@ Every message body is an envelope `{ id, type, version, occurredAt, payload }`. 
 | Poll tick                                | Directly (a lost tick is replaced by the next one)                                                                                                                                |
 | Token request                            | Directly, RPC                                                                                                                                                                     |
 
-The outbox gives **at-least-once** delivery. Consumers get **exactly-once processing** from a generic **inbox**: the message `id` is inserted into a `processed_messages` table in the handler's transaction, and a duplicate is skipped. Business idempotency (`run_id + node_id` for reaction jobs) stays on top, for side effects outside the database.
+The outbox gives **at-least-once** delivery. Consumers get **exactly-once processing** from a generic **inbox**: the message `id` is inserted into a `processed_messages` table in the handler's transaction, and a duplicate is skipped. Business idempotency stays on top, for side effects outside the database: a reaction job is deduplicated on `run_id + attempt + node_id + try` ([ADR-0024](0024-run-model.md)), not on its message id, since a retry is a new message.
 
 ## Security
 
