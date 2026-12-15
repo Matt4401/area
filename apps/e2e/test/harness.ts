@@ -221,9 +221,9 @@ export async function startStack(): Promise<Stack> {
   const workflows = new Map<string, WorkflowGraph>();
   const userId = crypto.randomUUID();
   const reader = {
-    current: async (id: string) => {
+    trigger: async (id: string) => {
       const graph = workflows.get(id);
-      return graph && { userId, enabled: true, version: 1, graph };
+      return graph && { workflowId: id, userId, enabled: true, version: 1, graph };
     },
   };
 

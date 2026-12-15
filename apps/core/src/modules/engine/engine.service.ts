@@ -49,15 +49,15 @@ export class EngineService {
     { triggerId, eventKey, data }: Message<'event.detected.v1'>['payload'],
     tx: Executor,
   ) {
-    // MVP: a workflow has one trigger, so the trigger id is the workflow id (#288).
-    const workflow = await this.workflows.current(triggerId);
+    // One rule for scheduler and engine: WorkflowReader resolves the trigger id (#288).
+    const workflow = await this.workflows.trigger(triggerId);
     if (!workflow?.enabled) {
-      this.logger.warn(`event ${eventKey} ignored: workflow ${triggerId} is missing or disabled`);
+      this.logger.warn(`event ${eventKey} ignored: trigger ${triggerId} is unknown or disabled`);
       return;
     }
     const { id } = await this.repository.createRun(
       {
-        workflowId: triggerId,
+        workflowId: workflow.workflowId,
         version: workflow.version,
         userId: workflow.userId,
         graph: workflow.graph,

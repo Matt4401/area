@@ -44,8 +44,8 @@ let n = 0;
 const setup = (g: WorkflowGraph, enabled = true) => {
   const workflowId = crypto.randomUUID();
   const reader = {
-    current: async (id: string) =>
-      id === workflowId ? { userId: user, enabled, version: 1, graph: g } : undefined,
+    trigger: async (id: string) =>
+      id === workflowId ? { workflowId, userId: user, enabled, version: 1, graph: g } : undefined,
   } as unknown as WorkflowReader;
   const service = new EngineService(reader, repo, {
     getOrThrow: () => [1000, 5000, 25000],
@@ -70,7 +70,7 @@ const setup = (g: WorkflowGraph, enabled = true) => {
       db,
     );
   };
-  return { workflowId, fire, result };
+  return { workflowId, fire, result, service };
 };
 const rows = async (workflowId: string) => {
   const [run] = await db.select().from(runs).where(eq(runs.workflowId, workflowId));
@@ -189,6 +189,15 @@ describe('a detected event', () => {
   test('a disabled workflow starts no run', async () => {
     const { workflowId, fire } = setup(graph('node_2'), false);
     await fire({ kind: 'bug' });
+    expect((await rows(workflowId)).run).toBeUndefined();
+  });
+
+  test('an unknown trigger id starts no run', async () => {
+    const { workflowId, service } = setup(graph('node_2'));
+    const unknown = crypto.randomUUID();
+    await service.onEventDetected({ triggerId: unknown, eventKey: 'e', data: {} }, db);
+    const [run] = await db.select().from(runs).where(eq(runs.workflowId, unknown));
+    expect(run).toBeUndefined();
     expect((await rows(workflowId)).run).toBeUndefined();
   });
 });

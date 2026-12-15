@@ -6,6 +6,7 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { triggerIdOf, WorkflowReader } from './workflow.reader.ts';
 import { WorkflowRepository } from './workflow.repository.ts';
 import { workflows } from './workflow.schema.ts';
 
@@ -155,5 +156,29 @@ describe('WorkflowRepository', () => {
     const { id } = await repo.create(alice, draft());
     await db.execute(sql`update workflows set graph = '{"nodes":{}}' where id = ${id}`);
     await expect(repo.byId(alice, id)).rejects.toThrow();
+  });
+});
+
+describe('WorkflowReader.trigger', () => {
+  test("resolves a workflow's trigger id to that workflow, enabled or not", async () => {
+    const reader = new WorkflowReader(repo);
+    const { id } = await repo.create(alice, draft());
+    expect(await reader.trigger(triggerIdOf(id))).toEqual({
+      workflowId: id,
+      userId: alice,
+      enabled: false,
+      version: 1,
+      graph,
+    });
+    await repo.setEnabled(alice, id, true, { version: 1 });
+    expect(await reader.trigger(triggerIdOf(id))).toMatchObject({ workflowId: id, enabled: true });
+  });
+
+  test('an unknown trigger id or a deleted workflow resolves to nothing', async () => {
+    const reader = new WorkflowReader(repo);
+    expect(await reader.trigger(crypto.randomUUID())).toBeUndefined();
+    const { id } = await repo.create(alice, draft());
+    await repo.softDelete(alice, id);
+    expect(await reader.trigger(triggerIdOf(id))).toBeUndefined();
   });
 });
