@@ -53,7 +53,38 @@ export const manifest = {
   },
   color: '#5865f2',
   auth: { type: 'none' },
-  actions: [],
+  actions: [
+    {
+      id: 'discord.message_posted',
+      // A chat message should start its workflow soon: the shortest interval allowed (ADR-0025).
+      // One poll costs one or two Discord calls per trigger, far below the bot's limits.
+      pollIntervalSeconds: 30,
+      label: { en: 'Message posted', fr: 'Message publié' },
+      description: {
+        en: 'A message is posted in a channel, optionally only when it starts with a prefix such as !bug. The bot’s own messages are ignored.',
+        fr: 'Un message est publié dans un salon, éventuellement seulement s’il commence par un préfixe comme !bug. Les messages du bot sont ignorés.',
+      },
+      params: [
+        channel,
+        {
+          key: 'prefix',
+          type: 'string',
+          required: false,
+          maxLength: 100,
+          label: { en: 'Starts with', fr: 'Commence par' },
+          placeholder: { en: '!bug', fr: '!bug' },
+        },
+      ],
+      outputs: [
+        { key: 'content', type: 'string', label: { en: 'Message', fr: 'Message' } },
+        { key: 'author', type: 'string', label: { en: 'Author', fr: 'Auteur' } },
+        { key: 'authorId', type: 'string', label: { en: 'Author id', fr: 'Id de l’auteur' } },
+        messageId,
+        { key: 'url', type: 'string', label: { en: 'Link', fr: 'Lien' } },
+        { key: 'postedAt', type: 'datetime', label: { en: 'Posted at', fr: 'Publié le' } },
+      ],
+    },
+  ],
   reactions: [
     {
       id: 'discord.send_message',
