@@ -7,5 +7,5 @@
 // export const deliveries = pgTable('deliveries', { id: uuid().primaryKey().defaultRandom() });
 
 // ADR-0008: messages to core leave through the outbox, and each job is run
-// once through the inbox. Keep this line.
-export { outbox, processedMessages } from '@area/messaging/tables';
+// once through `job_results`. Keep this line.
+export { jobResults, outbox, processedMessages } from '@area/messaging/tables';
