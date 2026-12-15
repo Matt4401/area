@@ -60,8 +60,8 @@
     <string name="login_title">Connexion</string>
     <string name="login_identifier">E-mail ou nom d\'utilisateur</string>
     <string name="login_password">Mot de passe</string>
-    <string name="login_show">Afficher</string>
-    <string name="login_hide">Masquer</string>
+    <string name="login_show">Afficher le mot de passe</string>
+    <string name="login_hide">Masquer le mot de passe</string>
     <string name="login_submit">Se connecter</string>
     <string name="login_busy">Connexion en cours</string>
     <string name="login_google">Continuer avec Google</string>
