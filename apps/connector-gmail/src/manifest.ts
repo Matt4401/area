@@ -89,5 +89,77 @@ export const manifest = {
       ],
     },
   ],
-  reactions: [],
+  reactions: [
+    {
+      id: 'gmail.send_email',
+      label: { en: 'Send an email', fr: 'Envoyer un e-mail' },
+      description: {
+        en: 'Sends a plain text email from your Gmail account.',
+        fr: 'Envoie un e-mail en texte brut depuis votre compte Gmail.',
+      },
+      params: [
+        {
+          key: 'to',
+          type: 'string',
+          maxLength: 2_000,
+          label: { en: 'To', fr: 'À' },
+          description: {
+            en: 'One to ten addresses, separated by commas.',
+            fr: 'Une à dix adresses, séparées par des virgules.',
+          },
+          placeholder: { en: 'customer@example.com', fr: 'client@exemple.fr' },
+        },
+        { key: 'subject', type: 'string', maxLength: 500, label: { en: 'Subject', fr: 'Objet' } },
+        {
+          key: 'body',
+          type: 'text',
+          maxLength: 100_000,
+          label: { en: 'Message (plain text)', fr: 'Message (texte brut)' },
+        },
+      ],
+      outputs: [
+        {
+          key: 'messageId',
+          type: 'string',
+          label: { en: 'Sent message id', fr: 'Id du message envoyé' },
+        },
+        { key: 'threadId', type: 'string', label: { en: 'Thread id', fr: 'Id du fil' } },
+      ],
+    },
+    {
+      id: 'gmail.reply_to_email',
+      label: { en: 'Reply to an email', fr: 'Répondre à un e-mail' },
+      description: {
+        en: 'Replies to the sender of an email, in the same thread.',
+        fr: "Répond à l'expéditeur d'un e-mail, dans le même fil.",
+      },
+      params: [
+        {
+          key: 'messageId',
+          type: 'string',
+          maxLength: 100,
+          pattern: '^[A-Za-z0-9_-]{1,100}$',
+          label: { en: 'Message id', fr: 'Id du message' },
+          description: {
+            en: 'The email to answer, usually the message id of the Email received trigger.',
+            fr: "L'e-mail auquel répondre, en général l'id du message du déclencheur E-mail reçu.",
+          },
+        },
+        {
+          key: 'body',
+          type: 'text',
+          maxLength: 100_000,
+          label: { en: 'Message (plain text)', fr: 'Message (texte brut)' },
+        },
+      ],
+      outputs: [
+        {
+          key: 'messageId',
+          type: 'string',
+          label: { en: 'Sent message id', fr: 'Id du message envoyé' },
+        },
+        { key: 'threadId', type: 'string', label: { en: 'Thread id', fr: 'Id du fil' } },
+      ],
+    },
+  ],
 } satisfies ConnectorManifest;

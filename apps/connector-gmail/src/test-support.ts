@@ -47,3 +47,15 @@ export function fakeGmail(respond: (call: Call) => Response | Promise<Response>)
   } as unknown as GmailService;
   return { gmail, api, calls };
 }
+
+/** A raw message split back into its headers (unfolded) and its decoded body. */
+export function parseRaw(raw: string) {
+  const text = Buffer.from(raw, 'base64url').toString('utf8');
+  const [head = '', encoded = ''] = text.split('\r\n\r\n');
+  const headers: Record<string, string> = {};
+  for (const line of head.replace(/\r\n /g, ' ').split('\r\n')) {
+    const at = line.indexOf(': ');
+    headers[line.slice(0, at)] = line.slice(at + 2);
+  }
+  return { text, headers, body: Buffer.from(encoded, 'base64').toString('utf8') };
+}
