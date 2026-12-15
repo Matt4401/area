@@ -89,6 +89,7 @@ Score notes:
 - The manifest's `oauth2` variant gains `authorizationUrl`, `tokenUrl` and an optional `revocationUrl` (RFC 7009). This amends [ADR-0020](0020-service-catalogue-and-about-json.md); no connector declares `oauth2` yet, so nothing migrates. GitHub ignores `scopes`: a GitHub App's permissions are set on its registration.
 - `core` reads `OAUTH_<SERVICE>_CLIENT_ID` and `OAUTH_<SERVICE>_CLIENT_SECRET` (`<SERVICE>` in upper snake case). A service with `oauth2` and no client in the environment shows as not connectable.
 - `core` only calls `https` endpoints whose host is in `OAUTH_ALLOWED_HOSTS`, so a rogue manifest cannot receive a code or the client secret.
+- The `oauth2` variant may also declare `authorizationParams`, extra parameters of the authorization URL from a closed list: `access_type` and `prompt` (#272). Google only returns a refresh token with `access_type=offline`, and only on the first consent unless `prompt=consent` asks again, so without them a Gmail connection would die after one hour. The list is closed so a manifest cannot set `state`, `redirect_uri`, `client_id` or the PKCE parameters; `core` also sets its own parameters last. A new name is a contract change.
 
 ### Authorization
 
