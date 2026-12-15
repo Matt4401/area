@@ -1,0 +1,94 @@
+# connector-gmail services. Pulled into the root compose.base.yaml by its
+# `include:` list, which `pnpm new-connector` and `pnpm remove-connector` manage.
+# Paths are relative to this folder; ${VARS} come from the root .env.
+#
+#   connector-gmail-db-bootstrap      creates its database and roles, then exits
+#   connector-gmail-broker-bootstrap  creates its broker user and queues, then exits
+#   connector-gmail-migrate           applies its migrations (owner role), then exits
+#   connector-gmail                   the app (runtime role)
+
+x-connector-gmail-build: &build
+  context: ../..
+  dockerfile: apps/connector-gmail/Dockerfile
+
+x-connector-gmail-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+services:
+  # Same image as the root db-bootstrap (script baked in, no host mount:
+  # ADR-0016), for this database only (ADR-0004: one database, an owner and a
+  # runtime role per service).
+  connector-gmail-db-bootstrap:
+    <<: *hardening
+    build: ../../infra/postgres
+    image: area/db-bootstrap:local
+    user: '70:70'
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ['sh', '/bootstrap/bootstrap.sh']
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?see .env.example}
+      AREA_DATABASES: connector_gmail
+      CONNECTOR_GMAIL_DB_OWNER_PASSWORD: ${CONNECTOR_GMAIL_DB_OWNER_PASSWORD:?see .env.example}
+      CONNECTOR_GMAIL_DB_RUNTIME_PASSWORD: ${CONNECTOR_GMAIL_DB_RUNTIME_PASSWORD:?see .env.example}
+    networks: [data]
+
+  # Same image as the root broker-bootstrap (ADR-0008): this connector's broker
+  # user, its work queue connector.gmail, retry queues and dead-letter queue.
+  connector-gmail-broker-bootstrap:
+    <<: *hardening
+    build: ../../infra/rabbitmq
+    image: area/broker-bootstrap:local
+    restart: 'no'
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    tmpfs:
+      - /tmp
+    environment:
+      RABBITMQ_ADMIN_PASSWORD: ${RABBITMQ_ADMIN_PASSWORD:?see .env.example}
+      BROKER_RETRY_DELAYS_MS: ${BROKER_RETRY_DELAYS_MS:-1000 5000 25000}
+      BROKER_DLQ_MAX_LENGTH: ${BROKER_DLQ_MAX_LENGTH:-10000}
+      BROKER_DLQ_TTL_MS: ${BROKER_DLQ_TTL_MS:-604800000}
+      AREA_BROKER_USERS: connector-gmail
+      CONNECTOR_GMAIL_BROKER_PASSWORD: ${CONNECTOR_GMAIL_BROKER_PASSWORD:?see .env.example}
+      CONNECTOR_GMAIL_BROKER_QUEUES: connector.gmail
+    networks: [data]
+
+  connector-gmail-migrate:
+    <<: *hardening
+    build: *build
+    image: area/connector-gmail:local
+    restart: 'no'
+    command: ['node', 'dist/migrate.js']
+    depends_on:
+      connector-gmail-db-bootstrap:
+        condition: service_completed_successfully
+    environment:
+      CONNECTOR_GMAIL_MIGRATION_DATABASE_URL: postgres://connector_gmail_owner:${CONNECTOR_GMAIL_DB_OWNER_PASSWORD:?see .env.example}@postgres:5432/connector_gmail
+    networks: [data]
+
+  connector-gmail:
+    <<: *hardening
+    build: *build
+    image: area/connector-gmail:local
+    restart: unless-stopped
+    depends_on:
+      connector-gmail-migrate:
+        condition: service_completed_successfully
+      # Its queue and broker user exist before it consumes (ADR-0008).
+      connector-gmail-broker-bootstrap:
+        condition: service_completed_successfully
+    tmpfs:
+      - /tmp
+    environment:
+      LOG_LEVEL: ${CONNECTOR_GMAIL_LOG_LEVEL:-log}
+      CONNECTOR_GMAIL_DATABASE_URL: postgres://connector_gmail_runtime:${CONNECTOR_GMAIL_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/connector_gmail
+      CONNECTOR_GMAIL_BROKER_URL: amqp://connector-gmail:${CONNECTOR_GMAIL_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
+    networks: [data]

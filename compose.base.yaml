@@ -9,6 +9,11 @@ x-hardening: &hardening
   cap_drop: [ALL]
   security_opt: ['no-new-privileges:true']
 
+# Connector services, one compose.yaml each (#57).
+# Managed by `pnpm new-connector` and `pnpm remove-connector`: do not edit by hand.
+include:
+  - apps/connector-gmail/compose.yaml
+
 services:
   web:
     <<: *hardening
