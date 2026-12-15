@@ -72,6 +72,37 @@ describe('login', () => {
   });
 });
 
+describe('Google sign-in', () => {
+  it('starts at core with the page the user wanted, on login and register', async () => {
+    await renderApp({ path: '/login?redirect=/services', backend: signedOut });
+    const link = await screen.findByRole('link', { name: 'Continue with Google' });
+    expect(link).toHaveAttribute('href', '/api/auth/google/start?redirect=%2Fservices');
+    expect(await audit()).toHaveNoViolations();
+  });
+
+  it('never forwards a redirect to another origin', async () => {
+    await renderApp({ path: '/register?redirect=//evil.test', backend: signedOut });
+    expect(await screen.findByRole('link', { name: 'Continue with Google' })).toHaveAttribute(
+      'href',
+      '/api/auth/google/start?redirect=%2Fworkflows',
+    );
+  });
+
+  it.each([
+    ['account_not_linked', 'is not confirmed yet'],
+    ['access_denied', 'Google sign-in was cancelled.'],
+    ['google_unavailable', 'not available on this server'],
+    ['state_mismatch', 'Google sign-in did not work. Try again.'],
+  ])('explains a failed sign-in (%s), then drops it from the address', async (code, text) => {
+    const { router } = await renderApp({
+      path: `/login?error=${code}&redirect=/runs`,
+      backend: signedOut,
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    await waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/runs'));
+  });
+});
+
 describe('register', () => {
   it('checks the fields before sending, and focuses the first wrong one', async () => {
     const user = userEvent.setup();

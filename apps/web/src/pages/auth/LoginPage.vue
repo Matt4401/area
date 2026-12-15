@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { api, ApiError, unwrap } from '../../api/client';
+import GoogleSignIn from '../../components/GoogleSignIn.vue';
 import ResendConfirmation from '../../components/ResendConfirmation.vue';
 import AuthLayout from '../../layouts/AuthLayout.vue';
 import { safeRedirect } from '../../router/redirect';
@@ -14,6 +15,26 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
+
+/**
+ * A failed Google sign-in comes back here with `?error=<code>` (#126): read once, then dropped
+ * from the address so a reload does not show it again.
+ */
+const googleError = ref<string>();
+if (typeof route.query.error === 'string') {
+  googleError.value = route.query.error;
+  const rest = { ...route.query };
+  delete rest.error;
+  void router.replace({ query: rest });
+}
+const GOOGLE_ERRORS: Record<string, string> = {
+  google_unavailable: 'auth.google.unavailable',
+  account_not_linked: 'auth.google.notLinked',
+  access_denied: 'auth.google.cancelled',
+};
+const googleErrorText = computed(() =>
+  googleError.value ? t(GOOGLE_ERRORS[googleError.value] ?? 'auth.google.failed') : undefined,
+);
 
 const identifier = ref('');
 const password = ref('');
@@ -25,6 +46,7 @@ const login = useMutation({
         body: { identifier: identifier.value.trim(), password: password.value, client: 'web' },
       }),
     ),
+  onMutate: () => (googleError.value = undefined),
   onSuccess: async ({ user }) => {
     session.user = user;
     session.checked = true;
@@ -63,12 +85,13 @@ function submit() {
       <ResendConfirmation :email="knownEmail" />
     </div>
     <p
-      v-else-if="errorText"
+      v-else-if="errorText ?? googleErrorText"
       role="alert"
       class="rounded-medium bg-error-container px-4 py-3 text-body-medium text-on-error-container"
     >
-      {{ errorText }}
+      {{ errorText ?? googleErrorText }}
     </p>
+    <GoogleSignIn />
     <form class="flex flex-col gap-4" @submit.prevent="submit">
       <AreaTextField
         v-model="identifier"

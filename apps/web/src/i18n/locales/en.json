@@ -76,6 +76,14 @@
     "errors": {
       "tooMany": "Too many attempts. Wait a few minutes and try again.",
       "generic": "Something went wrong. Try again."
+    },
+    "google": {
+      "continue": "Continue with Google",
+      "or": "or",
+      "unavailable": "Google sign-in is not available on this server.",
+      "notLinked": "An AREA account already uses this email but is not confirmed yet. Confirm it with the link we sent, then continue with Google.",
+      "cancelled": "Google sign-in was cancelled.",
+      "failed": "Google sign-in did not work. Try again."
     }
   },
   "workflows": {

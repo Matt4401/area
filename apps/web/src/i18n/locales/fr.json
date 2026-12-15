@@ -76,20 +76,28 @@
     "errors": {
       "tooMany": "Trop de tentatives. Patientez quelques minutes puis réessayez.",
       "generic": "Une erreur est survenue. Réessayez."
+    },
+    "google": {
+      "continue": "Continuer avec Google",
+      "or": "ou",
+      "unavailable": "La connexion avec Google n'est pas disponible sur ce serveur.",
+      "notLinked": "Un compte AREA utilise déjà cette adresse mais n'est pas encore confirmé. Confirmez-le avec le lien envoyé, puis continuez avec Google.",
+      "cancelled": "La connexion avec Google a été annulée.",
+      "failed": "La connexion avec Google n'a pas fonctionné. Réessayez."
     }
   },
   "workflows": {
     "new": "Nouveau workflow",
     "loading": "Chargement des workflows…",
     "loadError": "Impossible de charger les workflows.",
-    "empty": "Aucun workflow pour l’instant.",
+    "empty": "Aucun workflow pour l'instant.",
     "createFirst": "Créer un workflow",
     "draft": "Brouillon",
     "updated": "Modifié le {date}",
     "enable": "Activer {name}",
     "toggleError": {
-      "invalid": "Ce workflow contient des erreurs. Corrigez-le dans le Builder avant de l’activer.",
-      "generic": "La modification n’a pas pu être enregistrée. Réessayez."
+      "invalid": "Ce workflow contient des erreurs. Corrigez-le dans le Builder avant de l'activer.",
+      "generic": "La modification n'a pas pu être enregistrée. Réessayez."
     }
   },
   "builder": {
@@ -354,7 +362,7 @@
   },
   "notFound": {
     "title": "Page introuvable",
-    "message": "La page que vous cherchez n’existe pas.",
-    "backHome": "Retour à l’accueil"
+    "message": "La page que vous cherchez n'existe pas.",
+    "backHome": "Retour à l'accueil"
   }
 }
