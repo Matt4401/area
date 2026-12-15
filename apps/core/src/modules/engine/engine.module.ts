@@ -4,7 +4,6 @@ import { OutboxModule } from '@area/messaging';
 import { WorkflowModule } from '#modules/workflow/workflow.module.ts';
 import { EngineConsumer } from './engine.consumer.ts';
 import { EngineService } from './engine.service.ts';
-import { ReactionDispatch, UnwiredReactionDispatch } from './reaction-dispatch.port.ts';
 import { EngineRepository } from './engine.repository.ts';
 
 @Module({
@@ -15,10 +14,6 @@ import { EngineRepository } from './engine.repository.ts';
     WorkflowModule,
   ],
   controllers: [EngineConsumer],
-  providers: [
-    EngineRepository,
-    EngineService,
-    { provide: ReactionDispatch, useClass: UnwiredReactionDispatch },
-  ],
+  providers: [EngineRepository, EngineService],
 })
 export class EngineModule {}

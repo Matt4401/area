@@ -1,11 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@area/config';
 import type { Decision, NodeStatus, Payload, WorkflowGraph } from '@area/contracts';
-import { type Db, InjectDb } from '@area/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { type Db, type DbTransaction, InjectDb } from '@area/db';
+import type { Message } from '@area/contracts';
+import { and, count, eq, isNotNull, sql } from 'drizzle-orm';
 import { redact, toPayload } from './engine.payload.ts';
-import { nodeResults, nodeTries, runAttempts, runs, workflowVersions } from './engine.schema.ts';
+import {
+  nodeResults,
+  nodeTries,
+  outbox,
+  runAttempts,
+  runs,
+  workflowVersions,
+} from './engine.schema.ts';
 
+/** The engine's database, or a transaction on it: the inbox transaction of a message. */
+export type Executor = Db | DbTransaction;
 type Redactable = ReadonlySet<string>;
 const none: Redactable = new Set();
 
@@ -52,19 +62,24 @@ export class EngineRepository {
   }
 
   /** Writes the version's graph the first time it is needed; an existing row is never touched. */
-  async ensureVersion(workflowId: string, version: number, graph: WorkflowGraph): Promise<void> {
-    await this.db
-      .insert(workflowVersions)
-      .values({ workflowId, version, graph })
-      .onConflictDoNothing();
+  async ensureVersion(
+    workflowId: string,
+    version: number,
+    graph: WorkflowGraph,
+    tx: Executor = this.db,
+  ): Promise<void> {
+    await tx.insert(workflowVersions).values({ workflowId, version, graph }).onConflictDoNothing();
   }
 
   /**
    * Starts a run on `version` with attempt 1. An event already seen returns its run, so one event
    * never starts two runs; `created` tells the caller which case it is.
    */
-  async createRun(input: NewRun): Promise<{ id: string; created: boolean }> {
-    return this.db.transaction(async (tx) => {
+  async createRun(
+    input: NewRun,
+    executor: Executor = this.db,
+  ): Promise<{ id: string; created: boolean }> {
+    return executor.transaction(async (tx) => {
       await tx
         .insert(workflowVersions)
         .values({ workflowId: input.workflowId, version: input.version, graph: input.graph })
@@ -96,7 +111,10 @@ export class EngineRepository {
    * Writes a node's state for an attempt. A row that already ended is left alone, so a redelivered
    * or late result never rewrites history: the answer is then `ignored`.
    */
-  async writeNodeResult(input: NodeResultWrite): Promise<'written' | 'ignored'> {
+  async writeNodeResult(
+    input: NodeResultWrite,
+    tx: Executor = this.db,
+  ): Promise<'written' | 'ignored'> {
     const sensitive = input.sensitive ?? none;
     const payload = (value: unknown): Payload | null =>
       value === undefined ? null : toPayload(value, sensitive, this.maxBytes);
@@ -112,7 +130,7 @@ export class EngineRepository {
       startedAt: input.startedAt ?? null,
       finishedAt: input.finishedAt ?? null,
     };
-    const rows = await this.db
+    const rows = await tx
       .insert(nodeResults)
       .values({ runId: input.runId, attempt: input.attempt, nodeId: input.nodeId, ...values })
       .onConflictDoUpdate({
@@ -125,8 +143,8 @@ export class EngineRepository {
   }
 
   /** The run with the graph of its version, for the walk to read the graph the run really has. */
-  async getRun(id: string) {
-    const [row] = await this.db
+  async getRun(id: string, tx: Executor = this.db) {
+    const [row] = await tx
       .select({
         id: runs.id,
         userId: runs.userId,
@@ -147,9 +165,14 @@ export class EngineRepository {
   }
 
   /** Ends a run and its current attempt; a run that already ended keeps its outcome. */
-  async finishRun(id: string, attempt: number, status: 'succeeded' | 'failed'): Promise<void> {
+  async finishRun(
+    id: string,
+    attempt: number,
+    status: 'succeeded' | 'failed',
+    executor: Executor = this.db,
+  ): Promise<void> {
     const finishedAt = new Date();
-    await this.db.transaction(async (tx) => {
+    await executor.transaction(async (tx) => {
       await tx
         .update(runs)
         .set({ status, finishedAt })
@@ -167,8 +190,116 @@ export class EngineRepository {
     });
   }
 
-  /** Records one try; a redelivered result for the same try changes nothing. */
-  async writeTry(input: TryWrite): Promise<void> {
-    await this.db.insert(nodeTries).values(input).onConflictDoNothing();
+  /** Records one try; false when it was already recorded (a redelivered or concurrent result). */
+  async writeTry(input: TryWrite, tx: Executor = this.db): Promise<boolean> {
+    const rows = await tx
+      .insert(nodeTries)
+      .values(input)
+      .onConflictDoNothing()
+      .returning({ try: nodeTries.try });
+    return rows.length > 0;
+  }
+
+  /** The node's row, and how many tries are recorded for it. */
+  async getNode(runId: string, attempt: number, nodeId: string, tx: Executor = this.db) {
+    const [row] = await tx
+      .select({ status: nodeResults.status })
+      .from(nodeResults)
+      .where(
+        and(
+          eq(nodeResults.runId, runId),
+          eq(nodeResults.attempt, attempt),
+          eq(nodeResults.nodeId, nodeId),
+        ),
+      );
+    if (!row) return undefined;
+    const [{ tries }] = (await tx
+      .select({ tries: count() })
+      .from(nodeTries)
+      .where(
+        and(
+          eq(nodeTries.runId, runId),
+          eq(nodeTries.attempt, attempt),
+          eq(nodeTries.nodeId, nodeId),
+        ),
+      )) as [{ tries: number }];
+    return { status: row.status, tries };
+  }
+
+  /**
+   * Ends a node that is still `running`. Only the columns of the ending change, so the input
+   * written when the node started stays. Returns false when the node had already ended.
+   */
+  async endNode(
+    input: {
+      runId: string;
+      attempt: number;
+      nodeId: string;
+      status: 'succeeded' | 'failed';
+      output?: unknown;
+      error?: NodeResultWrite['error'];
+      deadLettered?: boolean;
+    },
+    tx: Executor = this.db,
+  ): Promise<boolean> {
+    const rows = await tx
+      .update(nodeResults)
+      .set({
+        status: input.status,
+        output: input.output === undefined ? null : toPayload(input.output, none, this.maxBytes),
+        error: input.error ? (redact(input.error, none) as typeof input.error) : null,
+        deadLettered: input.deadLettered ?? false,
+        finishedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(nodeResults.runId, input.runId),
+          eq(nodeResults.attempt, input.attempt),
+          eq(nodeResults.nodeId, input.nodeId),
+          eq(nodeResults.status, 'running'),
+        ),
+      )
+      .returning({ nodeId: nodeResults.nodeId });
+    return rows.length > 0;
+  }
+
+  /** The stored output of every node that succeeded in the attempt, by node id. */
+  async outputs(runId: string, attempt: number, tx: Executor = this.db) {
+    const rows = await tx
+      .select({ nodeId: nodeResults.nodeId, output: nodeResults.output })
+      .from(nodeResults)
+      .where(
+        and(
+          eq(nodeResults.runId, runId),
+          eq(nodeResults.attempt, attempt),
+          eq(nodeResults.status, 'succeeded'),
+          isNotNull(nodeResults.output),
+        ),
+      );
+    return Object.fromEntries(rows.map((r) => [r.nodeId, r.output!]));
+  }
+
+  /**
+   * The reaction job as published for a try, resolved params included: a retry or a dead letter
+   * sends it again unchanged, because the stored `input` is a redacted copy.
+   * shortcut: scans the outbox by JSON fields without an index, add one if its volume grows.
+   */
+  async findJob(
+    key: { runId: string; attempt: number; nodeId: string; try: number },
+    tx: Executor = this.db,
+  ) {
+    const [row] = await tx
+      .select({ message: outbox.message })
+      .from(outbox)
+      .where(
+        and(
+          eq(outbox.pattern, 'reaction.job.v1'),
+          sql`${outbox.message}->'payload'->>'runId' = ${key.runId}`,
+          sql`(${outbox.message}->'payload'->>'attempt')::int = ${key.attempt}`,
+          sql`${outbox.message}->'payload'->>'nodeId' = ${key.nodeId}`,
+          sql`(${outbox.message}->'payload'->>'try')::int = ${key.try}`,
+        ),
+      );
+    return row?.message as Message<'reaction.job.v1'> | undefined;
   }
 }
