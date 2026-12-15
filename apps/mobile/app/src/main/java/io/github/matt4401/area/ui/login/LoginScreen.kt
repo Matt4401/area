@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -102,8 +104,11 @@ fun LoginScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { onSubmit() }),
                 trailingIcon = {
-                    TextButton(onClick = { reveal = !reveal }) {
-                        Text(stringResource(if (reveal) R.string.login_hide else R.string.login_show))
+                    IconButton(onClick = { reveal = !reveal }) {
+                        Icon(
+                            painterResource(if (reveal) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                            contentDescription = stringResource(if (reveal) R.string.login_hide else R.string.login_show),
+                        )
                     }
                 },
             )
