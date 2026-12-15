@@ -11,6 +11,9 @@
     "test": "vitest run --exclude '**/*.db.test.ts'",
     "test:db": "vitest run .db.test.ts",
     "typecheck": "tsc --noEmit",
+    "dev:channels": "node --env-file-if-exists=../../.env scripts/dev.ts channels",
+    "dev:tick": "node --env-file-if-exists=../../.env scripts/dev.ts tick",
+    "dev:job": "node --env-file-if-exists=../../.env scripts/dev.ts job",
     "demo:discord": "node scripts/demo.mjs"
   },
   "dependencies": {

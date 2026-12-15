@@ -62,7 +62,7 @@ Messages that follow a database change (event detected, job result, reaction job
 | ------------------- | ------------------------------------------------- |
 | `core`              | `identity`, `credentials`, `workflow`, `engine`   |
 | `connector-github`  | `connector_github` (dedup keys, cursors, outbox)  |
-| `connector-discord` | `connector_discord` (completed jobs, outbox)      |
+| `connector-discord` | `connector_discord` (cursors, completed jobs, outbox) |
 
 - Each module's Drizzle schema is **private** to it. Message contracts and API DTOs live in the shared `contracts` package, never derived from row types.
 - `drizzle-kit generate` produces SQL migrations that are **committed and reviewed**. `push` is only for a developer's local database.
