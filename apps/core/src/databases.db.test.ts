@@ -8,7 +8,7 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { createApp } from './create-app.ts';
 
-const databases = ['identity', 'credentials', 'workflow', 'catalog', 'engine'];
+const databases = ['identity', 'credentials', 'workflow', 'catalog', 'scheduler', 'engine'];
 
 let pg: TestPostgres;
 

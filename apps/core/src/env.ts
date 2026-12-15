@@ -13,6 +13,7 @@ export const coreEnv = z
     ...dbEnv('CREDENTIALS'),
     ...dbEnv('WORKFLOW'),
     ...dbEnv('CATALOG'),
+    ...dbEnv('SCHEDULER'),
     ...dbEnv('ENGINE'),
     // ADR-0008: one broker user for core, one queue per consuming module.
     ...brokerEnv('CORE'),

@@ -1,0 +1,127 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d85f3dcc-235f-4d5b-bf53-30b27016fe47",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "poll_schedule"
+      ],
+      "writes": [
+        "s|tbl|public.poll_schedule",
+        "n|tbl|public.poll_schedule",
+        "e|tbl|public.poll_schedule",
+        "n|rel|public.poll_schedule",
+        "n|type|public.poll_schedule",
+        "n|rel|public.poll_schedule_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "poll_schedule",
+        "poll_schedule_next_poll_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.poll_schedule_next_poll_at_idx",
+        "n|idx|public.poll_schedule_next_poll_at_idx",
+        "e|idx|public.poll_schedule_next_poll_at_idx",
+        "n|rel|public.poll_schedule_next_poll_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.poll_schedule",
+        "n|sch|public",
+        "n|col|public.poll_schedule.next_poll_at"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "poll_schedule",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "table": "poll_schedule",
+      "name": "trigger_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "poll_schedule",
+      "name": "enabled_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "poll_schedule",
+      "name": "next_poll_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "poll_schedule",
+      "name": "poll_schedule_next_poll_at_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "next_poll_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "poll_schedule",
+      "name": "poll_schedule_pkey",
+      "columns": [
+        "trigger_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    }
+  ]
+}

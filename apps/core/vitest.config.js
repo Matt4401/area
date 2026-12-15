@@ -9,7 +9,7 @@ const src = (pkg) => fileURLToPath(new URL(`../../packages/${pkg}/src/index.ts`,
 // Unreachable on purpose: the pool connects lazily, so tests that do not query never need
 // PostgreSQL. databases.db.test.ts (`pnpm test:db`) overrides these with a real container.
 const databaseUrls = Object.fromEntries(
-  ['IDENTITY', 'CREDENTIALS', 'WORKFLOW', 'CATALOG', 'ENGINE'].map((prefix) => [
+  ['IDENTITY', 'CREDENTIALS', 'WORKFLOW', 'CATALOG', 'SCHEDULER', 'ENGINE'].map((prefix) => [
     `${prefix}_DATABASE_URL`,
     `postgres://${prefix.toLowerCase()}_runtime:unused@127.0.0.1:1/${prefix.toLowerCase()}`,
   ]),
