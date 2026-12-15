@@ -114,40 +114,38 @@ fun LoginScreen(
             )
             // Reset needs an API that does not exist yet; shown disabled so the layout is final.
             TextButton(onClick = {}, enabled = false) { Text(stringResource(R.string.login_forgot_soon)) }
-        },
-        sheetBottom = {
+            Spacer(Modifier.height(8.dp))
             PrimaryButton(
                 text = stringResource(if (state.busy == Attempt.Local) R.string.login_busy else R.string.login_submit),
                 onClick = onSubmit,
                 enabled = state.canSubmit,
             )
-            run {
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    HorizontalDivider(Modifier.weight(1f))
-                    Text(stringResource(R.string.login_or), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    HorizontalDivider(Modifier.weight(1f))
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                HorizontalDivider(Modifier.weight(1f))
+                Text(stringResource(R.string.login_or), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HorizontalDivider(Modifier.weight(1f))
+            }
+            OutlinedButton(onClick = onGoogle, enabled = googleEnabled && !busy, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp)) {
+                if (state.busy == Attempt.Google) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.size(10.dp))
+                    Text(stringResource(R.string.login_busy), style = MaterialTheme.typography.labelLarge)
+                } else {
+                    Text(stringResource(R.string.login_google), style = MaterialTheme.typography.labelLarge)
                 }
-                OutlinedButton(onClick = onGoogle, enabled = googleEnabled && !busy, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp)) {
-                    if (state.busy == Attempt.Google) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.size(10.dp))
-                        Text(stringResource(R.string.login_busy), style = MaterialTheme.typography.labelLarge)
-                    } else {
-                        Text(stringResource(R.string.login_google), style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-                if (!googleEnabled) {
-                    Text(
-                        stringResource(R.string.login_google_not_configured),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
+            }
+        },
+        sheetBottom = {
+            if (!googleEnabled) {
+                Text(
+                    stringResource(R.string.login_google_not_configured),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             // The register screen is a separate issue (#149); the link appears with it.
         },
