@@ -10,7 +10,7 @@ import { HealthCheckService } from '@nestjs/terminus';
 import { ApiOkResponse, ApiServiceUnavailableResponse } from '@nestjs/swagger';
 import { Public } from '@area/auth-kit';
 import { type HealthCheckResponse, healthCheckResponse } from '@area/contracts';
-import { DbHealthIndicator } from '@area/db';
+import { DbHealthIndicator } from '@area/db/health';
 import { BrokerHealthIndicator } from '@area/messaging';
 import { GoogleHealthIndicator } from './google.health.ts';
 import { HealthCheckResponseDto } from './health.dto.ts';

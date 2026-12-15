@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { HealthCheckService } from '@nestjs/terminus';
 import { type HealthCheckResponse, healthCheckResponse } from '@area/contracts';
-import { DbHealthIndicator } from '@area/db';
+import { DbHealthIndicator } from '@area/db/health';
 import { BrokerHealthIndicator } from '@area/messaging';
 
 /** Injection token of the connector's database name (`ConnectorOptions.db.name`). */

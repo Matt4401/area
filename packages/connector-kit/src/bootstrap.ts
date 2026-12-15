@@ -5,7 +5,8 @@ import { TerminusModule } from '@nestjs/terminus';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ConfigService, createConfigModule, type ServiceConfigOptions } from '@area/config';
 import { type ConnectorManifest, connectorManifest } from '@area/contracts';
-import { DbHealthIndicator, DbModule, type DbModuleOptions } from '@area/db';
+import { DbModule, type DbModuleOptions } from '@area/db';
+import { DbHealthIndicator } from '@area/db/health';
 import {
   BrokerHealthIndicator,
   brokerEnv,

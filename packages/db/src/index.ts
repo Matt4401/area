@@ -6,7 +6,6 @@ export {
   getDbToken,
   InjectDb,
 } from './db.module.ts';
-export { DB_HEALTH_TIMEOUT, DbHealthIndicator } from './db.health.ts';
 export {
   connectTimeoutKey,
   DEFAULT_CONNECT_TIMEOUT_MS,

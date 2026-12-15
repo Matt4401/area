@@ -1,6 +1,6 @@
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import { TerminusModule } from '@nestjs/terminus';
-import { DbHealthIndicator } from '@area/db';
+import { DbHealthIndicator } from '@area/db/health';
 import { BrokerHealthIndicator } from '@area/messaging';
 import { GoogleHealthIndicator } from './google.health.ts';
 import { HealthController } from './health.controller.ts';
