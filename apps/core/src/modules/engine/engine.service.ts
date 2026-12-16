@@ -1,9 +1,17 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { ConfigService } from '@area/config';
 import {
   evaluateCondition,
   type KeyValues,
   type Message,
+  type RerunRequest,
+  type RerunResponse,
   type RunContext,
   substitute,
   type WorkflowGraph,
@@ -11,6 +19,7 @@ import {
 } from '@area/contracts';
 import { connectorQueue, deadLetterQueue, enqueue, retryQueue } from '@area/messaging';
 import { WorkflowReader } from '#modules/workflow/workflow.reader.ts';
+import { type Db, InjectDb } from '@area/db';
 import { type Executor, EngineRepository } from './engine.repository.ts';
 import { dropRedacted } from './engine.payload.ts';
 
@@ -25,6 +34,12 @@ interface Walk {
 
 type Failure = { code: string; message: string };
 
+const unavailable = (what: string) =>
+  new ConflictException({
+    code: 'run_payload_unavailable',
+    message: `The run cannot be replayed: ${what}`,
+  });
+
 /** Starts a run from a detected event and walks the graph (ADR-0024). */
 @Injectable()
 export class EngineService {
@@ -37,6 +52,7 @@ export class EngineService {
     private readonly workflows: WorkflowReader,
     private readonly repository: EngineRepository,
     config: ConfigService,
+    @InjectDb('engine') private readonly db: Db,
   ) {
     this.delays = config.getOrThrow<number[]>('BROKER_RETRY_DELAYS_MS');
   }
@@ -55,7 +71,7 @@ export class EngineService {
       this.logger.warn(`event ${eventKey} ignored: trigger ${triggerId} is unknown or disabled`);
       return;
     }
-    const { id } = await this.repository.createRun(
+    const { id, created } = await this.repository.createRun(
       {
         workflowId: workflow.workflowId,
         version: workflow.version,
@@ -66,9 +82,11 @@ export class EngineService {
       },
       tx,
     );
+    // The event was handled before (the run and its walk commit together): walking again would
+    // republish jobs, and under a re-run it would replay the trigger into the new attempt.
+    if (!created) return;
     // The run's own version, not the current one: a save may have landed since the run began.
     const row = (await this.repository.getRun(id, tx))!;
-    if (row.status !== 'running') return;
     const run = { ...row, tx };
     const now = new Date();
     await this.repository.writeNodeResult(
@@ -146,6 +164,113 @@ export class EngineService {
     for (const next of successors(node))
       await this.markBranch(run, next, 'canceled', result.nodeId);
     await this.repository.finishRun(run.id, run.attempt, 'failed', tx);
+  }
+
+  /**
+   * Starts a new attempt of a run that ended (ADR-0024, #229), in one transaction with its first
+   * jobs. `all` replays the stored trigger payload through every node; `failed` copies the ended
+   * results of the nodes that succeeded (or were skipped) and resumes at the failed node, so no
+   * succeeded reaction is sent again. Refused when the run is running, when nothing failed, or
+   * when the data it needs was purged or truncated: it never runs with data it does not have.
+   */
+  async rerun(userId: string, runId: string, request: RerunRequest): Promise<RerunResponse> {
+    if (request.mode === 'failed' && request.useCurrentVersion)
+      throw new UnprocessableEntityException({
+        code: 'rerun_option_not_allowed',
+        message:
+          'useCurrentVersion is only allowed with mode all: re-run failed resumes the version that failed',
+      });
+    return this.db.transaction(async (tx) => {
+      const run = await this.repository.lockRun(runId, tx);
+      if (!run || run.userId !== userId)
+        throw new NotFoundException({ code: 'not_found', message: 'No such run' });
+      if (run.status === 'running')
+        throw new ConflictException({
+          code: 'run_running',
+          message: 'The run is still running: wait until it ends',
+        });
+      const previous = (await this.repository.currentAttempt(run.id, run.attempt, tx))!;
+      const results = await this.repository.attemptResults(run.id, run.attempt, tx);
+      const attempt = run.attempt + 1;
+      const base = { runId: run.id, workflowId: run.workflowId, attempt, debug: request.debug };
+
+      if (request.mode === 'all') {
+        if (run.purgedAt || !run.trigger) throw unavailable('the trigger payload was purged');
+        if (run.trigger.truncated) throw unavailable('the trigger payload was too large to store');
+        // The original version unless asked otherwise, even after a re-run on the current one.
+        const target = request.useCurrentVersion
+          ? await this.runnableVersion(run.workflowId, userId)
+          : {
+              version: run.version,
+              graph: await this.versionGraph(run.workflowId, run.version, tx),
+            };
+        const graph = target.graph;
+        await this.repository.startAttempt(
+          { ...base, mode: 'all', version: target.version, graph },
+          tx,
+        );
+        // The stored copy, without the keys redaction replaced: a node using one fails with
+        // `missing_key` rather than sending `[redacted]` to a third party.
+        const data = dropRedacted(run.trigger.value) as RunContext['trigger'];
+        const now = new Date();
+        await this.repository.writeNodeResult(
+          {
+            runId: run.id,
+            attempt,
+            nodeId: 'trigger',
+            status: 'succeeded',
+            output: data,
+            startedAt: now,
+            finishedAt: now,
+          },
+          tx,
+        );
+        const walk = { id: run.id, attempt, userId: run.userId, graph, tx };
+        await this.walk(walk, successors(graph.nodes.trigger!)[0] ?? null, { trigger: data });
+        return { runId: run.id, attempt };
+      }
+
+      const failed = results.find((row) => row.status === 'failed');
+      if (run.status !== 'failed' || !failed)
+        throw new ConflictException({
+          code: 'run_nothing_failed',
+          message: 'No node failed in the last attempt: re-run all instead',
+        });
+      const reused = results.filter(
+        (row) => row.status === 'succeeded' || row.status === 'skipped',
+      );
+      for (const row of reused) {
+        if (row.status !== 'succeeded') continue;
+        // purgedAt, not a null output: a purged output is null too (#300).
+        if (row.purgedAt) throw unavailable(`the output of ${row.nodeId} was purged`);
+        if (row.output?.truncated)
+          throw unavailable(`the output of ${row.nodeId} was too large to store`);
+      }
+      const graph = await this.versionGraph(run.workflowId, previous.version, tx);
+      await this.repository.startAttempt(
+        { ...base, mode: 'failed', version: previous.version, graph },
+        tx,
+      );
+      for (const row of reused) await this.repository.copyResult(row, attempt, tx);
+      const walk = { id: run.id, attempt, userId: run.userId, graph, tx };
+      await this.walk(walk, failed.nodeId, await this.context(walk));
+      return { runId: run.id, attempt };
+    });
+  }
+
+  /** The workflow's current version, if it is the user's and valid. */
+  private async runnableVersion(workflowId: string, userId: string) {
+    const current = await this.workflows.current(workflowId);
+    if (!current || current.userId !== userId || current.status !== 'valid')
+      throw new UnprocessableEntityException({
+        code: 'workflow_not_runnable',
+        message: 'The workflow was deleted or its current version is a draft',
+      });
+    return current;
+  }
+
+  private async versionGraph(workflowId: string, version: number, tx: Executor) {
+    return (await this.repository.graphOf(workflowId, version, tx))!;
   }
 
   /**

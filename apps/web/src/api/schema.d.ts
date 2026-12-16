@@ -305,6 +305,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{id}/rerun": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RunsController_rerun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workflows": {
         parameters: {
             query?: never;
@@ -1036,6 +1052,28 @@ export interface components {
         ReplaceWorkflowDto__schema0: string | number | boolean | components["schemas"]["ReplaceWorkflowDto__schema0"][] | {
             [key: string]: components["schemas"]["ReplaceWorkflowDto__schema0"];
         } | null;
+        RerunDto: {
+            /**
+             * @description Record verbose, token-free logs for this attempt
+             * @default false
+             */
+            debug: boolean;
+            /**
+             * @description `all` replays the trigger payload through every node; `failed` resumes at the failed node and reuses the outputs of the nodes that succeeded
+             * @enum {string}
+             */
+            mode: "all" | "failed";
+            /**
+             * @description Run the latest valid version instead of the original; only with `mode: all`
+             * @default false
+             */
+            useCurrentVersion: boolean;
+        };
+        RerunResponseDto: {
+            attempt: number;
+            /** Format: uuid */
+            runId: string;
+        };
         ResendConfirmationDto: {
             /** Format: email */
             email: string;
@@ -2055,6 +2093,85 @@ export interface operations {
             };
             /** @description `not_found`: no such run, or it belongs to someone else, or the run has no such attempt, or its graph has no such node */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    RunsController_rerun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RerunDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RerunResponseDto"];
+                };
+            };
+            /** @description `validation_failed`: one `errors[]` entry per invalid field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description `unauthorized`: no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description `foreign_origin`: cross-site request */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description `not_found`: no such run, or it belongs to someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description `run_running`: the current attempt has not ended; `run_nothing_failed`: mode `failed` on a run that succeeded; `run_payload_unavailable`: the trigger payload or an output it needs was purged or truncated */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description `rerun_option_not_allowed`: `useCurrentVersion` with mode `failed`; `workflow_not_runnable`: `useCurrentVersion` on a deleted workflow or a draft */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -11,6 +11,15 @@ export interface TriggeredWorkflow {
   readonly graph: WorkflowGraph;
 }
 
+/** A workflow's current version, for a re-run with `useCurrentVersion` (#229). */
+export interface CurrentWorkflow {
+  readonly userId: string;
+  /** Only a `valid` version can run. */
+  readonly status: 'draft' | 'valid';
+  readonly version: number;
+  readonly graph: WorkflowGraph;
+}
+
 /** An enabled trigger, as the scheduler polls it. */
 export interface EnabledTrigger {
   readonly triggerId: string;
@@ -65,6 +74,14 @@ export class WorkflowReader {
    */
   async owns(userId: string, workflowId: string): Promise<boolean> {
     return (await this.repository.byId(userId, workflowId)) !== undefined;
+  }
+
+  /** The live workflow's current version and graph; undefined once deleted. */
+  async current(workflowId: string): Promise<CurrentWorkflow | undefined> {
+    const row = await this.repository.current(workflowId);
+    return (
+      row && { userId: row.userId, status: row.status, version: row.version, graph: row.graph }
+    );
   }
 
   /** Every trigger of a live enabled workflow, for the scheduler's sweep (ADR-0025). */

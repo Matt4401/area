@@ -4,12 +4,12 @@ import { type WorkflowGraph, workflowGraph } from '@area/contracts';
 import type { ConfigService } from '@area/config';
 import { type Db, runMigrations } from '@area/db';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { WorkflowReader } from '#modules/workflow/workflow.reader.ts';
 import { EngineRepository } from './engine.repository.ts';
-import { nodeResults, nodeTries, outbox, runs } from './engine.schema.ts';
+import { nodeResults, nodeTries, outbox, runAttempts, runs } from './engine.schema.ts';
 import { EngineService } from './engine.service.ts';
 
 const IMAGE = 'postgres:18.7-alpine3.24'; // same tag as compose.yaml
@@ -40,16 +40,32 @@ let db: Db & { $client: { end(): Promise<void> } };
 let repo: EngineRepository;
 let n = 0;
 
-/** A fresh enabled workflow; `enabled: false` models a disabled one. */
-const setup = (g: WorkflowGraph, enabled = true) => {
+/**
+ * A fresh enabled workflow; `enabled: false` models a disabled one. `current` is what the
+ * workflow module holds now, for a re-run with `useCurrentVersion`.
+ */
+const setup = (
+  g: WorkflowGraph,
+  enabled = true,
+  current: { status: 'draft' | 'valid'; version: number; graph: WorkflowGraph } | null = {
+    status: 'valid',
+    version: 1,
+    graph: g,
+  },
+) => {
   const workflowId = crypto.randomUUID();
   const reader = {
     trigger: async (id: string) =>
       id === workflowId ? { workflowId, userId: user, enabled, version: 1, graph: g } : undefined,
+    current: async (id: string) =>
+      id === workflowId && current ? { userId: user, ...current } : undefined,
   } as unknown as WorkflowReader;
-  const service = new EngineService(reader, repo, {
-    getOrThrow: () => [1000, 5000, 25000],
-  } as unknown as ConfigService);
+  const service = new EngineService(
+    reader,
+    repo,
+    { getOrThrow: () => [1000, 5000, 25000] } as unknown as ConfigService,
+    db,
+  );
   const fire = (data: Record<string, unknown>, eventKey = `event-${++n}`) =>
     service.onEventDetected({ triggerId: workflowId, eventKey, data: data as never }, db);
   /** A connector's result for a try of `nodeId`; a 503 on try 1 of node_2 unless overridden. */
@@ -325,5 +341,218 @@ describe('a job result', () => {
     await result({ ...ok({ messageId: 'late' }), try: 5 }); // late result of a finished run
     await result({ ...ok({ messageId: 'late' }), try: 4 });
     expect(await rows(workflowId)).toEqual(failed);
+  });
+});
+
+describe('a re-run', () => {
+  const opts = { useCurrentVersion: false, debug: false };
+  /** chain(): node_2 succeeded, node_3 failed for good; the run ended failed on attempt 1. */
+  const failedRun = async (g = chain(), current?: Parameters<typeof setup>[2]) => {
+    const ctx = setup(g, true, current);
+    await ctx.fire({ title: 'Crash' });
+    await ctx.result(ok({ messageId: 'm1' }));
+    await ctx.result({
+      nodeId: 'node_3',
+      error: { code: 'channel_gone', message: 'no such channel', retryable: false },
+    });
+    const { run } = await rows(ctx.workflowId);
+    expect(run).toMatchObject({ status: 'failed', attempt: 1 });
+    return { ...ctx, runId: run!.id };
+  };
+  const attemptRows = async (runId: string, attempt: number) =>
+    Object.fromEntries(
+      (await db.select().from(nodeResults).where(eq(nodeResults.runId, runId)))
+        .filter((r) => r.attempt === attempt)
+        .map((r) => [r.nodeId, r]),
+    );
+  const refused = (promise: Promise<unknown>) =>
+    promise.then(
+      () => undefined,
+      (err: { getStatus(): number; getResponse(): { code: string } }) => [
+        err.getStatus(),
+        err.getResponse().code,
+      ],
+    );
+
+  test('all starts attempt 2 and runs every node again; attempt 1 stays as it was', async () => {
+    const { service, workflowId, runId } = await failedRun();
+    const before = await attemptRows(runId, 1);
+    expect(await service.rerun(user, runId, { mode: 'all', ...opts })).toEqual({
+      runId,
+      attempt: 2,
+    });
+    const { run, queued } = await rows(workflowId);
+    expect(run).toMatchObject({ attempt: 2, status: 'running', finishedAt: null });
+    expect(queued.at(-1)).toMatchObject({
+      nodeId: 'node_2',
+      attempt: 2,
+      try: 1,
+      params: { text: 'Crash' },
+    });
+    const second = await attemptRows(runId, 2);
+    expect(second.trigger).toMatchObject({
+      status: 'succeeded',
+      output: { value: { title: 'Crash' } },
+    });
+    expect(second.node_2).toMatchObject({ status: 'running' });
+    expect(await attemptRows(runId, 1)).toEqual(before);
+  });
+
+  test('failed reuses what succeeded and resumes at the failed node, without sending it again', async () => {
+    const { service, workflowId, runId, result } = await failedRun();
+    const jobsBefore = (await rows(workflowId)).queued.length;
+    await service.rerun(user, runId, { mode: 'failed', ...opts });
+
+    const { queued } = await rows(workflowId);
+    const newJobs = queued.slice(jobsBefore);
+    expect(newJobs).toEqual([
+      expect.objectContaining({ nodeId: 'node_3', attempt: 2, try: 1, params: { text: 'm1' } }),
+    ]);
+    const second = await attemptRows(runId, 2);
+    expect(second.node_2).toMatchObject({
+      status: 'succeeded',
+      output: { value: { messageId: 'm1' } },
+    });
+    expect(second.node_3).toMatchObject({ status: 'running' });
+
+    await result({ ...ok({}), nodeId: 'node_3', attempt: 2 });
+    const { run } = await rows(workflowId);
+    expect(run).toMatchObject({ attempt: 2, status: 'succeeded' });
+    const [attempt2] = await db
+      .select()
+      .from(runAttempts)
+      .where(and(eq(runAttempts.runId, runId), eq(runAttempts.attempt, 2)));
+    expect(attempt2).toMatchObject({ mode: 'failed', version: 1, status: 'succeeded' });
+  });
+
+  test('a result of the older attempt is ignored once a re-run started', async () => {
+    const { service, workflowId, runId, result } = await failedRun();
+    await service.rerun(user, runId, { mode: 'failed', ...opts });
+    const before = await rows(workflowId);
+    await result({ ...ok({}), nodeId: 'node_3', attempt: 1, try: 2 });
+    expect(await rows(workflowId)).toEqual(before);
+  });
+
+  test('a redelivered trigger event during a re-run replays nothing into the new attempt', async () => {
+    const ctx = setup(chain());
+    await ctx.fire({ title: 'Crash' }, 'same');
+    await ctx.result(ok({ messageId: 'm1' }));
+    await ctx.result({ nodeId: 'node_3', error: { code: 'x', message: 'x', retryable: false } });
+    const { run } = await rows(ctx.workflowId);
+    await ctx.service.rerun(user, run!.id, { mode: 'failed', ...opts });
+    const before = await rows(ctx.workflowId);
+    await ctx.fire({ title: 'Crash' }, 'same');
+    expect(await rows(ctx.workflowId)).toEqual(before);
+  });
+
+  test('useCurrentVersion runs the latest valid version, and is refused for failed', async () => {
+    const v2 = chain({ text: 'fixed' });
+    const { service, runId, workflowId } = await failedRun(chain(), {
+      status: 'valid',
+      version: 2,
+      graph: v2,
+    });
+    expect(
+      await refused(
+        service.rerun(user, runId, { mode: 'failed', useCurrentVersion: true, debug: false }),
+      ),
+    ).toEqual([422, 'rerun_option_not_allowed']);
+    await service.rerun(user, runId, { mode: 'all', useCurrentVersion: true, debug: false });
+    const [attempt2] = await db
+      .select()
+      .from(runAttempts)
+      .where(and(eq(runAttempts.runId, runId), eq(runAttempts.attempt, 2)));
+    expect(attempt2).toMatchObject({ mode: 'all', version: 2 });
+    // The walk reads version 2's graph from now on.
+    expect((await repo.getRun(runId))!.graph).toEqual(v2);
+    expect((await rows(workflowId)).run).toMatchObject({ version: 1, attempt: 2 });
+  });
+
+  test('useCurrentVersion on a draft or a deleted workflow is refused', async () => {
+    const draft = await failedRun(chain(), { status: 'draft', version: 2, graph: chain() });
+    expect(
+      await refused(
+        draft.service.rerun(user, draft.runId, {
+          mode: 'all',
+          useCurrentVersion: true,
+          debug: false,
+        }),
+      ),
+    ).toEqual([422, 'workflow_not_runnable']);
+    const deleted = await failedRun(chain(), null);
+    expect(
+      await refused(
+        deleted.service.rerun(user, deleted.runId, {
+          mode: 'all',
+          useCurrentVersion: true,
+          debug: false,
+        }),
+      ),
+    ).toEqual([422, 'workflow_not_runnable']);
+  });
+
+  test('a running run, a run with nothing failed and a stranger are refused', async () => {
+    const ctx = setup(chain());
+    await ctx.fire({ title: 'Crash' });
+    const { run } = await rows(ctx.workflowId);
+    expect(await refused(ctx.service.rerun(user, run!.id, { mode: 'all', ...opts }))).toEqual([
+      409,
+      'run_running',
+    ]);
+    await ctx.result(ok({ messageId: 'm1' }));
+    await ctx.result({ ...ok({}), nodeId: 'node_3' });
+    expect(await refused(ctx.service.rerun(user, run!.id, { mode: 'failed', ...opts }))).toEqual([
+      409,
+      'run_nothing_failed',
+    ]);
+    const stranger = '00000000-0000-4000-8000-00000000000b';
+    expect(await refused(ctx.service.rerun(stranger, run!.id, { mode: 'all', ...opts }))).toEqual([
+      404,
+      'not_found',
+    ]);
+    expect(await ctx.service.rerun(user, run!.id, { mode: 'all', ...opts })).toEqual({
+      runId: run!.id,
+      attempt: 2,
+    });
+  });
+
+  test('a purged trigger or a purged output it needs is refused, and nothing starts', async () => {
+    const all = await failedRun();
+    await db
+      .update(runs)
+      .set({ trigger: null, purgedAt: new Date() })
+      .where(eq(runs.id, all.runId));
+    expect(await refused(all.service.rerun(user, all.runId, { mode: 'all', ...opts }))).toEqual([
+      409,
+      'run_payload_unavailable',
+    ]);
+    expect((await rows(all.workflowId)).run).toMatchObject({ attempt: 1, status: 'failed' });
+
+    const failed = await failedRun();
+    await db
+      .update(nodeResults)
+      .set({ output: null, purgedAt: new Date() })
+      .where(and(eq(nodeResults.runId, failed.runId), eq(nodeResults.nodeId, 'node_2')));
+    expect(
+      await refused(failed.service.rerun(user, failed.runId, { mode: 'failed', ...opts })),
+    ).toEqual([409, 'run_payload_unavailable']);
+    expect(
+      await db.select().from(runAttempts).where(eq(runAttempts.runId, failed.runId)),
+    ).toHaveLength(1);
+  });
+
+  test('an output too large to store cannot be reused by re-run failed', async () => {
+    const ctx = setup(chain());
+    await ctx.fire({ title: 'Crash' });
+    await ctx.result(ok({ messageId: 'x'.repeat(70_000) }));
+    const { run } = await rows(ctx.workflowId);
+    // The stored copy is cut, so node_3 reading it fails with missing_key (ADR-0024).
+    const { byNode } = await rows(ctx.workflowId);
+    expect(byNode.node_2!.output).toMatchObject({ truncated: true });
+    expect(byNode.node_3).toMatchObject({ status: 'failed', error: { code: 'missing_key' } });
+    expect(await refused(ctx.service.rerun(user, run!.id, { mode: 'failed', ...opts }))).toEqual([
+      409,
+      'run_payload_unavailable',
+    ]);
   });
 });

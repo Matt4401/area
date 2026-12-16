@@ -19,6 +19,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { ProblemDetailsFilter } from '#modules/gateway/http/problem-details.filter.ts';
 import { WorkflowReader } from '#modules/workflow/workflow.reader.ts';
 import { EngineRepository } from './engine.repository.ts';
+import { EngineService } from './engine.service.ts';
 import { runAttempts, runs } from './engine.schema.ts';
 import { RunHistoryRepository } from './run-history.repository.ts';
 import { RunHistoryService } from './run-history.service.ts';
@@ -63,6 +64,9 @@ class StubWorkflowReader {
   owns(userId: string, workflowId: string) {
     return Promise.resolve(owners.get(workflowId) === userId);
   }
+  current() {
+    return Promise.resolve(undefined);
+  }
 }
 @Injectable()
 class StubAuthenticator implements Authenticator {
@@ -81,11 +85,12 @@ let db: Db & { $client: { end(): Promise<void> } };
 let app: NestFastifyApplication & INestApplication;
 let engine: EngineRepository;
 
-const call = async (url: string, user: string | null = alice) => {
+const call = async (url: string, user: string | null = alice, payload?: object) => {
   const res = await app.inject({
-    method: 'GET',
+    method: payload ? 'POST' : 'GET',
     url: `/api${url}`,
     headers: user ? { 'x-test-user': user } : {},
+    ...(payload ? { payload } : {}),
   });
   return { status: res.statusCode, body: res.json<Body>() };
 };
@@ -146,6 +151,18 @@ beforeAll(async () => {
     providers: [
       RunHistoryRepository,
       RunHistoryService,
+      { provide: EngineRepository, useFactory: () => engine },
+      {
+        provide: EngineService,
+        useFactory: (reader: WorkflowReader) =>
+          new EngineService(
+            reader,
+            engine,
+            { getOrThrow: () => [1000] } as unknown as ConfigService,
+            db,
+          ),
+        inject: [WorkflowReader],
+      },
       { provide: WorkflowReader, useClass: StubWorkflowReader },
       { provide: getDbToken('engine'), useValue: db },
       { provide: APP_PIPE, useClass: ZodValidationPipe },
@@ -506,5 +523,37 @@ describe('GET /api/runs/:id/nodes/:nodeId', () => {
   test("another user's run answers 404", async () => {
     const id = await branchingRun(bob);
     expect((await call(`/runs/${id}/nodes/trigger`)).status).toBe(404);
+  });
+});
+
+describe('POST /api/runs/:id/rerun', () => {
+  test('starts the next attempt and answers 202 with it', async () => {
+    const id = await branchingRun();
+    expect(await call(`/runs/${id}/rerun`, alice, { mode: 'all' })).toEqual({
+      status: 202,
+      body: { runId: id, attempt: 2 },
+    });
+    const { body } = await call(`/runs/${id}`);
+    expect(body).toMatchObject({ status: 'running', attempt: 2, shownAttempt: 2 });
+    expect((body.attempts as { mode: string }[]).map((a) => a.mode)).toEqual(['initial', 'all']);
+  });
+
+  test('answers each refusal with its problem code', async () => {
+    const id = await branchingRun();
+    expect(
+      await call(`/runs/${id}/rerun`, alice, { mode: 'failed', useCurrentVersion: true }),
+    ).toMatchObject({ status: 422, body: { code: 'rerun_option_not_allowed' } });
+    expect(await call(`/runs/${id}/rerun`, bob, { mode: 'all' })).toMatchObject({
+      status: 404,
+      body: { code: 'not_found' },
+    });
+    expect((await call(`/runs/${id}/rerun`, alice, { mode: 'some' })).body.code).toBe(
+      'validation_failed',
+    );
+    await call(`/runs/${id}/rerun`, alice, { mode: 'all' });
+    expect(await call(`/runs/${id}/rerun`, alice, { mode: 'all' })).toMatchObject({
+      status: 409,
+      body: { code: 'run_running' },
+    });
   });
 });

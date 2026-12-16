@@ -147,26 +147,120 @@ export class EngineRepository {
     return rows.length > 0 ? 'written' : 'ignored';
   }
 
-  /** The run with the graph of its version, for the walk to read the graph the run really has. */
+  /**
+   * The run with the graph of its current attempt's version, for the walk to read the graph the
+   * attempt really runs: a re-run with `useCurrentVersion` runs another version than the run's.
+   */
   async getRun(id: string, tx: Executor = this.db) {
     const [row] = await tx
       .select({
         id: runs.id,
+        workflowId: runs.workflowId,
         userId: runs.userId,
         attempt: runs.attempt,
         status: runs.status,
+        version: runAttempts.version,
+        debug: runAttempts.debug,
         graph: workflowVersions.graph,
       })
       .from(runs)
       .innerJoin(
+        runAttempts,
+        and(eq(runAttempts.runId, runs.id), eq(runAttempts.attempt, runs.attempt)),
+      )
+      .innerJoin(
         workflowVersions,
         and(
           eq(workflowVersions.workflowId, runs.workflowId),
-          eq(workflowVersions.version, runs.version),
+          eq(workflowVersions.version, runAttempts.version),
         ),
       )
       .where(eq(runs.id, id));
     return row;
+  }
+
+  /** The stored graph of a version. */
+  async graphOf(workflowId: string, version: number, tx: Executor = this.db) {
+    const [row] = await tx
+      .select({ graph: workflowVersions.graph })
+      .from(workflowVersions)
+      .where(
+        and(eq(workflowVersions.workflowId, workflowId), eq(workflowVersions.version, version)),
+      );
+    return row?.graph;
+  }
+
+  /**
+   * The run row, locked until the transaction ends, so two re-runs of one run never both start
+   * an attempt (one live attempt per run, ADR-0024).
+   */
+  async lockRun(id: string, tx: Executor) {
+    const [row] = await tx.select().from(runs).where(eq(runs.id, id)).for('update');
+    return row;
+  }
+
+  /** The node rows of an attempt, payloads included: what a re-run of the failed part reuses. */
+  attemptResults(runId: string, attempt: number, tx: Executor = this.db) {
+    return tx
+      .select()
+      .from(nodeResults)
+      .where(and(eq(nodeResults.runId, runId), eq(nodeResults.attempt, attempt)));
+  }
+
+  /** The attempt a run is on, with the version it runs. */
+  async currentAttempt(runId: string, attempt: number, tx: Executor = this.db) {
+    const [row] = await tx
+      .select()
+      .from(runAttempts)
+      .where(and(eq(runAttempts.runId, runId), eq(runAttempts.attempt, attempt)));
+    return row;
+  }
+
+  /**
+   * Starts attempt `attempt` of a run that ended: the run is `running` again on the new attempt,
+   * and the version it runs is stored (written on first use, like a new run's).
+   */
+  async startAttempt(
+    input: {
+      runId: string;
+      workflowId: string;
+      attempt: number;
+      mode: 'all' | 'failed';
+      version: number;
+      graph: WorkflowGraph;
+      debug: boolean;
+    },
+    tx: Executor,
+  ): Promise<void> {
+    await tx
+      .insert(workflowVersions)
+      .values({ workflowId: input.workflowId, version: input.version, graph: input.graph })
+      .onConflictDoUpdate({
+        target: [workflowVersions.workflowId, workflowVersions.version],
+        set: { createdAt: sql`${workflowVersions.createdAt}` },
+      });
+    await tx.insert(runAttempts).values({
+      runId: input.runId,
+      attempt: input.attempt,
+      mode: input.mode,
+      version: input.version,
+      debug: input.debug,
+    });
+    await tx
+      .update(runs)
+      .set({ attempt: input.attempt, status: 'running', finishedAt: null })
+      .where(eq(runs.id, input.runId));
+  }
+
+  /**
+   * Copies a node's ended row from an earlier attempt into a new one, as stored: a re-run of the
+   * failed part reads the outputs it reuses from its own attempt, and its canvas shows them.
+   */
+  async copyResult(row: typeof nodeResults.$inferSelect, attempt: number, tx: Executor) {
+    await tx
+      .insert(nodeResults)
+      .values({ ...row, attempt })
+      .onConflictDoNothing();
   }
 
   /** Ends a run and its current attempt; a run that already ended keeps its outcome. */
