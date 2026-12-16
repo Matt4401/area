@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ManifestAuth } from '@area/contracts';
 import * as oauth from 'oauth4webapi';
 import type { Tokens } from './connections.repository.ts';
@@ -10,6 +10,8 @@ export interface OAuthSettings {
   readonly allowedHosts: readonly string[];
   /** Client id and secret of a service, or undefined when it has none. */
   readonly clientFor: (service: string) => { id: string; secret: string } | undefined;
+  /** `OAUTH_<SERVICE>_INSTALL_URL`, unchecked: see `OAuthProviders.installUrl`. */
+  readonly installUrlFor?: (service: string) => string | undefined;
   /** Tests only: the fake provider speaks plain HTTP on localhost. */
   readonly allowInsecureRequests?: boolean;
 }
@@ -29,6 +31,16 @@ export function clientFromEnv(
   const secret = env[`${prefix}SECRET`];
   return id && secret ? { id, secret } : undefined;
 }
+
+/**
+ * `OAUTH_<SERVICE>_INSTALL_URL`: the provider's page where a user chooses what AREA can reach. It
+ * names the deployment's own app (`github.com/apps/<app>/…`), so it cannot be in the manifest.
+ */
+export const installUrlFromEnv = (
+  service: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string | undefined =>
+  env[`OAUTH_${service.toUpperCase().replaceAll('-', '_')}_INSTALL_URL`] || undefined;
 
 /** The provider refused or the exchange failed; `code` is the OAuth2 error code, if any. */
 export class OAuthFlowError extends Error {
@@ -173,7 +185,24 @@ export class OAuthProvider {
 /** Builds providers from manifests and the environment (ADR-0023). */
 @Injectable()
 export class OAuthProviders {
+  private readonly logger = new Logger('OAuthProviders');
+
   constructor(@Inject(OAUTH_SETTINGS) private readonly settings: OAuthSettings) {}
+
+  /**
+   * Where users of `service` choose what AREA can reach, or undefined. Users are sent there, so it
+   * obeys the rule of the other endpoints: `https`, on a host of `OAUTH_ALLOWED_HOSTS`.
+   */
+  installUrl(service: string): string | undefined {
+    const value = this.settings.installUrlFor?.(service);
+    if (value === undefined) return undefined;
+    const url = URL.canParse(value) ? new URL(value) : undefined;
+    if (url?.protocol === 'https:' && this.settings.allowedHosts.includes(url.hostname)) {
+      return url.toString();
+    }
+    this.logger.warn(`${service}: the install URL is not https or not in OAUTH_ALLOWED_HOSTS`);
+    return undefined;
+  }
 
   /** The provider of `service`, or why it cannot be connected (for the operator's log). */
   resolve(service: string, auth: OAuth2Auth): OAuthProvider | { problem: string } {

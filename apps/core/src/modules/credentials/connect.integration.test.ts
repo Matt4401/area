@@ -133,10 +133,13 @@ const catalog = {
     return manifest && { manifest };
   },
 };
+/** The `demo` service's install URL; most tests have none. */
+let installUrl: string | undefined;
 const settings: OAuthSettings = {
-  allowedHosts: ['127.0.0.1'],
+  allowedHosts: ['127.0.0.1', 'provider.example'],
   clientFor: (service) => (service === 'demo' ? CLIENT : undefined),
   allowInsecureRequests: true,
+  installUrlFor: () => installUrl,
 };
 
 beforeAll(async () => {
@@ -196,7 +199,10 @@ afterAll(async () => {
   await pg?.stop();
 });
 
-beforeEach(() => db.execute(sql`truncate connections, pending_authorizations`));
+beforeEach(async () => {
+  installUrl = undefined;
+  await db.execute(sql`truncate connections, pending_authorizations`);
+});
 
 const as = (userId: string) => ({ 'x-test-user': userId });
 
@@ -262,6 +268,27 @@ test('connecting stores the tokens and lists the service as connected', async ()
   expect(stored?.accessToken).toBe(issued.at(-1));
   expect(stored?.refreshToken).toMatch(/^ghr_/);
   expect(stored?.accessTokenExpiresAt?.getTime()).toBeGreaterThan(Date.now() + 7 * 3600_000);
+});
+
+test('a first connection goes on to the install page, a reconnection does not', async () => {
+  installUrl = 'https://provider.example/apps/area/installations/new';
+  const alice = randomUUID();
+  expect(await statusOf(alice)).toMatchObject({ installUrl });
+
+  // Refused: nothing to install, back to the web page.
+  const consent = await authorize(alice);
+  const refused = new URL(consent.searchParams.get('redirect_uri')!);
+  refused.searchParams.set('error', 'access_denied');
+  refused.searchParams.set('state', consent.searchParams.get('state')!);
+  expect(result(await callback(alice, refused))).toEqual(['/connections', 'access_denied']);
+
+  const page = await callback(alice, approve(await authorize(alice)));
+  expect(page.toString()).toBe(installUrl);
+  // Connected already, whether or not the user finishes on that page.
+  expect(await statusOf(alice)).toMatchObject({ status: 'connected' });
+
+  const again = await callback(alice, approve(await authorize(alice)));
+  expect(result(again)).toEqual(['/connections', 'connected']);
 });
 
 test('a callback whose state is missing, forged, expired or from another user stores nothing', async () => {

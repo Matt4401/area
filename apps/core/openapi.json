@@ -597,7 +597,7 @@
         ],
         "responses": {
           "302": {
-            "description": "To the web page `/connections?service=<service>&result=<connectionResult>`"
+            "description": "To the web page `/connections?service=<service>&result=<connectionResult>`, or to the service's `installUrl` on a first connection"
           },
           "401": {
             "description": "`unauthorized`: no valid session",
@@ -1733,6 +1733,10 @@
                 },
                 "connectable": {
                   "type": "boolean"
+                },
+                "installUrl": {
+                  "type": "string",
+                  "format": "uri"
                 }
               },
               "required": [

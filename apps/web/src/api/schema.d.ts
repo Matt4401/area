@@ -674,6 +674,8 @@ export interface components {
         ConnectionsResponseDto: {
             connections: {
                 connectable: boolean;
+                /** Format: uri */
+                installUrl?: string;
                 service: string;
                 /** @enum {string} */
                 status: "connected" | "revoked" | "not_connected";
@@ -1687,7 +1689,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description To the web page `/connections?service=<service>&result=<connectionResult>` */
+            /** @description To the web page `/connections?service=<service>&result=<connectionResult>`, or to the service's `installUrl` on a first connection */
             302: {
                 headers: {
                     [name: string]: unknown;

@@ -13,6 +13,11 @@ export const connectionsResponse = z.strictObject({
       status: connectionStatus,
       /** False when the server has no OAuth2 client for it: the client hides Connect. */
       connectable: z.boolean(),
+      /**
+       * The provider's page where the user chooses what AREA can reach in their account (a GitHub
+       * App's repositories). Absent when connecting the account is enough.
+       */
+      installUrl: z.url({ protocol: /^https$/ }).optional(),
     }),
   ),
 });

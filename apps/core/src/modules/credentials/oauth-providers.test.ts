@@ -1,7 +1,12 @@
 import type { ManifestAuth } from '@area/contracts';
 import * as oauth from 'oauth4webapi';
 import { describe, expect, test } from 'vitest';
-import { OAuthProvider, OAuthProviders, withKnownIssuer } from './oauth-providers.ts';
+import {
+  installUrlFromEnv,
+  OAuthProvider,
+  OAuthProviders,
+  withKnownIssuer,
+} from './oauth-providers.ts';
 
 const providers = new OAuthProviders({
   allowedHosts: ['accounts.example'],
@@ -60,6 +65,28 @@ test('a parameter core sets always wins, even if a manifest slipped one past the
   expect(url.searchParams.get('state')).toBe('state-1');
   expect(url.searchParams.get('redirect_uri')).toBe('https://area.example/cb');
   expect(url.searchParams.getAll('state')).toHaveLength(1);
+});
+
+test('an install URL is used only over https, on an allowed host', () => {
+  const installUrl = (value: string | undefined) =>
+    new OAuthProviders({
+      allowedHosts: ['accounts.example'],
+      clientFor: () => undefined,
+      installUrlFor: () => value,
+    }).installUrl('demo');
+  const good = 'https://accounts.example/apps/area/installations/new';
+  expect(installUrl(good)).toBe(good);
+  for (const bad of [
+    undefined,
+    'http://accounts.example/apps/area',
+    'https://evil.example/apps/area',
+    'javascript:alert(1)',
+    'not a url',
+  ]) {
+    expect(installUrl(bad), String(bad)).toBeUndefined();
+  }
+  expect(installUrlFromEnv('my-service', { OAUTH_MY_SERVICE_INSTALL_URL: good })).toBe(good);
+  expect(installUrlFromEnv('my-service', { OAUTH_MY_SERVICE_INSTALL_URL: '' })).toBeUndefined();
 });
 
 // GitHub publishes no metadata: its issuer is the origin core configures.
