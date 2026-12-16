@@ -13,6 +13,7 @@ x-hardening: &hardening
 # Managed by `pnpm new-connector` and `pnpm remove-connector`: do not edit by hand.
 include:
   - apps/connector-gmail/compose.yaml
+  - apps/connector-discord/compose.yaml
 
 services:
   web:
