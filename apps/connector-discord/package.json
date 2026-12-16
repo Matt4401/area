@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "test": "vitest run --exclude '**/*.db.test.ts'",
     "test:db": "vitest run .db.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "demo:discord": "node scripts/demo.mjs"
   },
   "dependencies": {
     "@area/config": "workspace:*",
