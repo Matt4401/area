@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@area/config';
-import type { Decision, NodeStatus, Payload, WorkflowGraph } from '@area/contracts';
+import {
+  appendLogLines,
+  type Decision,
+  type NodeStatus,
+  type Payload,
+  type WorkflowGraph,
+} from '@area/contracts';
 import { type Db, type DbTransaction, InjectDb } from '@area/db';
 import type { Message } from '@area/contracts';
 import { and, count, eq, isNotNull, sql } from 'drizzle-orm';
@@ -131,7 +137,7 @@ export class EngineRepository {
       error: input.error ? (redact(input.error, sensitive) as typeof input.error) : null,
       deadLettered: input.deadLettered ?? false,
       skippedBy: input.skippedBy ?? null,
-      logs: input.logs ? (redact(input.logs, sensitive) as string[]) : null,
+      logs: input.logs ? appendLogLines([], input.logs) : null,
       startedAt: input.startedAt ?? null,
       finishedAt: input.finishedAt ?? null,
     };
@@ -360,6 +366,26 @@ export class EngineRepository {
       )
       .returning({ nodeId: nodeResults.nodeId });
     return rows.length > 0;
+  }
+
+  /** Adds debug lines to a node's logs, scrubbed and within the cap (#230). */
+  async appendLogs(
+    key: { runId: string; attempt: number; nodeId: string },
+    lines: readonly string[],
+    tx: Executor = this.db,
+  ): Promise<void> {
+    if (lines.length === 0) return;
+    const where = and(
+      eq(nodeResults.runId, key.runId),
+      eq(nodeResults.attempt, key.attempt),
+      eq(nodeResults.nodeId, key.nodeId),
+    );
+    const [row] = await tx.select({ logs: nodeResults.logs }).from(nodeResults).where(where);
+    if (!row) return;
+    await tx
+      .update(nodeResults)
+      .set({ logs: appendLogLines(row.logs ?? [], lines) })
+      .where(where);
   }
 
   /** The stored output of every node that succeeded in the attempt, by node id. */

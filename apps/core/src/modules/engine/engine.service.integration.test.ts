@@ -556,3 +556,93 @@ describe('a re-run', () => {
     ]);
   });
 });
+
+describe('debug logs (#230)', () => {
+  const SECRET = 'sk-live-0123456789abcdef';
+  const failNode3 = { nodeId: 'node_3', error: { code: 'x', message: 'x', retryable: false } };
+  const nodeRow = async (runId: string, attempt: number, nodeId: string) =>
+    (await db.select().from(nodeResults).where(eq(nodeResults.runId, runId))).find(
+      (r) => r.attempt === attempt && r.nodeId === nodeId,
+    )!;
+
+  test('a normal attempt records no log line and sends no debug flag', async () => {
+    const ctx = setup(chain());
+    await ctx.fire({ title: 'Crash' });
+    await ctx.result({ try: 1 });
+    const { run, byNode, queued } = await rows(ctx.workflowId);
+    expect(byNode.node_2!.logs).toBeNull();
+    expect(byNode.trigger!.logs).toBeNull();
+    for (const job of queued) expect(job).not.toHaveProperty('debug');
+    expect(run!.attempt).toBe(1);
+  });
+
+  test('a debug re-run traces substitution, the job, connector lines and the retry delay', async () => {
+    const ctx = setup(chain());
+    await ctx.fire({ title: 'Crash' });
+    await ctx.result(ok({ messageId: 'm1' }));
+    await ctx.result(failNode3);
+    const { run } = await rows(ctx.workflowId);
+    await ctx.service.rerun(user, run!.id, {
+      mode: 'failed',
+      useCurrentVersion: false,
+      debug: true,
+    });
+
+    const { queued } = await rows(ctx.workflowId);
+    expect(queued.at(-1)).toMatchObject({ nodeId: 'node_3', attempt: 2, debug: true });
+    expect((await nodeRow(run!.id, 2, 'node_3')).logs).toEqual([
+      'param text: {{node_2.messageId}} → "m1"',
+      'job sent to connector.discord, try 1',
+    ]);
+
+    await ctx.result({
+      nodeId: 'node_3',
+      attempt: 2,
+      try: 1,
+      logs: ['POST discord.com/api/v10/channels/1/messages → HTTP 503 in 40 ms'],
+    });
+    expect((await nodeRow(run!.id, 2, 'node_3')).logs).toEqual([
+      'param text: {{node_2.messageId}} → "m1"',
+      'job sent to connector.discord, try 1',
+      'connector: POST discord.com/api/v10/channels/1/messages → HTTP 503 in 40 ms',
+      'try 1 failed with http_503: retry in 1000 ms',
+    ]);
+    // The retried job keeps the flag, so the connector logs the next try too.
+    expect((await rows(ctx.workflowId)).queued.at(-1)).toMatchObject({ try: 2, debug: true });
+  });
+
+  test('a debug re-run traces every rule of a condition and the branch', async () => {
+    const ctx = setup(graph('node_2'));
+    await ctx.fire({ kind: 'bug', title: 'Crash' });
+    await ctx.result({ ...failNode3, nodeId: 'node_2' });
+    const { run } = await rows(ctx.workflowId);
+    await ctx.service.rerun(user, run!.id, { mode: 'all', useCurrentVersion: false, debug: true });
+    expect((await nodeRow(run!.id, 2, 'node_1')).logs).toEqual([
+      'rule 1: trigger.kind eq "bug", actual "bug": matched',
+      'AND → branch then',
+    ]);
+    expect((await nodeRow(run!.id, 1, 'node_1')).logs).toBeNull();
+  });
+
+  test('no log line holds a token or a credential', async () => {
+    const ctx = setup(chain({ text: 'hi', api_key: SECRET }));
+    await ctx.fire({ title: `Bearer ${SECRET}` });
+    await ctx.result(ok({ messageId: 'm1' }));
+    await ctx.result(failNode3);
+    const { run } = await rows(ctx.workflowId);
+    await ctx.service.rerun(user, run!.id, { mode: 'all', useCurrentVersion: false, debug: true });
+    await ctx.result({
+      nodeId: 'node_2',
+      attempt: 2,
+      try: 1,
+      logs: [`GET api.example/x?access_token=${SECRET}`],
+    });
+    await ctx.result({ ...ok({}), nodeId: 'node_2', attempt: 2, try: 2 });
+    const logs = (await db.select().from(nodeResults).where(eq(nodeResults.runId, run!.id)))
+      .flatMap((r) => r.logs ?? [])
+      .join('\n');
+    expect(logs).toContain('param text: {{trigger.title}}');
+    expect(logs).toContain('access_token=[redacted]');
+    expect(logs).not.toContain(SECRET);
+  });
+});

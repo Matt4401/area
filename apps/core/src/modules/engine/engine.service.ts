@@ -9,6 +9,7 @@ import { ConfigService } from '@area/config';
 import {
   evaluateCondition,
   type KeyValues,
+  type Decision,
   type Message,
   type RerunRequest,
   type RerunResponse,
@@ -21,18 +22,47 @@ import { connectorQueue, deadLetterQueue, enqueue, retryQueue } from '@area/mess
 import { WorkflowReader } from '#modules/workflow/workflow.reader.ts';
 import { type Db, InjectDb } from '@area/db';
 import { type Executor, EngineRepository } from './engine.repository.ts';
-import { dropRedacted } from './engine.payload.ts';
+import { dropRedacted, redact } from './engine.payload.ts';
 
 interface Walk {
   id: string;
   attempt: number;
   userId: string;
   graph: WorkflowGraph;
+  /** The attempt records debug lines (#230). */
+  debug: boolean;
   /** The transaction of the message being handled: the walk's writes and jobs commit together. */
   tx: Executor;
 }
 
 type Failure = { code: string; message: string };
+
+/** A value as a debug line shows it: redacted by key, as JSON, at most 200 characters. */
+const shown = (value: unknown): string => {
+  const text = JSON.stringify(redact(value)) ?? 'undefined';
+  return text.length > 200 ? `${text.slice(0, 199)}…` : text;
+};
+
+/** How a condition decided, one line per rule and one for the branch (#230). */
+const decisionLines = (decision: Decision): string[] => [
+  ...decision.rules.map((rule, i) => {
+    const expected = rule.value === undefined ? '' : ` ${shown(rule.value)}`;
+    const actual = rule.actual === undefined ? 'missing' : shown(rule.actual);
+    const outcome = rule.error ?? (rule.matched ? 'matched' : 'not matched');
+    return `rule ${i + 1}: ${rule.key} ${rule.operator}${expected}, actual ${actual}: ${outcome}`;
+  }),
+  `${decision.join} → branch ${decision.branch ?? 'none'}`,
+];
+
+/** How each parameter holding a `{{ }}` reference resolved (#230). */
+const substitutionLines = (params: Record<string, unknown>, resolved: Record<string, unknown>) =>
+  Object.entries(params)
+    .filter(([, template]) => typeof template === 'string' && template.includes('{{'))
+    .map(([key, template]) => {
+      // Through redact by key first: a parameter named like a secret shows `[redacted]`.
+      const value = (redact({ [key]: resolved[key] }) as Record<string, unknown>)[key];
+      return `param ${key}: ${String(template)} → ${shown(value)}`;
+    });
 
 const unavailable = (what: string) =>
   new ConflictException({
@@ -144,6 +174,18 @@ export class EngineService {
     if (!recorded) return; // a concurrent delivery of this try won
 
     const key = { runId: run.id, attempt: run.attempt, nodeId: result.nodeId };
+    if (run.debug) {
+      const lines = (result.logs ?? []).map((line) => `connector: ${line}`);
+      if (failure) {
+        const next = retry
+          ? `retry in ${this.delays[result.try - 1]!} ms`
+          : failure.retryable
+            ? `dead-lettered after ${result.try} tries`
+            : 'not retryable';
+        lines.push(`try ${result.try} failed with ${failure.code}: ${next}`);
+      }
+      await this.repository.appendLogs(key, lines, tx);
+    }
     if (result.status === 'succeeded') {
       await this.repository.endNode({ ...key, status: 'succeeded', output: result.data }, tx);
       const context = await this.context(run);
@@ -225,7 +267,7 @@ export class EngineService {
           },
           tx,
         );
-        const walk = { id: run.id, attempt, userId: run.userId, graph, tx };
+        const walk = { id: run.id, attempt, userId: run.userId, graph, debug: request.debug, tx };
         await this.walk(walk, successors(graph.nodes.trigger!)[0] ?? null, { trigger: data });
         return { runId: run.id, attempt };
       }
@@ -252,7 +294,7 @@ export class EngineService {
         tx,
       );
       for (const row of reused) await this.repository.copyResult(row, attempt, tx);
-      const walk = { id: run.id, attempt, userId: run.userId, graph, tx };
+      const walk = { id: run.id, attempt, userId: run.userId, graph, debug: request.debug, tx };
       await this.walk(walk, failed.nodeId, await this.context(walk));
       return { runId: run.id, attempt };
     });
@@ -313,11 +355,18 @@ export class EngineService {
           error.code === 'missing_key'
             ? `missing: ${error.missing.map((m) => `${m.node}.${m.key}`).join(', ')}`
             : `incompatible types in rules ${error.rules.join(', ')}`;
-        await this.fail(run, nodeId, node, { code: error.code, message }, result.decision);
+        const logs = run.debug ? decisionLines(result.decision) : undefined;
+        await this.fail(run, nodeId, node, { code: error.code, message }, result.decision, logs);
         return 'failed' as const;
       }
       await this.repository.writeNodeResult(
-        { ...base, status: 'succeeded', decision: result.decision, finishedAt: new Date() },
+        {
+          ...base,
+          status: 'succeeded',
+          decision: result.decision,
+          logs: run.debug ? decisionLines(result.decision) : undefined,
+          finishedAt: new Date(),
+        },
         run.tx,
       );
       const untaken = result.branch === 'then' ? node.else : node.then;
@@ -332,11 +381,18 @@ export class EngineService {
         error.code === 'missing_key'
           ? `missing: ${error.missing.map((m) => `${m.node}.${m.key}`).join(', ')}`
           : `invalid reference ${error.reference}`;
-      await this.fail(run, nodeId, node, { code: error.code, message });
+      const logs = run.debug ? [`substitution failed: ${message}`] : undefined;
+      await this.fail(run, nodeId, node, { code: error.code, message }, undefined, logs);
       return 'failed' as const;
     }
+    const logs = run.debug
+      ? [
+          ...substitutionLines(node.params, input.value as Record<string, unknown>),
+          `job sent to ${workQueue(node.ref)}, try 1`,
+        ]
+      : undefined;
     await this.repository.writeNodeResult(
-      { ...base, status: 'running', input: input.value },
+      { ...base, status: 'running', input: input.value, logs },
       run.tx,
     );
     // Same transaction as the `running` row: the job is published if and only if the row exists.
@@ -353,6 +409,8 @@ export class EngineService {
         userId: run.userId,
         reaction: node.ref,
         params: input.value as KeyValues,
+        // Only on a debug attempt, so a normal job message stays as it was.
+        ...(run.debug ? { debug: true } : {}),
       },
     });
     return 'stop' as const;
@@ -365,6 +423,7 @@ export class EngineService {
     node: WorkflowNode,
     failure: Failure,
     decision?: Parameters<EngineRepository['writeNodeResult']>[0]['decision'],
+    logs?: string[],
   ) {
     const finishedAt = new Date();
     await this.repository.writeNodeResult(
@@ -374,6 +433,7 @@ export class EngineService {
         nodeId,
         status: 'failed',
         decision,
+        logs,
         error: { ...failure, retryable: false },
         startedAt: finishedAt,
         finishedAt,
