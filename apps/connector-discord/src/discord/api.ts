@@ -20,6 +20,7 @@ export interface RequestOptions {
 
 /** Discord's JSON error codes we tell apart (https://discord.com/developers/docs/topics/opcodes-and-status-codes). */
 const CANNOT_DM_USER = 50007;
+const TOO_MANY_PINS = 30003;
 
 /** Parts of a Discord error body we read: never its text, which is not ours to log. */
 interface ErrorBody {
@@ -65,7 +66,14 @@ async function failure(response: Response): Promise<DiscordError> {
     return new DiscordError('missing_permission', 'the bot lacks a permission for this', false);
   }
   if (status === 404) {
-    return new DiscordError('unknown_target', 'Discord does not know this channel or user', false);
+    return new DiscordError(
+      'unknown_target',
+      'Discord does not know this channel, message or user',
+      false,
+    );
+  }
+  if (body.code === TOO_MANY_PINS) {
+    return new DiscordError('pins_full', 'this channel has no room for another pin', false);
   }
   // 400 and the other 4xx: asking again gives the same answer.
   return new DiscordError('discord_rejected', `Discord answered ${status}`, false);
@@ -99,7 +107,7 @@ export class DiscordApi {
 
   /** Answers the parsed JSON body, or `null` for a `204`. */
   async request<T = unknown>(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PUT',
     path: string,
     options: RequestOptions = {},
   ): Promise<T> {

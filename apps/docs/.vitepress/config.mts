@@ -36,6 +36,10 @@ export default withMermaid(
         { text: 'Workflow Builder', link: '/builder' },
         { text: 'Accessibility report', link: '/accessibility' },
         {
+          text: 'Connectors',
+          items: [{ text: 'Discord', link: '/connectors/discord' }],
+        },
+        {
           text: 'Reference',
           items: [{ text: 'about.json and manifests', link: '/reference/about-json' }],
         },

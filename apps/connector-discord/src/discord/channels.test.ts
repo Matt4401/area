@@ -1,6 +1,6 @@
 import { MAX_PARAM_OPTIONS } from '@area/contracts';
 import { expect, test } from 'vitest';
-import { listChannels } from './channels.ts';
+import { listChannels, listServers } from './channels.ts';
 import { answer, fakeDiscord, id } from '../test-support.ts';
 
 const channel = (n: number, name: string, type: number, position = n) => ({
@@ -56,4 +56,17 @@ test('stops at MAX_PARAM_OPTIONS', async () => {
   expect(await listChannels(api)).toHaveLength(MAX_PARAM_OPTIONS);
   expect(guilds).toBe(2);
   expect(calls).toHaveLength(3);
+});
+
+test('lists the servers by name', async () => {
+  const { api } = fakeDiscord(() =>
+    answer(200, [
+      { id: id(900), name: 'Team' },
+      { id: id(901), name: 'Alpha' },
+    ]),
+  );
+  expect(await listServers(api)).toEqual([
+    { value: id(901), label: 'Alpha' },
+    { value: id(900), label: 'Team' },
+  ]);
 });

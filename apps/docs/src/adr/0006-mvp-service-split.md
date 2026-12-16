@@ -66,8 +66,15 @@ Actions are detected by polling (no webhooks at the MVP, see [MVP scope](../mvp.
 | GitHub  | REAction | `github.add_label`        | Add a label to an issue or a pull request                      |
 | GitHub  | REAction | `github.assign`           | Assign an issue or a pull request to a member                  |
 | Discord | Action   | `discord.message_posted`  | A message is posted in a channel, optionally filtered by a prefix (e.g. `!bug`); the bot's own messages are ignored |
+| Discord | Action   | `discord.bot_mentioned`   | Someone mentions the AREA bot in a channel                     |
+| Discord | Action   | `discord.emoji_added`     | A recent message gets a given emoji, e.g. a check mark to approve it |
+| Discord | Action   | `discord.member_joined`   | Someone joins a server, read from its welcome messages         |
 | Discord | REAction | `discord.send_message`    | The AREA bot posts in a channel                                |
 | Discord | REAction | `discord.send_dm`         | The AREA bot sends a direct message to a member                |
+| Discord | REAction | `discord.reply_to_message` | The AREA bot replies to a message                             |
+| Discord | REAction | `discord.send_gif`        | The AREA bot posts a GIF, found by keyword or from a link      |
+| Discord | REAction | `discord.send_rich_message` | The AREA bot posts a card (title, text, color, link, image)  |
+| Discord | REAction | `discord.pin_message`     | The AREA bot pins a message                                    |
 
 Identifiers are indicative; the connector manifests are the source of truth.
 

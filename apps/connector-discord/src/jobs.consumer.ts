@@ -11,9 +11,13 @@ import {
 } from '@area/connector-kit';
 import { type Db, InjectDb } from '@area/db';
 import { OnMessage } from '@area/messaging';
+import { BotMentioned } from './actions/bot-mentioned.ts';
+import { EmojiAdded } from './actions/emoji-added.ts';
+import { MemberJoined } from './actions/member-joined.ts';
 import { MessagePosted } from './actions/message-posted.ts';
 import { db } from './db/db.ts';
 import { discordApiProvider, DiscordService } from './discord/discord.service.ts';
+import { gifSearchProvider } from './gifs/klipy.provider.ts';
 import { manifest } from './manifest.ts';
 import { ChannelOptions } from './options.ts';
 import { DiscordReactions } from './reactions/reactions.ts';
@@ -38,8 +42,16 @@ export class JobsConsumer {
     private readonly tokens: TokenClient,
     private readonly reactions: DiscordReactions,
     messagePosted: MessagePosted,
+    botMentioned: BotMentioned,
+    emojiAdded: EmojiAdded,
+    memberJoined: MemberJoined,
   ) {
-    this.triggers = { 'discord.message_posted': messagePosted.poll };
+    this.triggers = {
+      'discord.message_posted': messagePosted.poll,
+      'discord.bot_mentioned': botMentioned.poll,
+      'discord.emoji_added': emojiAdded.poll,
+      'discord.member_joined': memberJoined.poll,
+    };
   }
 
   /**
@@ -77,6 +89,16 @@ export class JobsConsumer {
 
 @Module({
   controllers: [JobsConsumer],
-  providers: [discordApiProvider, DiscordService, MessagePosted, DiscordReactions, ChannelOptions],
+  providers: [
+    discordApiProvider,
+    gifSearchProvider,
+    DiscordService,
+    MessagePosted,
+    BotMentioned,
+    EmojiAdded,
+    MemberJoined,
+    DiscordReactions,
+    ChannelOptions,
+  ],
 })
 export class JobsModule {}

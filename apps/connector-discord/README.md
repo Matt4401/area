@@ -12,8 +12,15 @@ publication, migrations, poll ticks and reaction jobs) comes from
 | Id | Kind | Parameters | Outputs |
 | --- | --- | --- | --- |
 | `discord.message_posted` | Action | `channel` (picker), `prefix` (optional, e.g. `!bug`) | `content`, `author`, `authorId`, `messageId`, `url`, `postedAt` |
+| `discord.bot_mentioned` | Action | `channel` (picker) | same as `message_posted`; `content` comes without the mention |
+| `discord.emoji_added` | Action | `channel` (picker), `emoji` (`✅`, or `:name:` for a server's own) | `emoji`, `count`, then same as `message_posted` |
+| `discord.member_joined` | Action | `server` (picker) | `member`, `memberId`, `server`, `joinedAt` |
 | `discord.send_message` | REAction | `channel` (picker), `content` | `messageId`, `channelId`, `url` |
 | `discord.send_dm` | REAction | `user` (a Discord user id, or `{{ trigger.authorId }}`), `content` | `messageId`, `channelId` |
+| `discord.reply_to_message` | REAction | `channel` (picker), `messageId` (e.g. `{{ trigger.messageId }}`), `content` | `messageId` (the reply's), `channelId`, `url` |
+| `discord.send_gif` | REAction | `channel` (picker), `gif` (a keyword or an `https://` link), `content` (optional) | `messageId`, `channelId`, `url`, `gifUrl` |
+| `discord.send_rich_message` | REAction | `channel` (picker), `title`, and optional `content`, `color`, `link`, `image` | `messageId`, `channelId`, `url` |
+| `discord.pin_message` | REAction | `channel` (picker), `messageId` (e.g. `{{ trigger.messageId }}`) | `messageId`, `channelId` |
 
 - **message_posted** is polled every 30 s through the kit's `handlePollTick`
   ([ADR-0025](../../apps/docs/src/adr/0025-hooks-polling-and-event-identification.md)). It
@@ -25,13 +32,33 @@ publication, migrations, poll ticks and reaction jobs) comes from
   and the rest follow on the next ticks. The bot's own messages and system messages (joins,
   pins, boosts) are skipped. `prefix` is case-sensitive, and leading spaces are ignored. A 429
   pauses the trigger for Discord's `retry_after`.
-- **send_message** and **send_dm** send with `allowed_mentions: { parse: [] }`: a trigger's text
-  containing `@everyone` or a role pings nobody. Content over 2000 characters fails, it is never
+- **bot_mentioned** reads the channel the same way. It also accepts a mention of the role Discord
+  creates for the bot, which has the same name in the `@` menu. A plain reply to the bot is not a
+  mention.
+- **emoji_added** compares the channel's 100 latest messages at each poll with those that already
+  had the emoji, because Discord gives no date for a reaction. It fires once per message
+  (`eventKey = emoji:<emoji>:<message id>`), ignores the bot's own emoji, and counts an emoji put
+  on a message of the bot, so people can approve what a workflow posted. On the first poll, older
+  messages that have the emoji are taken as already done.
+- **member_joined** reads the welcome messages Discord posts in the server's system channel:
+  listing members would need a privileged intent. Without them it fails with
+  `welcome_messages_off`, visible in the connector's logs. Bots that join are ignored.
+- **reply_to_message** does not notify the author of the message. It fails with
+  `discord_rejected` when the message was deleted.
+- **send_gif** posts a link as text and Discord shows its preview. A keyword is searched on KLIPY
+  (see [GIF search](#gif-search)); the pick depends on the run, not on chance, so a repeated try
+  posts the same GIF.
+- **The messages the bot sends** (text, GIF or card) go out with `allowed_mentions: { parse: [] }`: a trigger's text
+  containing `@everyone` or a role pings nobody. Text over Discord's
+  limit (2000 characters, or 256 for a card's title and 4096 for its text) fails, it is never
   cut. Each send carries a `nonce` derived from `runId + attempt + nodeId` with
   `enforce_nonce`, so a try repeated after a crash returns the message already posted instead
   of posting it twice. The kit's `job_results` handles the rest of redeliveries (ADR-0024).
 
 ## Discord bot
+
+The full setup guide, with troubleshooting, is on the docs site:
+[Discord connector](../docs/src/connectors/discord.md).
 
 Do this once per deployment, with a Discord account that can manage the team's server.
 
@@ -41,15 +68,29 @@ Do this once per deployment, with a Discord account that can manage the team's s
    Never commit it, and never paste it in an issue or a log.
 3. Still on **Bot**: turn on **Message Content Intent**. Without it, `message_posted` reads
    empty messages. Leave **Public Bot** off, so only you can invite it.
-4. **OAuth2 → URL Generator**: scope `bot`, permissions **View Channels**, **Send Messages**
-   and **Read Message History** (that is `permissions=68608`). Open the generated URL and pick
+4. **OAuth2 → URL Generator**: scope `bot`, permissions **View Channels**, **Send Messages**,
+   **Read Message History**, **Embed Links** (GIFs and cards) and **Pin Messages** (that is
+   `permissions=2251799813770240`). Open the generated URL and pick
    the team server:
-   `https://discord.com/oauth2/authorize?client_id=<application id>&scope=bot&permissions=68608`
+   `https://discord.com/oauth2/authorize?client_id=<application id>&scope=bot&permissions=2251799813770240`
+   A bot already on the server keeps its old permissions until you open this URL again.
 5. Restart the connector: `docker compose up -d connector-discord`. Then
    `pnpm --filter @area/connector-discord dev:channels` should list the server's channels.
 
 For `send_dm`, find a member's id in Discord: **Settings → Advanced → Developer Mode**, then
 right-click the member and choose **Copy User ID**.
+
+## GIF search
+
+Optional. Without it, `send_gif` still posts GIF links, and a keyword fails with
+`gif_search_not_configured`.
+
+1. Create a free key on the [KLIPY partner panel](https://klipy.com/developers).
+2. Put it in `KLIPY_API_KEY` in the root `.env`, then `docker compose up -d connector-discord`.
+
+A test key allows 100 searches an hour for the whole deployment. Results are filtered at KLIPY's
+strictest level. Why KLIPY: Tenor closed its API in June 2026, and GIPHY requires its API to be
+called from the user's own device, which a connector running with no client open cannot do.
 
 ## Known limits
 
@@ -59,6 +100,8 @@ right-click the member and choose **Copy User ID**.
   users should not reach.
 - **DMs** reach only members who share a server with the bot and accept DMs from server members.
   Otherwise the node fails with `dm_closed`.
+- **emoji_added** does not say who added the emoji, and misses one added to a message older than
+  the 100 latest.
 - **The nonce only covers a few minutes**: Discord forgets a nonce after that. A repeated try
   inside that window is deduplicated, while a re-run (a new `attempt`) posts again, on purpose.
 - **A 429's wait** (`retry_after`) pauses a polled trigger until then. For a REAction it is
@@ -79,9 +122,13 @@ response body.
 | 403 with code 50007 | `dm_closed` | no |
 | other 403 | `missing_permission` | no |
 | 404 | `unknown_target` | no |
+| 400 with code 30003 | `pins_full` | no |
 | other 4xx | `discord_rejected` | no |
-| bad `channel` / `user` / empty `content` | `invalid_parameter` | no |
-| `content` over 2000 characters | `content_too_long` | no |
+| bad id, link, color or emoji, or a required text left empty | `invalid_parameter` | no |
+| a text over its limit | `content_too_long` | no |
+| KLIPY: 429 | `gif_search_limited` | yes |
+| KLIPY: 5xx, network error, timeout | `gif_search_unavailable` | yes |
+| KLIPY: no key set / key refused / nothing found | `gif_search_not_configured` / `gif_search_refused` / `gif_not_found` | no |
 
 ## Environment
 
@@ -89,6 +136,7 @@ response body.
 | ------------------------------------------ | -------- | ------------ | -------- |
 | `DISCORD_BOT_TOKEN`                        | yes      |              | app: the bot's token. It refuses to start without one. |
 | `DISCORD_API_URL`                          | no       | `https://discord.com/api/v10` | app: only the retry demo changes it |
+| `KLIPY_API_KEY`                            | no       |              | app: GIF search by keyword ([GIF search](#gif-search)) |
 | `CONNECTOR_DISCORD_DATABASE_URL`           | yes      |              | app: runtime role URL |
 | `CONNECTOR_DISCORD_DB_*`                   | no       | see [`@area/db`](../../packages/db/README.md#environment) | app: pool and timeouts |
 | `CONNECTOR_DISCORD_BROKER_URL`             | yes      |              | app: `amqp://connector-discord:<password>@rabbitmq:5672/area` |
@@ -102,7 +150,8 @@ In Compose, the URLs are built from `CONNECTOR_DISCORD_DB_OWNER_PASSWORD`,
 `CONNECTOR_DISCORD_DB_RUNTIME_PASSWORD` and `CONNECTOR_DISCORD_BROKER_PASSWORD` in the root
 `.env` (see `compose.yaml`). `.env.example` ships a placeholder `DISCORD_BOT_TOKEN`, so the
 stack starts without a bot: every Discord call then fails with `bot_token_invalid`. The app is on
-the `default` network as well as `data`, because `data` has no way out to discord.com.
+the `default` network as well as `data`, because `data` has no way out to discord.com and
+api.klipy.com.
 `GET /health` answers `503 degraded` while the broker is not reachable.
 
 ## Try it without core
@@ -120,6 +169,8 @@ pnpm dev:tick -- --param channel=<channel id>        # a new trigger, enabled no
 pnpm dev:tick -- --param channel=<channel id> --trigger <id printed above>
 pnpm dev:tick -- --param channel=<channel id> --param prefix='!bug' --trigger <id>
 pnpm dev:job  -- --reaction discord.send_message --param channel=<channel id> --param content='Hello'
+pnpm dev:tick -- --action discord.emoji_added --param channel=<channel id> --param emoji=✅
+pnpm dev:job  -- --reaction discord.send_gif --param channel=<channel id> --param gif=party
 pnpm dev:job  -- --reaction discord.send_dm --param user=<user id> --param content='Hello'
 ```
 
@@ -155,9 +206,11 @@ With `compose.dev.yaml` in play, run them with `COMPOSE_FILE=compose.yaml:compos
 | `src/manifest.ts` | Name, Actions and REActions. Validated at boot. |
 | `src/env.ts` | This connector's variables, on top of the base and database ones. |
 | `src/discord/api.ts` | The Discord REST client and its error mapping. |
-| `src/discord/channels.ts`, `src/options.ts` | The channel picker. |
-| `src/actions/message-posted.ts` | `discord.message_posted`. |
-| `src/reactions/reactions.ts` | `discord.send_message`, `discord.send_dm`. |
+| `src/discord/channels.ts`, `src/options.ts` | The channel and server pickers. |
+| `src/gifs/klipy.ts` | The GIF search. |
+| `src/actions/messages.ts` | Reading new messages, shared by the Actions. |
+| `src/actions/*.ts` | One file per Action. |
+| `src/reactions/reactions.ts` | Every REAction. |
 | `src/jobs.consumer.ts` | Handlers of its queue: poll ticks and reaction jobs. |
 | `src/db/schema.ts`, `src/db/migrations/` | The kit's tables (outbox, job results, trigger cursors and events); migrations generated by `pnpm db:generate`. |
 | `scripts/` | `dev:*` and `demo:discord`. |

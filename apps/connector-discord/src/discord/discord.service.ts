@@ -17,6 +17,7 @@ export const discordApiProvider = {
 @Injectable()
 export class DiscordService {
   private botId: Promise<string> | undefined;
+  private readonly botRoles = new Map<string, Promise<string | null>>();
 
   constructor(readonly api: DiscordApi) {}
 
@@ -30,5 +31,30 @@ export class DiscordService {
       },
     );
     return this.botId;
+  }
+
+  /**
+   * The role Discord created for the bot in a server, or null without one. It has the bot's name,
+   * so members easily pick it instead of the bot when they type `@`. Asked once per server.
+   */
+  botRoleId(guildId: string): Promise<string | null> {
+    let role = this.botRoles.get(guildId);
+    if (!role) {
+      role = this.findBotRole(guildId).catch((err: unknown) => {
+        this.botRoles.delete(guildId);
+        throw err;
+      });
+      this.botRoles.set(guildId, role);
+    }
+    return role;
+  }
+
+  private async findBotRole(guildId: string): Promise<string | null> {
+    const botId = await this.botUserId();
+    const roles = await this.api.request<{ id: string; tags?: { bot_id?: string } }[]>(
+      'GET',
+      `/guilds/${guildId}/roles`,
+    );
+    return roles.find((role) => role.tags?.bot_id === botId)?.id ?? null;
   }
 }

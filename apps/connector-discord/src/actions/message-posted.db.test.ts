@@ -12,7 +12,8 @@ import { db as connectorDb } from '../db/db.ts';
 import { outbox, triggerCursors } from '../db/schema.ts';
 import { snowflakeAt } from '../discord/params.ts';
 import { answer, fakeDiscord, id } from '../test-support.ts';
-import { type DiscordMessage, type MessageCursor, MessagePosted } from './message-posted.ts';
+import { MessagePosted } from './message-posted.ts';
+import type { DiscordMessage, MessageCursor } from './messages.ts';
 
 const migrationsFolder = fileURLToPath(new URL('../db/migrations', import.meta.url));
 let pg: TestPostgres;
