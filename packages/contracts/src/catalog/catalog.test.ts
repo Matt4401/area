@@ -150,6 +150,8 @@ describe('connectorManifest', () => {
       return connectorManifest.safeParse(m).success;
     };
     expect(withParams({ access_type: 'offline', prompt: 'consent' })).toBe(true);
+    expect(withParams({ permissions: '2048' })).toBe(true);
+    expect(withParams({ permissions: 'all' })).toBe(false);
     for (const reserved of [
       'state',
       'redirect_uri',
