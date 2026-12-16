@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { connectorManifest, serviceFields } from '../catalog/about.js';
 import { envelope, keyValues } from './envelope.js';
+import { JOB_LOG_LINES_MAX, LOG_LINE_MAX } from '../run/logs.js';
 
 // The six MVP message flows (apps/docs/src/mvp.md#message-flows, ADR-0008).
 // Payloads are strict: an unknown field is a validation error, which keeps
@@ -79,6 +80,8 @@ export const reactionJobV1 = envelope(
     userId: id,
     reaction: capability,
     params: keyValues,
+    /** The attempt records debug logs: the connector returns its lines in the result (#230). */
+    debug: z.boolean().optional(),
   }),
 );
 
@@ -91,6 +94,8 @@ export const jobError = z.strictObject({
 
 /** When the connector began a try and how long it took, so the engine records `tries[]` (ADR-0024). */
 const timing = { startedAt: z.iso.datetime(), durationMs: z.int().min(0) };
+/** Debug lines of a `debug` job, already scrubbed by the connector; absent otherwise (#230). */
+const logs = { logs: z.array(z.string().max(LOG_LINE_MAX)).max(JOB_LOG_LINES_MAX).optional() };
 
 /** connector → engine: outcome of one try of a reaction job. */
 export const jobResultV1 = envelope(
@@ -103,6 +108,7 @@ export const jobResultV1 = envelope(
       try: tryNumber,
       nodeId,
       ...timing,
+      ...logs,
       status: z.literal('succeeded'),
       data: keyValues,
     }),
@@ -112,6 +118,7 @@ export const jobResultV1 = envelope(
       try: tryNumber,
       nodeId,
       ...timing,
+      ...logs,
       status: z.literal('failed'),
       error: jobError,
     }),

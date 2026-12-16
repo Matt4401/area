@@ -67,6 +67,16 @@ const samples: Record<MessagePattern, unknown[]> = {
       reaction: 'discord.send_message',
       params: { channel: 'bugs', text: '{{ not evaluated }}' },
     },
+    {
+      runId: uuid(),
+      attempt: 2,
+      try: 1,
+      nodeId: 'node_3',
+      userId: uuid(),
+      reaction: 'discord.send_message',
+      params: {},
+      debug: true,
+    },
   ],
   'job.result.v1': [
     {
@@ -88,6 +98,7 @@ const samples: Record<MessagePattern, unknown[]> = {
       durationMs: 120,
       status: 'failed',
       error: { code: 'rate_limited', message: 'Discord said 429', retryable: true },
+      logs: ['POST discord.com/api/v10/channels/1/messages → HTTP 429'],
     },
   ],
   'token.request.v1': [{ userId: uuid(), service: 'github' }],
@@ -208,4 +219,12 @@ test('no schema but the token reply has a field meant for a secret', () => {
       secrets: pattern === 'token.reply.v1' ? ['accessToken'] : [],
     });
   }
+});
+
+test('a job result carries at most 50 debug lines of at most 500 characters', () => {
+  const failed = samples['job.result.v1'][1] as Record<string, unknown>;
+  for (const logs of [Array.from({ length: 51 }, () => 'x'), ['x'.repeat(501)]])
+    expect(parseMessage('job.result.v1', wrap('job.result.v1', { ...failed, logs })).ok).toBe(
+      false,
+    );
 });

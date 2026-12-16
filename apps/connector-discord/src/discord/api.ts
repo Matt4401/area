@@ -1,4 +1,4 @@
-import { ReactionError } from '@area/connector-kit';
+import { jobLog, ReactionError } from '@area/connector-kit';
 
 /**
  * A failure of the Discord API, with the code and retryability the engine acts on (#280).
@@ -125,6 +125,9 @@ export class DiscordApi {
       url.searchParams.set(key, String(value));
     }
 
+    // Debug log of a re-run attempt (#230): method, host and path only, never the query string.
+    const target = `${method} ${url.host}${url.pathname}`;
+    const sentAt = Date.now();
     let response: Response;
     try {
       response = await this.#fetcher(url, {
@@ -144,9 +147,11 @@ export class DiscordApi {
       });
     } catch {
       // Timeout, DNS, reset: the error text may name the URL, so only a fixed message leaves.
+      jobLog(`${target} → no answer after ${Date.now() - sentAt} ms`);
       throw new DiscordError('discord_unavailable', 'Discord could not be reached', true);
     }
 
+    jobLog(`${target} → HTTP ${response.status} in ${Date.now() - sentAt} ms`);
     if (!response.ok) throw await failure(response, options.userToken !== undefined);
     if (response.status === 204) return null as T;
     try {

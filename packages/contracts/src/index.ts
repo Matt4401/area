@@ -15,4 +15,5 @@ export * from './workflow/catalogue.js';
 export * from './api/workflow.js';
 export * from './run/node-result.js';
 export * from './run/run.js';
+export * from './run/logs.js';
 export * from './api/run.js';

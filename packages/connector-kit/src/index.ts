@@ -22,7 +22,7 @@ export {
   type PollTickOptions,
   pruneTriggerEvents,
 } from './poll.ts';
-export { classifyError, handleReactionJob, ReactionError } from './reaction.ts';
+export { classifyError, handleReactionJob, jobLog, ReactionError } from './reaction.ts';
 export { CORE_QUEUES, connectorQueue } from '@area/messaging';
 export { TokenClient } from './token.client.ts';
 export { OptionsFor, type OptionsContext, type OptionsProvider } from './options.ts';
