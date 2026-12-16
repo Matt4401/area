@@ -46,9 +46,14 @@ const { nodes: catalogue } = useCatalogue();
 const loadError = ref(false);
 /** The canvas mounts once the graph is there, so its first fit-to-view sees every node. */
 const loaded = ref(false);
-async function load() {
+/**
+ * The store outlives the page, so opening the page always loads again: the
+ * canvas mounts and changes made elsewhere show up (#365). Only the URL
+ * following a first save (a new workflow gets its id) keeps what is on screen.
+ */
+async function load(reopened = false) {
   const id = typeof route.params.id === 'string' ? route.params.id : undefined;
-  if (id && id === store.id) return;
+  if (!reopened && id && id === store.id) return;
   loadError.value = false;
   loaded.value = false;
   try {
@@ -58,7 +63,11 @@ async function load() {
     loadError.value = true;
   }
 }
-watch(() => route.params.id, load, { immediate: true });
+watch(
+  () => route.params.id,
+  () => load(),
+);
+void load(true);
 // A new workflow gets its id from its first save: put it in the URL.
 watch(
   () => store.id,

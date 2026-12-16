@@ -184,6 +184,20 @@ describe('builder page', () => {
     expect(await screen.findByText('Saved')).toBeVisible();
   });
 
+  it('draws the steps again when the same workflow is reopened (#365)', async () => {
+    const { router, fetch } = await openBuilder();
+    const add = { name: 'Add a step after Add a label (GitHub)' };
+    expect(await screen.findByRole('button', add)).toBeVisible();
+
+    await router.push('/workflows');
+    await waitFor(() => expect(screen.queryByRole('button', add)).toBeNull());
+    await router.push(`/workflows/${ID}`);
+
+    expect(await screen.findByRole('button', add)).toBeVisible();
+    const reads = fetch.mock.calls.filter(([r]) => r.method === 'GET' && r.url.endsWith(ID));
+    expect(reads).toHaveLength(2);
+  });
+
   it('refuses a second condition and says why', async () => {
     const user = userEvent.setup();
     const withCondition: WorkflowGraph = {
