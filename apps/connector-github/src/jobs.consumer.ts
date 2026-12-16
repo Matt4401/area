@@ -11,7 +11,7 @@ import {
 } from '@area/connector-kit';
 import { type Db, InjectDb } from '@area/db';
 import { OnMessage } from '@area/messaging';
-import { IssueOpened } from './actions/issue-opened.ts';
+import { GitHubActions } from './actions/actions.ts';
 import { db } from './db/db.ts';
 import { githubApiProvider, GitHubService } from './github/github.service.ts';
 import { manifest } from './manifest.ts';
@@ -32,10 +32,10 @@ export class JobsConsumer {
   constructor(
     @InjectDb(db.name) private readonly database: Db,
     private readonly tokens: TokenClient,
-    issueOpened: IssueOpened,
+    actions: GitHubActions,
     private readonly reactions: GitHubReactions,
   ) {
-    this.triggers = { 'github.issue_opened': issueOpened.poll };
+    this.triggers = actions.handlers;
   }
 
   /**
@@ -71,6 +71,6 @@ export class JobsConsumer {
 
 @Module({
   controllers: [JobsConsumer],
-  providers: [githubApiProvider, GitHubService, IssueOpened, GitHubReactions, RepositoryOptions],
+  providers: [githubApiProvider, GitHubService, GitHubActions, GitHubReactions, RepositoryOptions],
 })
 export class JobsModule {}

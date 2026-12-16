@@ -69,4 +69,34 @@ export class RepositoryOptions {
   comment(context: OptionsContext) {
     return this.list(context);
   }
+
+  @OptionsFor('github.pull_request_opened', 'repository')
+  pullRequestOpened(context: OptionsContext) {
+    return this.list(context);
+  }
+
+  @OptionsFor('github.workflow_run_failed', 'repository')
+  workflowRunFailed(context: OptionsContext) {
+    return this.list(context);
+  }
+
+  @OptionsFor('github.release_published', 'repository')
+  releasePublished(context: OptionsContext) {
+    return this.list(context);
+  }
+
+  @OptionsFor('github.create_issue', 'repository')
+  createIssue(context: OptionsContext) {
+    return this.list(context);
+  }
+
+  @OptionsFor('github.close_issue', 'repository')
+  closeIssue(context: OptionsContext) {
+    return this.list(context);
+  }
+
+  @OptionsFor('github.request_review', 'repository')
+  requestReview(context: OptionsContext) {
+    return this.list(context);
+  }
 }

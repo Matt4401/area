@@ -52,7 +52,7 @@ Extraction steps: move the module into a new app, replace in-process calls with 
 
 The MVP ships two connectors, one per side of our SME target ([ADR-0009](0009-target-customer.md)):
 
-- **GitHub** (dev side, OAuth 2.0): we come from an IT school and target SMEs; a company with a dev team will need GitHub sooner or later.
+- **GitHub** (dev side, OAuth 2.0 through a GitHub App, [ADR-0023](0023-delegated-credentials.md)): we come from an IT school and target SMEs; a company with a dev team will need GitHub sooner or later. Setup: [GitHub connector](../connectors/github.md).
 - **Discord** (communication, one AREA bot, OAuth 2.0 to know who manages which server): an SME needs a communication tool to receive what its workflows produce. Discord is the first choice because Microsoft Teams is too heavy for a simple MVP (Microsoft 365 tenant, app registration, admin consent). Teams or Slack can follow as a new connector without changing `core`.
 
 **Amended 2026-12-16: users connect their Discord account.** The first version had `auth: none`: every AREA user could read and post in every server the bot was in. That held for one company on one server, not for a public deployment.
@@ -68,10 +68,14 @@ Actions are detected by polling (no webhooks at the MVP, see [MVP scope](../mvp.
 | ------- | -------- | ------------------------- | -------------------------------------------------------------- |
 | GitHub  | Action   | `github.issue_opened`     | An issue is opened on a chosen repository                      |
 | GitHub  | Action   | `github.pull_request_opened` | A pull request is opened on a chosen repository             |
+| GitHub  | Action   | `github.workflow_run_failed` | A GitHub Actions run fails, on every branch or on one       |
+| GitHub  | Action   | `github.release_published` | A release is published on a chosen repository                 |
 | GitHub  | REAction | `github.create_issue`     | Create an issue (title, body, labels)                          |
 | GitHub  | REAction | `github.comment`          | Comment on an issue or a pull request                          |
 | GitHub  | REAction | `github.add_label`        | Add a label to an issue or a pull request                      |
 | GitHub  | REAction | `github.assign`           | Assign an issue or a pull request to a member                  |
+| GitHub  | REAction | `github.close_issue`      | Close an issue or a pull request, with an optional comment     |
+| GitHub  | REAction | `github.request_review`   | Ask a member to review a pull request                          |
 | Discord | Action   | `discord.message_posted`  | A message is posted in a channel, optionally filtered by a prefix (e.g. `!bug`); the bot's own messages are ignored |
 | Discord | Action   | `discord.bot_mentioned`   | Someone mentions the AREA bot in a channel                     |
 | Discord | Action   | `discord.emoji_added`     | A recent message gets a given emoji, e.g. a check mark to approve it |
@@ -83,7 +87,7 @@ Actions are detected by polling (no webhooks at the MVP, see [MVP scope](../mvp.
 | Discord | REAction | `discord.send_rich_message` | The AREA bot posts a card (title, text, color, link, image)  |
 | Discord | REAction | `discord.pin_message`     | The AREA bot pins a message                                    |
 
-Identifiers are indicative; the connector manifests are the source of truth.
+The connector manifests are the source of truth. The GitHub rows follow its manifest (updated 2026-12-15 with the nodes of #348); the Discord ones are indicative.
 
 #### Demo workflow: issue triage
 

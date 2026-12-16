@@ -39,6 +39,7 @@ export default withMermaid(
           text: 'Connectors',
           items: [
             { text: 'Discord', link: '/connectors/discord' },
+            { text: 'GitHub', link: '/connectors/github' },
             { text: 'Gmail', link: '/connectors/gmail' },
           ],
         },

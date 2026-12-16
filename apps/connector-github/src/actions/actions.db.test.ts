@@ -2,7 +2,7 @@
 // against a real PostgreSQL migrated with this connector's committed migrations, and a GitHub
 // that answers from memory.
 import { fileURLToPath } from 'node:url';
-import { handlePollTick, migrateConnector } from '@area/connector-kit';
+import { handlePollTick, migrateConnector, type PollFunction } from '@area/connector-kit';
 import type { Message } from '@area/contracts';
 import type { Db } from '@area/db';
 import { startPostgres, type TestPostgres } from '@area/db/testing';
@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { db } from '../db/db.ts';
 import { outbox } from '../db/schema.ts';
 import { answer, fakeGitHub } from '../test-support.ts';
-import { IssueOpened } from './issue-opened.ts';
+import { issueOpened, pullRequestOpened, releasePublished, workflowRunFailed } from './actions.ts';
 
 const migrationsFolder = fileURLToPath(new URL('../db/migrations', import.meta.url));
 let pg: TestPostgres;
@@ -58,7 +58,7 @@ function setup(repository = 'acme/app') {
     if (headers['if-none-match'] === state.etag) return answer(304, null, { etag: state.etag });
     return answer(200, state.issues, { etag: state.etag });
   });
-  const action = new IssueOpened(gh.api);
+  const action = { poll: issueOpened(gh.api) };
   const tokens = {
     forUser: () => Promise.resolve('ghu_test'),
     reportRejected: vi.fn(() => Promise.resolve()),
@@ -215,5 +215,186 @@ describe('github.issue_opened', () => {
     expect(await limited.tick({ now: new Date(start.getTime() + 121_000) })).toMatchObject({
       status: 'polled',
     });
+  });
+});
+
+/** A trigger of any Action, against a GitHub that answers `state.body` on every path. */
+function trigger(
+  make: (api: ReturnType<typeof fakeGitHub>['api']) => PollFunction,
+  params: Record<string, string>,
+) {
+  const triggerId = crypto.randomUUID();
+  const state: { body: unknown; etag: string } = { body: [], etag: '"a"' };
+  const gh = fakeGitHub(({ headers }) =>
+    headers['if-none-match'] === state.etag
+      ? answer(304, null, { etag: state.etag })
+      : answer(200, state.body, { etag: state.etag }),
+  );
+  const poll = make(gh.api);
+  const tick = () =>
+    handlePollTick(
+      database,
+      {
+        triggerId,
+        userId: crypto.randomUUID(),
+        action: 'github.any',
+        params,
+        enabledAt: ENABLED_AT,
+        expiresAt: '2099-01-01T00:00:00.000Z',
+      },
+      {
+        poll,
+        tokens: {
+          forUser: () => Promise.resolve('ghu_test'),
+          reportRejected: () => Promise.resolve(),
+        },
+      },
+    );
+  const events = async () =>
+    (await database.select().from(outbox))
+      .map((r) => r.message as Message<'event.detected.v1'>)
+      .filter((m) => m.payload.triggerId === triggerId);
+  return { state, tick, events, gh };
+}
+
+describe('github.pull_request_opened', () => {
+  const pr = (number: number, over: Record<string, unknown> = {}) => ({
+    id: 5000 + number,
+    number,
+    title: `PR ${number}`,
+    body: 'Fixes the crash.',
+    html_url: `https://github.com/acme/app/pull/${number}`,
+    created_at: '2026-12-15T10:00:00Z',
+    draft: false,
+    user: { login: 'ada' },
+    head: { ref: 'fix/crash' },
+    base: { ref: 'main' },
+    ...over,
+  });
+
+  test('a pull request opened since the trigger was enabled fires once, with the declared keys', async () => {
+    const t = trigger(pullRequestOpened, { repository: 'acme/app' });
+    t.state.body = [pr(8, { draft: true }), pr(7, { created_at: '2026-12-15T08:00:00Z' })];
+    await t.tick();
+    t.state.etag = '"b"';
+    await t.tick();
+    const sent = await t.events();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.payload).toMatchObject({
+      eventKey: 'pull_request:5008',
+      data: {
+        title: 'PR 8',
+        number: 8,
+        author: 'ada',
+        branch: 'fix/crash',
+        baseBranch: 'main',
+        draft: true,
+        url: 'https://github.com/acme/app/pull/8',
+      },
+    });
+    expect(t.gh.calls[0]!.url.pathname).toBe('/repos/acme/app/pulls');
+  });
+});
+
+describe('github.workflow_run_failed', () => {
+  const run = (id: number, failedAt: string, over: Record<string, unknown> = {}) => ({
+    id,
+    run_attempt: 1,
+    run_number: id - 100,
+    name: 'CI',
+    head_branch: 'main',
+    head_sha: 'abc123',
+    html_url: `https://github.com/acme/app/actions/runs/${id}`,
+    updated_at: failedAt,
+    actor: { login: 'ada' },
+    ...over,
+  });
+
+  test('each failed run since the trigger was enabled fires once, oldest failure first', async () => {
+    const t = trigger(workflowRunFailed, { repository: 'acme/app' });
+    t.state.body = {
+      workflow_runs: [
+        run(203, '2026-12-15T10:05:00Z'),
+        run(201, '2026-12-15T10:07:00Z'), // started earlier, failed later
+        run(200, '2026-12-15T08:00:00Z'), // before the trigger
+      ],
+    };
+    await t.tick();
+    await t.tick();
+    expect((await t.events()).map((m) => m.payload.eventKey)).toEqual(['run:203:1', 'run:201:1']);
+    expect((await t.events())[0]!.payload.data).toMatchObject({
+      workflow: 'CI',
+      branch: 'main',
+      commit: 'abc123',
+      author: 'ada',
+      runNumber: 103,
+      failedAt: '2026-12-15T10:05:00Z',
+    });
+    expect(Object.fromEntries(t.gh.calls[0]!.url.searchParams)).toMatchObject({
+      status: 'failure',
+    });
+  });
+
+  test('a re-run that fails again is a new event', async () => {
+    const t = trigger(workflowRunFailed, { repository: 'acme/app' });
+    t.state.body = { workflow_runs: [run(300, '2026-12-15T10:00:00Z')] };
+    await t.tick();
+    t.state.body = { workflow_runs: [run(300, '2026-12-15T10:20:00Z', { run_attempt: 2 })] };
+    t.state.etag = '"b"';
+    await t.tick();
+    expect((await t.events()).map((m) => m.payload.eventKey)).toEqual(['run:300:1', 'run:300:2']);
+  });
+
+  test('the branch filter goes to GitHub', async () => {
+    const t = trigger(workflowRunFailed, { repository: 'acme/app', branch: 'main' });
+    await t.tick();
+    expect(t.gh.calls[0]!.url.searchParams.get('branch')).toBe('main');
+  });
+});
+
+describe('github.release_published', () => {
+  const release = (id: number, publishedAt: string | null, over: Record<string, unknown> = {}) => ({
+    id,
+    tag_name: `v1.${id}.0`,
+    name: `Version 1.${id}`,
+    body: 'New things.',
+    html_url: `https://github.com/acme/app/releases/tag/v1.${id}.0`,
+    draft: publishedAt === null,
+    prerelease: false,
+    published_at: publishedAt,
+    author: { login: 'ada' },
+    ...over,
+  });
+
+  test('a published release fires once; drafts and older releases do not', async () => {
+    const t = trigger(releasePublished, { repository: 'acme/app' });
+    t.state.body = [
+      release(3, null),
+      release(2, '2026-12-15T10:00:00Z'),
+      release(1, '2026-12-14T10:00:00Z'),
+    ];
+    await t.tick();
+    t.state.etag = '"b"';
+    await t.tick();
+    const sent = await t.events();
+    expect(sent.map((m) => m.payload.eventKey)).toEqual(['release:2']);
+    expect(sent[0]!.payload.data).toMatchObject({
+      tag: 'v1.2.0',
+      name: 'Version 1.2',
+      notes: 'New things.',
+      prerelease: false,
+      author: 'ada',
+      publishedAt: '2026-12-15T10:00:00Z',
+    });
+  });
+
+  test('a draft published later fires then', async () => {
+    const t = trigger(releasePublished, { repository: 'acme/app' });
+    t.state.body = [release(4, null)];
+    await t.tick();
+    t.state.body = [release(4, '2026-12-15T11:00:00Z')];
+    t.state.etag = '"b"';
+    await t.tick();
+    expect((await t.events()).map((m) => m.payload.eventKey)).toEqual(['release:4']);
   });
 });
