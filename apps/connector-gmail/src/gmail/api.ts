@@ -1,4 +1,4 @@
-import { ReactionError } from '@area/connector-kit';
+import { jobLog, ReactionError } from '@area/connector-kit';
 
 export type QueryValue = string | number | readonly string[];
 
@@ -135,6 +135,9 @@ export class GmailApi {
       else url.searchParams.set(key, String(value));
     }
 
+    // Debug log of a re-run attempt (#230): method, host and path only, never the query string.
+    const target = `${method} ${url.host}${url.pathname}`;
+    const sentAt = Date.now();
     let response: Response;
     try {
       response = await this.fetcher(url, {
@@ -150,9 +153,11 @@ export class GmailApi {
       });
     } catch {
       // Timeout, DNS, reset: the error text may name the URL, so only a fixed message leaves.
+      jobLog(`${target} → no answer after ${Date.now() - sentAt} ms`);
       throw new GmailError('gmail_unavailable', 'Gmail could not be reached', true);
     }
 
+    jobLog(`${target} → HTTP ${response.status} in ${Date.now() - sentAt} ms`);
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null);
       throw failure(response.status, response.headers, body);

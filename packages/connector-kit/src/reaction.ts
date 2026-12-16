@@ -1,4 +1,5 @@
-import type { Message } from '@area/contracts';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { JOB_LOG_LINES_MAX, type Message, scrubLogLine } from '@area/contracts';
 import type { Db } from '@area/db';
 import { CORE_QUEUES, enqueue } from '@area/messaging';
 import { jobResults } from '@area/messaging/tables';
@@ -8,6 +9,20 @@ type Job = Message<'reaction.job.v1'>['payload'];
 type JobResult = Message<'job.result.v1'>;
 type JobFailure = Extract<JobResult['payload'], { status: 'failed' }>['error'];
 type JobData = Extract<JobResult['payload'], { status: 'succeeded' }>['data'];
+
+/** The debug lines of the job running in this async context; none outside a `debug` job. */
+const debugLines = new AsyncLocalStorage<string[]>();
+
+/**
+ * Adds a line to the debug log of the job being run, when its attempt asked for one (#230): the
+ * target endpoint and HTTP status of a third-party call, say. A no-op otherwise, so a client can
+ * call it on every request. Lines are scrubbed of credential-shaped text and capped; still, never
+ * pass a token, a header or a response body.
+ */
+export function jobLog(line: string): void {
+  const lines = debugLines.getStore();
+  if (lines && lines.length < JOB_LOG_LINES_MAX) lines.push(scrubLogLine(line));
+}
 
 /** Rows older than this are deleted when a job is claimed. */
 const RETENTION_MS = 7 * 24 * 3_600_000;
@@ -78,6 +93,7 @@ const resultMessage = (
   job: Job,
   startedAt: Date,
   outcome: { status: 'succeeded'; data: JobData } | { status: 'failed'; error: JobFailure },
+  logs?: string[],
 ): JobResult => ({
   id: crypto.randomUUID(),
   type: 'job.result',
@@ -90,6 +106,7 @@ const resultMessage = (
     nodeId: job.nodeId,
     startedAt: startedAt.toISOString(),
     durationMs: Date.now() - startedAt.getTime(),
+    ...(logs ? { logs } : {}),
     ...outcome,
   },
 });
@@ -155,11 +172,23 @@ export async function handleReactionJob(
   }
 
   const startedAt = new Date();
-  const outcome = await run(job).then(
+  // A `debug` job collects the lines `jobLog` writes while it runs, in this async context only.
+  const lines = job.debug ? [`${job.reaction} try ${job.try}`] : undefined;
+  const execute = () => run(job);
+  const outcome = await (lines ? debugLines.run(lines, execute) : execute()).then(
     (data) => ({ status: 'succeeded' as const, data }),
     (err: unknown) => ({ status: 'failed' as const, error: classifyError(err) }),
   );
-  const result = resultMessage(job, startedAt, outcome);
+  if (lines) {
+    const ms = Date.now() - startedAt.getTime();
+    const end =
+      outcome.status === 'succeeded'
+        ? `succeeded in ${ms} ms`
+        : `failed in ${ms} ms: ${outcome.error.code}, ${outcome.error.retryable ? 'retryable' : 'not retryable'}`;
+    lines.splice(JOB_LOG_LINES_MAX - 1);
+    lines.push(end);
+  }
+  const result = resultMessage(job, startedAt, outcome, lines);
   await db.transaction(async (tx) => {
     // No row updated: a redelivery already reported `interrupted`; do not send a second result.
     const stored = await tx

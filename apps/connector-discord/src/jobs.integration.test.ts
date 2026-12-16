@@ -149,6 +149,27 @@ describe('discord.send_message through handleReactionJob', () => {
       error: { code: 'discord_unavailable', retryable: true },
     });
   });
+
+  test('a debug job reports each Discord call and the outcome, a normal one reports none (#230)', async () => {
+    const { discord } = fakeDiscord((call) =>
+      call.method === 'GET' ? answer(200, { id: id(1), guild_id: id(2) }) : answer(503),
+    );
+    const send = new DiscordReactions(discord, new GifSearch(undefined)).sendMessage;
+    const params = { channel: id(1), content: 'x' };
+    const debug = job({ reaction: 'discord.send_message', params, debug: true });
+    const normal = job({ reaction: 'discord.send_message', params });
+    await handleReactionJob(db, debug, send);
+    await handleReactionJob(db, normal, send);
+
+    const logs = (await results(debug.runId))[0]!.payload.logs!;
+    expect(logs[0]).toBe('discord.send_message try 1');
+    expect(logs).toContainEqual(
+      expect.stringMatching(/^POST [^ ]+\/channels\/\d+\/messages → HTTP 503 in \d+ ms$/),
+    );
+    expect(logs.at(-1)).toMatch(/^failed in \d+ ms: discord_unavailable, retryable$/);
+    expect(logs.join('\n')).not.toMatch(/Bot |authorization/i);
+    expect((await results(normal.runId))[0]!.payload).not.toHaveProperty('logs');
+  });
 });
 
 describe('JobsConsumer', () => {
