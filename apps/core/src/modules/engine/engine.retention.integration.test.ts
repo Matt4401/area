@@ -42,7 +42,7 @@ const seed = async (version: number, ageDays: number | null, workflowId = crypto
       finishedAt,
     })
     .returning({ id: runs.id });
-  await db.insert(runAttempts).values({ runId: run!.id, attempt: 1 });
+  await db.insert(runAttempts).values({ runId: run!.id, attempt: 1, version });
   await db.insert(nodeResults).values({
     runId: run!.id,
     attempt: 1,
@@ -96,6 +96,24 @@ describe('run retention', () => {
     expect(run.purgedAt).toBeInstanceOf(Date);
     expect((await nodeOf(recent.runId))!.output).not.toBeNull();
     expect((await runOf(recent.runId))!.trigger).not.toBeNull();
+  });
+
+  test('never marks a node that held no payload as purged (#300)', async () => {
+    const { runId } = await seed(1, 15);
+    await db.insert(nodeResults).values({
+      runId,
+      attempt: 1,
+      nodeId: 'node_1',
+      status: 'skipped',
+      skippedBy: 'trigger',
+    });
+
+    await retention.purge();
+
+    const rows = await db.select().from(nodeResults).where(eq(nodeResults.runId, runId));
+    const byId = Object.fromEntries(rows.map((row) => [row.nodeId, row.purgedAt]));
+    expect(byId.trigger).toBeInstanceOf(Date);
+    expect(byId.node_1).toBeNull();
   });
 
   test('never touches a run that has not ended', async () => {

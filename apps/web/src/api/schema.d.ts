@@ -273,6 +273,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RunsController_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{id}/nodes/{nodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RunsController_inspect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workflows": {
         parameters: {
             query?: never;
@@ -830,6 +862,69 @@ export interface components {
                 username: string | null;
             };
         };
+        NodeInspectionDto: {
+            attempt: number;
+            deadLettered: boolean;
+            decision: {
+                /** @enum {string|null} */
+                branch: "then" | "else" | null;
+                /** @enum {string} */
+                join: "AND" | "OR";
+                rules: {
+                    actual?: components["schemas"]["NodeInspectionDto__schema2"];
+                    /** @enum {string} */
+                    error?: "missing_key" | "type_mismatch";
+                    key: string;
+                    matched: boolean;
+                    /** @enum {string} */
+                    operator: "eq" | "neq" | "contains" | "starts_with" | "gt" | "gte" | "lt" | "lte" | "is_null" | "not_null" | "empty" | "not_empty";
+                    value?: components["schemas"]["NodeInspectionDto__schema1"];
+                }[];
+            } | null;
+            error: {
+                code: string;
+                message: string;
+                retryable: boolean;
+            } | null;
+            /** Format: date-time */
+            finishedAt: string | null;
+            input: {
+                sizeBytes: number;
+                truncated: boolean;
+                value?: components["schemas"]["NodeInspectionDto__schema0"];
+            } | null;
+            logs: string[] | null;
+            nodeId: string;
+            output: {
+                sizeBytes: number;
+                truncated: boolean;
+                value?: components["schemas"]["NodeInspectionDto__schema0"];
+            } | null;
+            /** Format: date-time */
+            purgedAt: string | null;
+            skippedBy: string | null;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** @enum {string} */
+            status: "pending" | "running" | "succeeded" | "failed" | "skipped" | "canceled";
+            tries: {
+                delayMs: number | null;
+                durationMs: number;
+                errorCode: string | null;
+                number: number;
+                /** Format: date-time */
+                startedAt: string;
+            }[];
+        };
+        NodeInspectionDto__schema0: string | number | boolean | components["schemas"]["NodeInspectionDto__schema0"][] | {
+            [key: string]: components["schemas"]["NodeInspectionDto__schema0"];
+        } | null;
+        NodeInspectionDto__schema1: string | number | boolean | components["schemas"]["NodeInspectionDto__schema1"][] | {
+            [key: string]: components["schemas"]["NodeInspectionDto__schema1"];
+        } | null;
+        NodeInspectionDto__schema2: string | number | boolean | components["schemas"]["NodeInspectionDto__schema2"][] | {
+            [key: string]: components["schemas"]["NodeInspectionDto__schema2"];
+        } | null;
         ParamOptionsRequestDto: {
             /** @default {} */
             values: {
@@ -945,6 +1040,101 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        RunDetailDto: {
+            attempt: number;
+            attempts: {
+                attempt: number;
+                debug: boolean;
+                /** Format: date-time */
+                finishedAt: string | null;
+                /** @enum {string} */
+                mode: "initial" | "all" | "failed";
+                /** Format: date-time */
+                startedAt: string;
+                /** @enum {string} */
+                status: "running" | "succeeded" | "failed";
+                version: number;
+            }[];
+            errorCode: string | null;
+            /** Format: date-time */
+            finishedAt: string | null;
+            graph: {
+                nextNodeId: number;
+                nodes: {
+                    [key: string]: {
+                        /** @enum {string} */
+                        kind: "trigger";
+                        next: string | null;
+                        params: {
+                            [key: string]: components["schemas"]["RunDetailDto__schema0"];
+                        };
+                        ref: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "reaction";
+                        next: string | null;
+                        params: {
+                            [key: string]: components["schemas"]["RunDetailDto__schema0"];
+                        };
+                        ref: string;
+                    } | {
+                        else: string | null;
+                        /** @enum {string} */
+                        kind: "condition";
+                        params: {
+                            /** @enum {string} */
+                            join: "AND" | "OR";
+                            rules: {
+                                key: string;
+                                /** @enum {string} */
+                                operator: "eq" | "neq" | "contains" | "starts_with" | "gt" | "gte" | "lt" | "lte" | "is_null" | "not_null" | "empty" | "not_empty";
+                                value?: string | number | boolean;
+                            }[];
+                        };
+                        ref: null;
+                        then: string | null;
+                    };
+                };
+            };
+            /** Format: uuid */
+            id: string;
+            nodes: {
+                /** @enum {string|null} */
+                branch: "then" | "else" | null;
+                deadLettered: boolean;
+                error: {
+                    code: string;
+                    message: string;
+                    retryable: boolean;
+                } | null;
+                /** Format: date-time */
+                finishedAt: string | null;
+                nodeId: string;
+                skippedBy: string | null;
+                /** Format: date-time */
+                startedAt: string | null;
+                /** @enum {string} */
+                status: "pending" | "running" | "succeeded" | "failed" | "skipped" | "canceled";
+                tries: number;
+            }[];
+            /** Format: date-time */
+            purgedAt: string | null;
+            shownAttempt: number;
+            /** Format: date-time */
+            startedAt: string;
+            /** @enum {string} */
+            status: "running" | "succeeded" | "failed";
+            trigger: {
+                action: string;
+                eventKey: string;
+            };
+            version: number;
+            /** Format: uuid */
+            workflowId: string;
+        };
+        RunDetailDto__schema0: string | number | boolean | components["schemas"]["RunDetailDto__schema0"][] | {
+            [key: string]: components["schemas"]["RunDetailDto__schema0"];
+        } | null;
         RunPageDto: {
             items: {
                 attempt: number;
@@ -1787,6 +1977,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponseDto"];
+                };
+            };
+        };
+    };
+    RunsController_detail: {
+        parameters: {
+            query?: {
+                attempt?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetailDto"];
+                };
+            };
+            /** @description `unauthorized`: no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description `not_found`: no such run, or it belongs to someone else, or the run has no such attempt */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    RunsController_inspect: {
+        parameters: {
+            query?: {
+                attempt?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                nodeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeInspectionDto"];
+                };
+            };
+            /** @description `unauthorized`: no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description `not_found`: no such run, or it belongs to someone else, or the run has no such attempt, or its graph has no such node */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
                 };
             };
         };

@@ -107,7 +107,7 @@ export class EngineRepository {
           .where(and(eq(runs.workflowId, input.workflowId), eq(runs.eventKey, input.eventKey)));
         return { id: existing!.id, created: false };
       }
-      await tx.insert(runAttempts).values({ runId: row.id, attempt: 1 });
+      await tx.insert(runAttempts).values({ runId: row.id, attempt: 1, version: input.version });
       return { id: row.id, created: true };
     });
   }

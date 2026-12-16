@@ -1,7 +1,17 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, type Principal } from '@area/auth-kit';
-import { listRunsQuery, type RunPage, runPage } from '@area/contracts';
+import {
+  attemptQuery,
+  listRunsQuery,
+  type NodeInspection,
+  nodeId,
+  nodeInspection,
+  type RunDetail,
+  type RunPage,
+  runDetail,
+  runPage,
+} from '@area/contracts';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { ApiProblems } from '#modules/gateway/http/api-problems.decorator.ts';
@@ -10,8 +20,15 @@ import { RunHistoryService } from './run-history.service.ts';
 class RunPageDto extends createZodDto(runPage) {}
 class ListRunsQueryDto extends createZodDto(listRunsQuery) {}
 class WorkflowIdParams extends createZodDto(z.object({ id: z.uuid() })) {}
+class RunDetailDto extends createZodDto(runDetail) {}
+class NodeInspectionDto extends createZodDto(nodeInspection) {}
+class AttemptQueryDto extends createZodDto(attemptQuery) {}
+class RunIdParams extends createZodDto(z.object({ id: z.uuid() })) {}
+class RunNodeParams extends createZodDto(z.object({ id: z.uuid(), nodeId })) {}
 
 const UNAUTHORIZED = '`unauthorized`: no valid session';
+const RUN_NOT_FOUND =
+  '`not_found`: no such run, or it belongs to someone else, or the run has no such attempt';
 
 /**
  * Run history and inspection (ADR-0024, epic #225): what ran, what each node received, produced
@@ -36,5 +53,36 @@ export class RunsController {
     @Query() query: ListRunsQueryDto,
   ): Promise<RunPage> {
     return this.runs.list(user.userId, id, query);
+  }
+
+  /**
+   * The run, its attempts, and every node of the attempt's graph with status, timings, error and
+   * the branch a condition took. No payload: one cheap call colours the canvas; poll it while
+   * the run is `running`.
+   */
+  @Get('runs/:id')
+  @ApiOkResponse({ type: RunDetailDto })
+  @ApiProblems({ 401: UNAUTHORIZED, 404: RUN_NOT_FOUND })
+  detail(
+    @CurrentUser() user: Principal,
+    @Param() { id }: RunIdParams,
+    @Query() { attempt }: AttemptQueryDto,
+  ): Promise<RunDetail> {
+    return this.runs.detail(user.userId, id, attempt);
+  }
+
+  /**
+   * One node of one attempt: input, output, decision with each rule, error, tries and logs. A
+   * truncated payload keeps only its size; a purged one is null with `purgedAt` set.
+   */
+  @Get('runs/:id/nodes/:nodeId')
+  @ApiOkResponse({ type: NodeInspectionDto })
+  @ApiProblems({ 401: UNAUTHORIZED, 404: RUN_NOT_FOUND + ', or its graph has no such node' })
+  inspect(
+    @CurrentUser() user: Principal,
+    @Param() params: RunNodeParams,
+    @Query() { attempt }: AttemptQueryDto,
+  ): Promise<NodeInspection> {
+    return this.runs.inspect(user.userId, params.id, params.nodeId, attempt);
   }
 }

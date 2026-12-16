@@ -1,0 +1,144 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c4e799a7-905c-4e05-a599-8f8e1e1b55ee",
+  "prevIds": [
+    "5eb1e153-82bb-4756-ae9b-1e62dc97bee3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "run_attempts",
+        "mode"
+      ],
+      "writes": [
+        "s|col|public.run_attempts.mode",
+        "n|col|public.run_attempts.mode",
+        "e|col|public.run_attempts.mode"
+      ],
+      "reads": [
+        "n|tbl|public.run_attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "run_attempts",
+        "version"
+      ],
+      "writes": [
+        "s|col|public.run_attempts.version",
+        "n|col|public.run_attempts.version",
+        "e|col|public.run_attempts.version"
+      ],
+      "reads": [
+        "n|tbl|public.run_attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "run_attempts",
+        "debug"
+      ],
+      "writes": [
+        "s|col|public.run_attempts.debug",
+        "n|col|public.run_attempts.debug",
+        "e|col|public.run_attempts.debug"
+      ],
+      "reads": [
+        "n|tbl|public.run_attempts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "run_attempts"
+      ],
+      "writes": [
+        "s|ck|public.run_attempts.run_attempts_mode_known",
+        "n|ck|public.run_attempts.run_attempts_mode_known",
+        "e|ck|public.run_attempts.run_attempts_mode_known",
+        "n|con|public.run_attempts.run_attempts_mode_known"
+      ],
+      "reads": [
+        "n|tbl|public.run_attempts",
+        "n|sch|public",
+        "n|col|public.run_attempts.mode"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_attempts",
+        "name": "mode",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'initial'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_attempts",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_attempts",
+        "name": "debug",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "run_attempts",
+        "name": "run_attempts_mode_known",
+        "value": "\"mode\" IN ('initial', 'all', 'failed')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

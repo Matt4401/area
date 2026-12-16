@@ -41,7 +41,11 @@ export class EngineRetention {
         where (run_id, attempt, node_id) in (
           select n.run_id, n.attempt, n.node_id from node_results n
           join runs r on r.id = n.run_id
-          where n.purged_at is null and r.finished_at < ${payloadCutoff} limit ${BATCH}) returning 1`)) +
+          where n.purged_at is null and r.finished_at < ${payloadCutoff}
+            -- A row that never held a payload (skipped, canceled, a failure with no output) is
+            -- left unmarked, so the API never reports purged what was never stored (#300).
+            and (n.input is not null or n.output is not null or n.logs is not null)
+          limit ${BATCH}) returning 1`)) +
       (await this.batched(sql`
         update runs set trigger = null, purged_at = ${now}
         where id in (select id from runs
