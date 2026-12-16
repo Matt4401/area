@@ -2,7 +2,6 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { createConnectorApp } from '@area/connector-kit';
 import { connectorManifest, healthCheckResponse } from '@area/contracts';
 import { connector } from './connector.ts';
-import { JobsConsumer } from './jobs.consumer.ts';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -29,10 +28,6 @@ test('GET /health reports its database and broker down, without secrets', async 
   const app = await createConnectorApp({ ...connector, config: { ignoreEnvFile: true } });
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
-
-  // Every Action of the manifest is wired to a poll function. (Pickers: the kit checks them.)
-  const { triggers } = app.get(JobsConsumer, { strict: false }) as unknown as { triggers: object };
-  expect(Object.keys(triggers).sort()).toEqual(connector.manifest.actions.map((a) => a.id).sort());
 
   const res = await app.inject({ method: 'GET', url: '/health' });
   expect(res.statusCode).toBe(503);

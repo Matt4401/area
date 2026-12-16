@@ -219,10 +219,7 @@ describe('the REActions', () => {
     expect(replySubject('')).toBe('Re:');
   });
 
-  test('every declared REAction has a handler that publishes its declared outputs', () => {
-    const { gmail } = gmailWith();
-    const handlers = new GmailReactions(gmail).handlers;
-    expect(Object.keys(handlers).sort()).toEqual(manifest.reactions.map((r) => r.id).sort());
+  test('every declared REAction publishes the ids of the sent email', () => {
     for (const reaction of manifest.reactions) {
       expect(reaction.outputs.map((o) => o.key).sort()).toEqual(['messageId', 'threadId']);
     }

@@ -310,11 +310,3 @@ describe('discord.pin_message', () => {
     ).rejects.toMatchObject({ code: 'pins_full', retryable: false });
   });
 });
-
-test('handlers name every REAction of the manifest', async () => {
-  const { manifest } = await import('../manifest.ts');
-  const { discord } = discordAnswering();
-  expect(Object.keys(new DiscordReactions(discord, gifs).handlers).sort()).toEqual(
-    manifest.reactions.map((r) => r.id).sort(),
-  );
-});

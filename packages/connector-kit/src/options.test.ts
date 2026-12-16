@@ -7,7 +7,9 @@ import { dbEnv } from '@area/db';
 import { MessageFailure } from '@area/messaging';
 import { createConnectorApp } from './bootstrap.ts';
 import { connectorBaseEnv } from './env.ts';
+import { ActionHandler } from './nodes.ts';
 import { type OptionsContext, OptionsFor } from './options.ts';
+import type { PollFunction } from './poll.ts';
 import { TokenClient } from './token.client.ts';
 
 const text = (en: string) => ({ en });
@@ -72,8 +74,14 @@ class StrayOptions {
   }
 }
 
+@Injectable()
+class DemoNodes {
+  @ActionHandler('demo.posted')
+  readonly posted: PollFunction = async () => ({ events: [], cursor: null });
+}
+
 const appWith = async (providers: (new (...args: never[]) => unknown)[], m = manifest) => {
-  @Module({ providers })
+  @Module({ providers: [DemoNodes, ...providers] })
   class DemoModule {}
   const app = await createConnectorApp({
     manifest: m,

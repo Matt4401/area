@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PollError, type PollFunction } from '@area/connector-kit';
+import { ActionHandler, PollError, type PollFunction } from '@area/connector-kit';
 import { DiscordService } from '../discord/discord.service.ts';
 import { snowflakeOf } from '../discord/params.ts';
 import {
@@ -31,6 +31,7 @@ const SUPPRESS_JOIN_NOTIFICATIONS = 1;
 export class MemberJoined {
   constructor(private readonly discord: DiscordService) {}
 
+  @ActionHandler('discord.member_joined')
   readonly poll: PollFunction = discordPoll(async ({ params, cursor, enabledAt, maxEvents }) => {
     const guildId = snowflakeOf(params, 'server');
     const { api } = this.discord;

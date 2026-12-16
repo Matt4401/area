@@ -118,19 +118,23 @@ export async function readNewMessages(
  * skips the ticks of this trigger (ADR-0025). Only a refused user token gets a `status` of 401,
  * which reports the connection as rejected: a refused bot token says nothing about the user.
  */
+export async function asPoll<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (err) {
+    if (err instanceof DiscordError) {
+      throw new PollError(err.code, err.message, {
+        retryAfterMs: err.retryAfterMs,
+        ...(err.code === 'token_revoked' ? { status: 401 } : {}),
+      });
+    }
+    if (err instanceof ReactionError) throw new PollError(err.code, err.message);
+    throw err;
+  }
+}
+
+/** A poll function whose Discord failures are reported by `asPoll`. */
 export const discordPoll =
   (poll: PollFunction): PollFunction =>
-  async (context) => {
-    try {
-      return await poll(context);
-    } catch (err) {
-      if (err instanceof DiscordError) {
-        throw new PollError(err.code, err.message, {
-          retryAfterMs: err.retryAfterMs,
-          ...(err.code === 'token_revoked' ? { status: 401 } : {}),
-        });
-      }
-      if (err instanceof ReactionError) throw new PollError(err.code, err.message);
-      throw err;
-    }
-  };
+  (context) =>
+    asPoll(() => poll(context));

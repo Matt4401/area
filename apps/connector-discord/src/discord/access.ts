@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { type PollFunction, ReactionError, TokenClient } from '@area/connector-kit';
+import { type GuardedNode, NodeGuard, ReactionError, TokenClient } from '@area/connector-kit';
 import type { KeyValues } from '@area/contracts';
 import { MessageFailure } from '@area/messaging';
+import { asPoll } from '../actions/messages.ts';
 import { type DiscordApi, DiscordError } from './api.ts';
 import { botServers, type Server } from './channels.ts';
 import { DiscordService } from './discord.service.ts';
@@ -98,15 +99,16 @@ export class DiscordAccess {
     }
   }
 
-  /** An Action's poll function that runs only after `check`. */
-  guard(poll: PollFunction): PollFunction {
-    return async (context) => {
-      if (!context.accessToken) {
+  /** The check in front of every Action and REAction of this connector, run by the kit. */
+  @NodeGuard()
+  async guard({ kind, userId, params, accessToken }: GuardedNode): Promise<void> {
+    if (kind === 'reaction') return this.checkJob(userId, params);
+    await asPoll(async () => {
+      if (!accessToken) {
         throw new DiscordError('token_not_connected', 'Discord is not connected', false);
       }
-      await this.check(context.accessToken, context.params);
-      return poll(context);
-    };
+      await this.check(accessToken, params);
+    });
   }
 
   private async ownsChannel(token: string, channelId: string): Promise<boolean> {

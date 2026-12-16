@@ -24,5 +24,14 @@ export {
 } from './poll.ts';
 export { classifyError, handleReactionJob, jobLog, ReactionError } from './reaction.ts';
 export { CORE_QUEUES, connectorQueue } from '@area/messaging';
+export {
+  ActionHandler,
+  type GuardedNode,
+  NodeGuard,
+  type NodeGuardFunction,
+  NodeRunner,
+  ReactionHandler,
+  type ReactionFunction,
+} from './nodes.ts';
 export { TokenClient } from './token.client.ts';
 export { OptionsFor, type OptionsContext, type OptionsProvider } from './options.ts';

@@ -1,11 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { ReactionError } from '@area/connector-kit';
-import type { KeyValues, Message } from '@area/contracts';
+import { ReactionError, type ReactionFunction, ReactionHandler } from '@area/connector-kit';
+import type { KeyValues } from '@area/contracts';
 import { GitHubService } from '../github/github.service.ts';
 import { numberOf, repositoryOf, textOf } from '../github/params.ts';
-
-type Job = Message<'reaction.job.v1'>['payload'];
-export type Reaction = (job: Job) => Promise<KeyValues>;
 
 const repoPath = (params: KeyValues) => {
   const { owner, repo } = repositoryOf(params);
@@ -45,9 +42,9 @@ const labelsOf = (params: KeyValues) => {
 export class GitHubReactions {
   constructor(private readonly github: GitHubService) {}
 
-  /** A throw before the call (bad parameter) must be a rejection: `handleReactionJob` only catches those. */
   /** `github.add_label`. */
-  readonly addLabel: Reaction = async (job) => {
+  @ReactionHandler('github.add_label')
+  readonly addLabel: ReactionFunction = async (job) => {
     const path = issuePath(job.params);
     const label = textOf(job.params, 'label', 50);
     return await this.github.withToken(job.userId, async (token, api) => {
@@ -59,7 +56,8 @@ export class GitHubReactions {
   };
 
   /** `github.assign`. */
-  readonly assign: Reaction = async (job) => {
+  @ReactionHandler('github.assign')
+  readonly assign: ReactionFunction = async (job) => {
     const path = issuePath(job.params);
     const assignee = textOf(job.params, 'assignee', 39);
     return await this.github.withToken(job.userId, async (token, api) => {
@@ -79,7 +77,8 @@ export class GitHubReactions {
   };
 
   /** `github.comment`. */
-  readonly comment: Reaction = async (job) => {
+  @ReactionHandler('github.comment')
+  readonly comment: ReactionFunction = async (job) => {
     const path = issuePath(job.params);
     const body = textOf(job.params, 'body', 65_536);
     return await this.github.withToken(job.userId, async (token, api) => {
@@ -94,7 +93,8 @@ export class GitHubReactions {
   };
 
   /** `github.create_issue`. Not deduplicated by GitHub, like `comment`: see the README. */
-  readonly createIssue: Reaction = async (job) => {
+  @ReactionHandler('github.create_issue')
+  readonly createIssue: ReactionFunction = async (job) => {
     const path = `${repoPath(job.params)}/issues`;
     const title = textOf(job.params, 'title', 256);
     const body = optionalText(job.params, 'body', 65_536);
@@ -108,7 +108,8 @@ export class GitHubReactions {
   };
 
   /** `github.close_issue`: an optional comment first, then the close with its reason. */
-  readonly closeIssue: Reaction = async (job) => {
+  @ReactionHandler('github.close_issue')
+  readonly closeIssue: ReactionFunction = async (job) => {
     const path = issuePath(job.params);
     const comment = optionalText(job.params, 'comment', 65_536);
     const reason = job.params.reason === 'not_planned' ? 'not_planned' : 'completed';
@@ -123,7 +124,8 @@ export class GitHubReactions {
   };
 
   /** `github.request_review`. */
-  readonly requestReview: Reaction = async (job) => {
+  @ReactionHandler('github.request_review')
+  readonly requestReview: ReactionFunction = async (job) => {
     const path = `${repoPath(job.params)}/pulls/${numberOf(job.params, 'pullNumber')}`;
     const reviewer = textOf(job.params, 'reviewer', 39);
     return await this.github.withToken(job.userId, async (token, api) => {
@@ -139,16 +141,4 @@ export class GitHubReactions {
       return { reviewers: logins.join(','), url: res.data.html_url };
     });
   };
-
-  /** By REAction id, as the engine names them in `reaction.job`. */
-  get handlers(): Readonly<Record<string, Reaction>> {
-    return {
-      'github.add_label': this.addLabel,
-      'github.assign': this.assign,
-      'github.comment': this.comment,
-      'github.create_issue': this.createIssue,
-      'github.close_issue': this.closeIssue,
-      'github.request_review': this.requestReview,
-    };
-  }
 }

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type PollFunction, ReactionError } from '@area/connector-kit';
+import { ActionHandler, type PollFunction, ReactionError } from '@area/connector-kit';
 import type { KeyValues } from '@area/contracts';
 import { DiscordService } from '../discord/discord.service.ts';
 import { compareSnowflakes, snowflakeOf } from '../discord/params.ts';
@@ -75,6 +75,7 @@ const isCursor = (value: unknown): value is EmojiCursor => {
 export class EmojiAdded {
   constructor(private readonly discord: DiscordService) {}
 
+  @ActionHandler('discord.emoji_added')
   readonly poll: PollFunction = discordPoll(async ({ params, cursor, enabledAt, maxEvents }) => {
     const channelId = snowflakeOf(params, 'channel');
     const emoji = emojiOf(params);
