@@ -157,7 +157,7 @@ To add a table, a migration or a database, follow [packages/db/README.md](packag
 
 ### Connectors
 
-A connector (one per Service) is a service of its own (ADR-0001, ADR-0006), generated from [`apps/connector-template`](apps/connector-template/). Shared logic lives in [`@area/connector-kit`](packages/connector-kit/): `bootstrapConnector` (Nest on Fastify, validated config, its `DbModule`, its broker client and outbox relay, a heartbeat to `core.catalog` every 30 s, `GET /health`, manifest validated at boot then published to `core.catalog`, consumer of its queue `connector.<name>`), `TokenClient`, `@OptionsFor` (the options of a dynamic `select` parameter, from the user's account) and `migrateConnector`. A connector holds only what is specific to it.
+A connector (one per Service) is a service of its own (ADR-0001, ADR-0006), generated from [`apps/connector-template`](apps/connector-template/). Shared logic lives in [`@area/connector-kit`](packages/connector-kit/): `bootstrapConnector` (Nest on Fastify, validated config, its `DbModule`, its broker client and outbox relay, a heartbeat to `core.catalog` every 30 s, `GET /health`, manifest validated at boot then published to `core.catalog`, consumer of its queue `connector.<name>`), `TokenClient`, `@ActionHandler` and `@ReactionHandler` (the code of each node), `@NodeGuard` (a check before every node), `@OptionsFor` (the options of a dynamic `select` parameter, from the user's account) and `migrateConnector`. A connector holds only what is specific to it.
 
 ```sh
 pnpm new-connector github
@@ -197,10 +197,10 @@ Then edit, in the new folder only:
 | `src/manifest.ts`    | Describe the Service and declare its Actions and REActions, with their parameters and outputs (typed `ConnectorManifest`, validated at boot, see the [about.json reference](apps/docs/src/reference/about-json.md)). |
 | `src/env.ts`         | Add the connector's variables to `connectorBaseEnv` with `.extend()`.                       |
 | `src/db/schema.ts`   | Declare its tables, then `pnpm db:generate -- --name <change>` ([packages/db](packages/db/README.md#add-a-table-and-a-migration)). Inject the database with `@InjectDb(db.name)`. |
-| `src/connector.ts`   | Add the connector's Nest modules to `imports`.                                              |
-| `src/jobs.consumer.ts` | Handle its poll ticks and REAction jobs (see below).                                      |
+| `src/connector.ts`   | Add other Nest modules to `imports`, if it needs any.                                       |
+| `src/nodes.module.ts` | List the providers that hold its `@ActionHandler` and `@ReactionHandler` functions (see below). |
 | `README.md`          | List the variables you added.                                                               |
-| `examples/`          | Sketches of an Action and a REAction. Delete them once they are implemented (#36, #37).     |
+| `examples/`          | Sketches of an Action and a REAction. Delete them once yours are written.                   |
 
 Commit the new folder, `compose.base.yaml`, `.env.example` and `pnpm-lock.yaml` together. Not covered yet: storing the published manifest in the catalogue (#29).
 
@@ -208,8 +208,10 @@ Commit the new folder, `compose.base.yaml`, `.env.example` and `pnpm-lock.yaml` 
 
 A connector talks to core through RabbitMQ only ([ADR-0008](apps/docs/src/adr/0008-message-broker.md), [`@area/messaging`](packages/messaging/README.md)); every message is a versioned envelope checked against its schema in `@area/contracts`, on send and on receipt.
 
-- **Receive**: `src/jobs.consumer.ts` handles `poll.tick.v1` and `reaction.job.v1` from `connector.<name>` with `@OnMessage(QUEUE, pattern)`. Returning acks the message. Throwing a `MessageFailure` with `retryable: true` (or any unexpected error) sends it through the retry queues, then to the dead-letter queue; `retryable: false` sends it to the dead-letter queue at once. A `reaction.job.v1` is different: do not throw, answer with a `job.result.v1` (`startedAt`, `durationMs`, and for a failure `error.retryable`). The engine retries a retryable failure up to `BROKER_RETRY_DELAYS_MS` times, then dead-letters it ([ADR-0024](apps/docs/src/adr/0024-run-model.md)).
-- **Send**: a message that follows a database change (`event.detected.v1`, `job.result.v1` to `core.engine`) is written with `enqueue(tx, queue, message)` in the same transaction as the change, and wrap the processing in `handleOnce(tx, message, ...)` so a redelivered job runs once. The kit runs the outbox relay; the outbox and inbox tables come from the line in `src/db/schema.ts`, keep it.
+- **Receive**: nothing to write, the kit consumes `connector.<name>`. Put `@ActionHandler('<service>.<action>')` on a poll function ([ADR-0025](apps/docs/src/adr/0025-hooks-polling-and-event-identification.md)) and `@ReactionHandler('<service>.<reaction>')` on the function that runs a REAction, in a provider of `src/nodes.module.ts`. Every node of the manifest needs exactly one: the connector refuses to start otherwise, and names the ones missing.
+- **Answer**: a poll function returns its new events and the next cursor; the kit sends each event once. A REAction returns the node's data or throws, a `ReactionError` or an HTTP error with a `status`; the kit reports one `job.result.v1` either way, and the engine retries a retryable failure up to `BROKER_RETRY_DELAYS_MS` times, then dead-letters it ([ADR-0024](apps/docs/src/adr/0024-run-model.md)).
+- **Guard**: `@NodeGuard()` marks a check that runs before every poll and every REAction, and throws to refuse one. Discord uses it to keep users out of servers they do not manage.
+- **Send**: the kit already sends `event.detected.v1` and `job.result.v1`. Any other message that follows a database change is written with `enqueue(tx, queue, message)` in the same transaction as the change, and wrap the processing in `handleOnce(tx, message, ...)` so a redelivered job runs once. The kit runs the outbox relay; the outbox and inbox tables come from the line in `src/db/schema.ts`, keep it.
 - **Tokens**: `TokenClient.forUser(userId)` asks `core.credentials` for an access token when the connector acts. Use it for the call and drop it: never store it nor put it in a message.
 
 `pnpm remove-connector github` deletes `apps/connector-github`, its `include:` line, its block in `.env.example` and `.env`, then runs `pnpm install`. The rest of the workspace still builds. Its database is left in PostgreSQL and its broker user and queues in RabbitMQ, never dropped.
