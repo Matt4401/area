@@ -159,20 +159,24 @@ This completes the table of [MVP scope](../mvp.md).
 
 - **Re-run all** starts a new attempt from the first node and replays the **stored trigger payload**.
 - **Re-run failed** starts a new attempt at the failed node and reuses the recorded outputs of the nodes that succeeded.
-- Both run on the **original version**. `useCurrentVersion` and the per-attempt `debug` flag are left for the Final.
+- Both run on the **original version** by default. Re-run all accepts `useCurrentVersion`, which runs the workflow's latest `valid` version instead; re-run failed refuses it, since the recorded outputs belong to the version that failed. Each attempt stores the version it runs (`run_attempts.version`), and the walk reads that version's graph.
+- Re-run failed **copies** the ended rows of the nodes that succeeded or were skipped into the new attempt, then resumes at the failed node. A copy keeps the original timestamps, so the new attempt reads its context from its own rows and its canvas shows what was reused; no reused reaction is sent again.
+- A per-attempt `debug` flag records verbose, token-free log lines in each node's `logs` (amended by epic #225, see below).
 - If the trigger payload (re-run all) or a needed output (re-run failed) was purged or truncated, the API **refuses** with a dedicated problem code that names the missing item (`run.payload_unavailable`). It never runs with data it does not have.
 - A re-run is **independent of the dead-letter queue** in the MVP: it makes new jobs with a new key and leaves the earlier dead-letter entry untouched until it expires.
 
 ### Left for the Final
 
-SSE live updates, manual run with a user-supplied payload, re-run from a chosen node, user cancel, dead-letter inspection and replay, retry policy in configuration, `useCurrentVersion` and the `debug` flag.
+SSE live updates, manual run with a user-supplied payload, re-run from a chosen node, user cancel, dead-letter inspection and replay, retry policy in configuration.
+
+> **Amendment (2026-12-16, epic #225):** `useCurrentVersion` and the `debug` flag moved from the Final to the run history epic, whose issues (#229, #230) scope them. Re-run failed copies the reused rows into the new attempt rather than reading them across attempts: the walk and the run detail read one attempt only, which keeps both simple.
 
 ## Implementation
 
 The `engine` module owns the tables (`engine.schema.ts`); no other module imports them ([ADR-0006](0006-mvp-service-split.md)).
 
 - `workflow_versions(workflow_id, version, graph)`, written by `createRun` with an idempotent insert and never updated. `runs` references it.
-- `runs` carries `user_id` (copied at creation, for ownership checks) and a unique `(workflow_id, event_key)`. `run_attempts(run_id, attempt)` holds one row per attempt.
+- `runs` carries `user_id` (copied at creation, for ownership checks) and a unique `(workflow_id, event_key)`. `run_attempts(run_id, attempt)` holds one row per attempt, with its `mode` (`initial`, `all`, `failed`), the `version` it runs and its `debug` flag. The purge keeps a version that any attempt references.
 - `node_results` is keyed `(run_id, attempt, node_id)`; `node_tries` adds `try`, so a redelivered result hits the key. A result already `succeeded`, `failed`, `skipped` or `canceled` is not rewritten.
 - `input`, `output` and the trigger are stored as the `{ value, truncated, sizeBytes }` wrapper, cut per field above `RUN_VALUE_MAX_BYTES` (default 65536, bytes of JSON). `decision`, `error` and `logs` are redacted but not cut.
 - A result resumes the walk in the transaction of its message (inbox, the node's end, the next jobs). The context for the next node is rebuilt from the stored outputs of the attempt, so a redacted key or a truncated output is missing there and a node using it fails with `missing_key`.
