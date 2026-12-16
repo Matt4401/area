@@ -1,8 +1,9 @@
 # connector-discord
 
 The Discord service of AREA (epic #37, [ADR-0006](../../apps/docs/src/adr/0006-mvp-service-split.md)).
-One **AREA bot** reads and posts for every user: nobody connects a Discord account, so the
-manifest declares `auth: none` and the bot token is this connector's own configuration.
+One **AREA bot** reads and posts for every user, with this connector's own token. Users connect
+their Discord account (OAuth2) to prove which servers they manage, and reach no other: see
+[Who can reach what](#who-can-reach-what).
 Shared logic (Nest bootstrap, config, database, broker, outbox relay, `GET /health`, manifest
 publication, migrations, poll ticks and reaction jobs) comes from
 [`@area/connector-kit`](../../packages/connector-kit). See [Connectors](../../CONTRIBUTING.md#connectors).
@@ -55,27 +56,48 @@ publication, migrations, poll ticks and reaction jobs) comes from
   `enforce_nonce`, so a try repeated after a crash returns the message already posted instead
   of posting it twice. The kit's `job_results` handles the rest of redeliveries (ADR-0024).
 
+## Who can reach what
+
+The bot is in the servers of many users and sees them all, so its own access proves nothing.
+`DiscordAccess` ([`src/discord/access.ts`](src/discord/access.ts)) runs before **every** poll and
+**every** REAction, and behind the pickers, with the token of the workflow's owner:
+
+| The node names | Allowed when |
+| --- | --- |
+| a `channel` | its server is one the user manages |
+| a `server` | the user manages it |
+| a `user` (direct message) | they are a member of a server the user manages and the bot is in |
+
+"Manages" means owner, **Administrator** or **Manage Server**. Being a member is not enough: the
+bot may see channels that member does not. Anything else fails with `server_not_allowed`, and a
+node that names none of the three is refused. A user's servers are kept in memory for 60 s, so
+losing the permission takes effect within a minute. A new node must name its target with one of
+these three parameters; a test checks it.
+
 ## Discord bot
 
 The full setup guide, with troubleshooting, is on the docs site:
 [Discord connector](../docs/src/connectors/discord.md).
 
-Do this once per deployment, with a Discord account that can manage the team's server.
+Do this once per deployment.
 
 1. On the [Developer Portal](https://discord.com/developers/applications), **New Application**,
    named e.g. `AREA`.
 2. **Bot** tab: **Reset Token**, then copy it into `DISCORD_BOT_TOKEN` in the root `.env`.
    Never commit it, and never paste it in an issue or a log.
 3. Still on **Bot**: turn on **Message Content Intent**. Without it, `message_posted` reads
-   empty messages. Leave **Public Bot** off, so only you can invite it.
-4. **OAuth2 → URL Generator**: scope `bot`, permissions **View Channels**, **Send Messages**,
-   **Read Message History**, **Embed Links** (GIFs and cards) and **Pin Messages** (that is
-   `permissions=2251799813770240`). Open the generated URL and pick
-   the team server:
-   `https://discord.com/oauth2/authorize?client_id=<application id>&scope=bot&permissions=2251799813770240`
-   A bot already on the server keeps its old permissions until you open this URL again.
-5. Restart the connector: `docker compose up -d connector-discord`. Then
-   `pnpm --filter @area/connector-discord dev:channels` should list the server's channels.
+   empty messages. Turn **Public Bot** on: users add the bot to their own servers.
+4. **OAuth2** page: add the redirect `<PUBLIC_URL>/api/connections/discord/callback`, then copy
+   the client id and secret into `OAUTH_DISCORD_CLIENT_ID` and `OAUTH_DISCORD_CLIENT_SECRET`, and
+   add `discord.com` to `OAUTH_ALLOWED_HOSTS`. `core` reads them, not this connector.
+5. Restart both: `docker compose up -d core connector-discord`.
+6. In AREA, **Services → Discord → Connect**. Discord's page asks which server to add the bot to,
+   with the permissions **View Channels**, **Send Messages**, **Read Message History**,
+   **Embed Links** (GIFs and cards) and **Pin Messages** (`permissions=2251799813770240`). Then
+   `pnpm --filter @area/connector-discord dev:channels` should list its channels.
+
+To add the bot to another server, open
+`https://discord.com/oauth2/authorize?client_id=<application id>&scope=bot&permissions=2251799813770240`.
 
 For `send_dm`, find a member's id in Discord: **Settings → Advanced → Developer Mode**, then
 right-click the member and choose **Copy User ID**.
@@ -94,12 +116,11 @@ called from the user's own device, which a connector running with no client open
 
 ## Known limits
 
-- **Every AREA user sees the channels of every server the bot is in**, and can read or post in
-  them through a workflow. That is intended at the MVP, where AREA serves one company and the
-  bot is invited to its server only. Do not invite the bot to a server whose channels some AREA
-  users should not reach.
-- **DMs** reach only members who share a server with the bot and accept DMs from server members.
-  Otherwise the node fails with `dm_closed`.
+- **A server's managers reach every channel the bot sees there**, even one hidden from them. Keep
+  the bot out of channels they should not read.
+- **Discord reviews bots in 100 servers or more**, and then has to approve Message Content Intent.
+- **DMs** reach only members of a server the user manages, who accept DMs from server members.
+  Otherwise the node fails with `server_not_allowed` or `dm_closed`.
 - **emoji_added** does not say who added the emoji, and misses one added to a message older than
   the 100 latest.
 - **The nonce only covers a few minutes**: Discord forgets a nonce after that. A repeated try
@@ -118,7 +139,10 @@ response body.
 | --- | --- | :-: |
 | 429 | `rate_limited` (message gives the wait) | yes |
 | 5xx, network error, timeout, unreadable body | `discord_unavailable` | yes |
-| 401 | `bot_token_invalid` | no |
+| 401 on the bot token | `bot_token_invalid` | no |
+| 401 on the user's token | `token_revoked`; the connection shows as revoked | no |
+| the target is outside the servers the user manages | `server_not_allowed` | no |
+| the user has not connected Discord | `token_not_connected` | no |
 | 403 with code 50007 | `dm_closed` | no |
 | other 403 | `missing_permission` | no |
 | 404 | `unknown_target` | no |
@@ -164,15 +188,17 @@ root `.env`. Run them from `apps/connector-discord`:
 docker compose -f compose.yaml -f compose.dev.yaml up -d connector-discord   # from the root
 
 pnpm dev:channels                                    # channel ids the bot sees
-pnpm dev:tick -- --param channel=<channel id>        # a new trigger, enabled now
+pnpm dev:tick -- --user <user id> --param channel=<channel id>        # a new trigger, enabled now
 # post a message in that channel, then poll again from the same trigger:
-pnpm dev:tick -- --param channel=<channel id> --trigger <id printed above>
-pnpm dev:tick -- --param channel=<channel id> --param prefix='!bug' --trigger <id>
-pnpm dev:job  -- --reaction discord.send_message --param channel=<channel id> --param content='Hello'
-pnpm dev:tick -- --action discord.emoji_added --param channel=<channel id> --param emoji=✅
-pnpm dev:job  -- --reaction discord.send_gif --param channel=<channel id> --param gif=party
-pnpm dev:job  -- --reaction discord.send_dm --param user=<user id> --param content='Hello'
+pnpm dev:tick -- --user <user id> --param channel=<channel id> --trigger <id printed above>
+pnpm dev:tick -- --user <user id> --param channel=<channel id> --param prefix='!bug' --trigger <id>
+pnpm dev:job  -- --user <user id> --reaction discord.send_message --param channel=<channel id> --param content='Hello'
+pnpm dev:tick -- --user <user id> --action discord.emoji_added --param channel=<channel id> --param emoji=✅
+pnpm dev:job  -- --user <user id> --reaction discord.send_gif --param channel=<channel id> --param gif=party
+pnpm dev:job  -- --user <user id> --reaction discord.send_dm --param user=<discord member id> --param content='Hello'
 ```
+
+`<user id>` is the AREA user who connected Discord: the nodes only reach the servers they manage.
 
 `dev:tick` prints the `event.detected.v1` messages, and `dev:job` prints the `job.result.v1`,
 both read from the connector's outbox. `DEV_BROKER_URL` and `DEV_DATABASE_URL` override the

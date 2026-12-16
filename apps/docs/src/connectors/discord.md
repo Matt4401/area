@@ -1,6 +1,6 @@
 # Discord connector
 
-> **In short:** `connector-discord` lets workflows react to what happens on a Discord server (messages, mentions, emojis, new members) and act on it (post messages, GIFs and cards, reply, pin, send direct messages). **One AREA bot** acts for every user: you create it once per AREA deployment and invite it to your server, and nobody connects a Discord account.
+> **In short:** `connector-discord` lets workflows react to what happens on a Discord server (messages, mentions, emojis, new members) and act on it (post messages, GIFs and cards, reply, pin, send direct messages). **One AREA bot** acts for every user: you create it once per AREA deployment. Each user connects their Discord account and adds the bot to their server, and their workflows only reach **the servers they manage**.
 
 ## What it offers
 
@@ -17,7 +17,7 @@
 | REAction | **Send a rich message** (`discord.send_rich_message`) | Posts a card with a title, a text, a color, a link and an image. |
 | REAction | **Pin a message** (`discord.pin_message`) | Pins a message of a channel. |
 
-Channels and servers are picked in the Builder from the ones the bot sees. To reply to the message that started the workflow, or to pin it, pick the same channel and insert `{{ trigger.messageId }}`. The keys each node publishes are listed in the [connector's README](https://github.com/Matt4401/area/tree/main/apps/connector-discord#nodes).
+Channels and servers are picked in the Builder from the servers you manage and the bot is in. To reply to the message that started the workflow, or to pin it, pick the same channel and insert `{{ trigger.messageId }}`. The keys each node publishes are listed in the [connector's README](https://github.com/Matt4401/area/tree/main/apps/connector-discord#nodes).
 
 Actions are found by **polling** every 30 seconds ([ADR-0025](/adr/0025-hooks-polling-and-event-identification)): only what happens after a workflow is enabled fires, and each event fires once. The bot's own messages never start a workflow, so a workflow that answers in the channel it watches cannot loop on itself.
 
@@ -31,16 +31,26 @@ Actions are found by **polling** every 30 seconds ([ADR-0025](/adr/0025-hooks-po
 | **Release published** (GitHub) | **Send a rich message** with the notes, then **Pin a message** |
 | **Bot mentioned** | **Send a GIF** |
 
+## Who can reach what
+
+The bot acts, but the connected Discord account decides where. AREA checks it each time a workflow reads or posts, not only when you pick a channel:
+
+- **Channels and servers**: only in servers where you are the owner or have **Administrator** or **Manage Server**. Being a member is not enough.
+- **Direct messages**: only to members of those servers.
+
+Messages are posted under the bot's name: Discord does not let an app post as a user.
+
 ## Set up the bot
 
-Create **one bot per AREA deployment**. You need a Discord account that can manage the server the bot joins. To test on your own, create a private server: in Discord, **+ → Create My Own**.
+Create **one Discord application per AREA deployment**: a local one for development, another for each server, since the redirect URI differs. To test on your own, create a private server: in Discord, **+ → Create My Own**.
 
 ### What you need
 
 | Item | Value | Where it goes |
 | :-- | :-- | :-- |
 | Bot token | shown once on the app's **Bot** page | `DISCORD_BOT_TOKEN` in the root `.env`, never committed |
-| Application ID | shown on the app's **General Information** page | the invite link only |
+| Client ID | shown on the app's **OAuth2** page | `OAUTH_DISCORD_CLIENT_ID` in the root `.env` |
+| Client secret | generated on the app's **OAuth2** page | `OAUTH_DISCORD_CLIENT_SECRET` in the root `.env`, never committed |
 | KLIPY key (optional) | created on the KLIPY partner panel | `KLIPY_API_KEY` in the root `.env`, never committed |
 
 ### 1. Create the bot
@@ -49,23 +59,41 @@ On the [Developer Portal](https://discord.com/developers/applications), **New Ap
 
 | Page | Setting | Value |
 | :-- | :-- | :-- |
-| **Installation** | Install Link | **None**, or Discord refuses to make the bot private |
-| **Bot** | Public Bot | Off, so only you can invite it |
+| **Bot** | Public Bot | On, so users can add it to their own servers |
+| **Bot** | Requires OAuth2 Code Grant | Off |
 | **Bot** | Message Content Intent | On. Without it, the bot reads empty messages |
+| **OAuth2** | Redirects | `<PUBLIC_URL>/api/connections/discord/callback`, e.g. `http://localhost/api/connections/discord/callback` |
 
-### 2. Get the token
+### 2. Get the credentials
 
 On the **Bot** page, **Reset Token**, then copy it at once: Discord shows it only once. It gives full control of the bot. If it leaks, reset it.
 
-### 3. Invite the bot
+On the **OAuth2** page, copy the **Client ID**, then **Reset Secret** and copy the **Client Secret**.
 
-Open this link with your Application ID, pick the server and authorize:
+### 3. Configure AREA
 
-```text
-https://discord.com/oauth2/authorize?client_id=<application id>&scope=bot&permissions=2251799813770240
+In the root `.env`, or in your host's environment variables:
+
+```bash
+DISCORD_BOT_TOKEN=<bot token>
+OAUTH_DISCORD_CLIENT_ID=<client id>
+OAUTH_DISCORD_CLIENT_SECRET=<client secret>
+# Keep the hosts already listed and add discord.com:
+OAUTH_ALLOWED_HOSTS=github.com,accounts.google.com,oauth2.googleapis.com,discord.com
+KLIPY_API_KEY=<klipy key, or empty>
 ```
 
-The number is the sum of the five permissions the nodes need:
+Then start `core` and the connector again:
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml up -d core connector-discord
+```
+
+### 4. Connect an account
+
+In AREA, **Services → Discord → Connect**. On Discord's page, pick the server to add the bot to and authorize. Back on AREA, Discord shows **Connected** and the server's channels are in the Builder.
+
+The bot gets the five permissions the nodes need:
 
 | Permission | Needed by |
 | :-- | :-- |
@@ -74,24 +102,13 @@ The number is the sum of the five permissions the nodes need:
 | Embed Links | GIFs and rich messages |
 | Pin Messages | **Pin a message** |
 
+To add the bot to another server you manage, open this link with your Client ID:
+
+```text
+https://discord.com/oauth2/authorize?client_id=<application id>&scope=bot&permissions=2251799813770240
+```
+
 The bot shows as offline in the member list. That is normal: it calls Discord's REST API and holds no permanent connection.
-
-### 4. Configure AREA
-
-In the root `.env`:
-
-```bash
-DISCORD_BOT_TOKEN=<bot token>
-KLIPY_API_KEY=<klipy key, or empty>
-```
-
-Then start the connector again:
-
-```bash
-docker compose -f compose.yaml -f compose.dev.yaml up -d connector-discord
-```
-
-Discord has nothing to connect in **Services**: its nodes are in the Builder right away.
 
 ### 5. Turn on GIF search (optional)
 
@@ -107,11 +124,15 @@ A bot keeps the permissions it was invited with. When a new node needs another o
 
 | Symptom | Cause | Fix |
 | :-- | :-- | :-- |
-| "A private application cannot have a default authorization link" on the portal | Public Bot is off while an install link is set | **Installation → Install Link → None**, save, then turn Public Bot off |
+| "Not available on this server yet" in **Services** | `core` has no Discord client ID or secret, or `discord.com` is not in `OAUTH_ALLOWED_HOSTS` | Set them, restart `core` |
+| Discord says the `redirect_uri` is invalid | The redirect does not match `PUBLIC_URL` | Add `<PUBLIC_URL>/api/connections/discord/callback` on the **OAuth2** page |
+| Users cannot add the bot to their server | Public Bot is off | Turn it on, on the **Bot** page |
 | Discord is missing from the Builder | The connector is not running | Check `docker compose logs connector-discord` |
-| The channel list is empty | The bot is on no server, or sees none of its channels | Invite it (step 3), or give it access to the channel |
+| The channel list is empty | The bot is on no server you manage, or sees none of its channels | Add it to one (step 4), or give it access to the channel |
 | A workflow never starts | It is disabled, the message is older than its activation, or Message Content Intent is off | Enable it, post a new message, check the **Bot** page |
 | **Member joined** never starts, the logs say `welcome_messages_off` | The server posts no welcome message | In the server's settings, choose a system messages channel and turn on welcome messages |
+| A job fails with `token_not_connected` or `token_revoked` | The workflow's owner has not connected Discord, or removed the app | Connect Discord in **Services** |
+| A job fails with `server_not_allowed` | The channel or member is not in a server the workflow's owner manages | Pick another one, or get **Manage Server** there |
 | A job fails with `bot_token_invalid` | The token is wrong or was reset | Copy a new one to `.env`, start the connector again |
 | A job fails with `missing_permission` | The bot was invited without it, or the channel denies it | Open the invite link again, check the channel's permissions |
 | A job fails with `dm_closed` | The member refuses direct messages from server members | Only the member can change it |
@@ -121,7 +142,8 @@ Every error code is in the [connector's README](https://github.com/Matt4401/area
 
 ## Limits
 
-- **Every AREA user sees the channels of every server the bot is in**, and can read or post there through a workflow. Invite it only to your company's server.
+- A server's managers reach every channel the bot sees there, even one hidden from them. Keep the bot out of channels they should not read. Losing **Manage Server** takes effect within a minute.
+- Discord reviews bots in 100 servers or more.
 - An event is seen within one polling interval (30 s), not at once. At most 50 events leave per poll; the rest come on the next polls.
 - **Emoji added** watches the channel's 100 latest messages and does not say who added the emoji.
 - **Member joined** reads Discord's welcome messages. Members who leave, voice activity and online status cannot be detected: they need a permanent connection to Discord.
