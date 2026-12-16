@@ -1,55 +1,73 @@
 import { Injectable } from '@nestjs/common';
-import { OptionsFor } from '@area/connector-kit';
-import { listChannels, listServers } from './discord/channels.ts';
+import { type OptionsContext, OptionsFor, ReactionError } from '@area/connector-kit';
+import { DiscordAccess } from './discord/access.ts';
+import { listChannels, serverOptions } from './discord/channels.ts';
 import { DiscordService } from './discord/discord.service.ts';
 
-/** The channel picker of every node that takes a channel (#281), and the server picker. */
+/**
+ * The channel picker of every node that takes a channel (#281), and the server picker. Both list
+ * only the servers the user manages. The kit answers `not_connected` before calling them for a
+ * user who never connected Discord.
+ */
 @Injectable()
 export class ChannelOptions {
-  constructor(private readonly discord: DiscordService) {}
+  constructor(
+    private readonly discord: DiscordService,
+    private readonly access: DiscordAccess,
+  ) {}
+
+  private servers({ token }: OptionsContext) {
+    // The kit gives a token because the manifest has `auth`; a missing one is a wiring mistake.
+    if (!token) throw new ReactionError('token_not_connected', 'Discord is not connected', false);
+    return this.access.servers(token);
+  }
+
+  private async channels(context: OptionsContext) {
+    return listChannels(this.discord.api, await this.servers(context));
+  }
 
   @OptionsFor('discord.message_posted', 'channel')
-  messagePosted() {
-    return listChannels(this.discord.api);
+  messagePosted(context: OptionsContext) {
+    return this.channels(context);
   }
 
   @OptionsFor('discord.bot_mentioned', 'channel')
-  botMentioned() {
-    return listChannels(this.discord.api);
+  botMentioned(context: OptionsContext) {
+    return this.channels(context);
   }
 
   @OptionsFor('discord.emoji_added', 'channel')
-  emojiAdded() {
-    return listChannels(this.discord.api);
+  emojiAdded(context: OptionsContext) {
+    return this.channels(context);
   }
 
   @OptionsFor('discord.send_message', 'channel')
-  sendMessage() {
-    return listChannels(this.discord.api);
+  sendMessage(context: OptionsContext) {
+    return this.channels(context);
   }
 
   @OptionsFor('discord.reply_to_message', 'channel')
-  replyToMessage() {
-    return listChannels(this.discord.api);
+  replyToMessage(context: OptionsContext) {
+    return this.channels(context);
   }
 
   @OptionsFor('discord.send_gif', 'channel')
-  sendGif() {
-    return listChannels(this.discord.api);
+  sendGif(context: OptionsContext) {
+    return this.channels(context);
   }
 
   @OptionsFor('discord.send_rich_message', 'channel')
-  sendRichMessage() {
-    return listChannels(this.discord.api);
+  sendRichMessage(context: OptionsContext) {
+    return this.channels(context);
   }
 
   @OptionsFor('discord.pin_message', 'channel')
-  pinMessage() {
-    return listChannels(this.discord.api);
+  pinMessage(context: OptionsContext) {
+    return this.channels(context);
   }
 
   @OptionsFor('discord.member_joined', 'server')
-  memberJoined() {
-    return listServers(this.discord.api);
+  async memberJoined(context: OptionsContext) {
+    return serverOptions(await this.servers(context));
   }
 }

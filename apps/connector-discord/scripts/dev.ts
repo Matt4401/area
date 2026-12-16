@@ -8,14 +8,14 @@ import { MessagingClient } from '@area/messaging';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { DiscordApi } from '../src/discord/api.ts';
-import { listChannels } from '../src/discord/channels.ts';
+import { botServers, listChannels } from '../src/discord/channels.ts';
 import { manifest } from '../src/manifest.ts';
 
 const USAGE = `usage (from apps/connector-discord, the stack up with compose.dev.yaml):
   pnpm dev:channels
-  pnpm dev:tick -- --param channel=<channel id> [--param prefix='!bug'] [--trigger <id>]
-  pnpm dev:job  -- --reaction discord.send_message --param channel=<channel id> --param content=Hello
-  pnpm dev:job  -- --reaction discord.send_dm --param user=<user id> --param content=Hello`;
+  pnpm dev:tick -- --user <user id> --param channel=<channel id> [--param prefix='!bug'] [--trigger <id>]
+  pnpm dev:job  -- --user <user id> --reaction discord.send_message --param channel=<channel id> --param content=Hello
+  pnpm dev:job  -- --user <user id> --reaction discord.send_dm --param user=<user id> --param content=Hello`;
 
 /** `--name value` flags and repeatable `--param key=value`. */
 function parseArgs(argv: readonly string[]) {
@@ -45,7 +45,8 @@ if (command === 'channels') {
   const token = env.DISCORD_BOT_TOKEN ?? '';
   const api = new DiscordApi(token, env.DEV_DISCORD_API_URL ?? 'https://discord.com/api/v10');
   try {
-    for (const { value, label } of await listChannels(api)) console.log(`${value}  ${label}`);
+    for (const { value, label } of await listChannels(api, await botServers(api)))
+      console.log(`${value}  ${label}`);
     process.exit(0);
   } catch (err) {
     // `bot_token_invalid`: DISCORD_BOT_TOKEN in the root .env is not the bot's token.
@@ -76,8 +77,12 @@ const databaseUrl =
 
 /** A job answers once; a tick may find several events, so it gets a short fixed window. */
 const WAIT_MS = command === 'job' ? 15_000 : 4_000;
-// Discord has no per-user account (auth: none): any AREA user id will do.
-const userId = flags.user ?? crypto.randomUUID();
+// The AREA user who connected Discord: the connector only reaches the servers they manage.
+const userId = flags.user;
+if (!userId) {
+  console.error(`--user is required\n${USAGE}`);
+  process.exit(2);
+}
 const triggerId = flags.trigger ?? crypto.randomUUID();
 const runId = crypto.randomUUID();
 const now = () => new Date().toISOString();

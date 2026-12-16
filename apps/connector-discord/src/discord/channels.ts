@@ -1,7 +1,8 @@
 import { MAX_PARAM_OPTIONS, type ParamOption } from '@area/contracts';
 import type { DiscordApi } from './api.ts';
 
-interface Guild {
+/** A Discord server (a "guild" in its API). */
+export interface Server {
   id: string;
   name: string;
 }
@@ -17,35 +18,46 @@ const TEXT_CHANNEL_TYPES = new Set([0, 5]);
 /** Longest label `ParamOption` accepts. */
 const MAX_LABEL = 200;
 
-const serversOf = async (api: DiscordApi): Promise<Guild[]> =>
-  (await api.request<Guild[]>('GET', '/users/@me/guilds', { query: { limit: 200 } })).sort((a, b) =>
-    a.name.localeCompare(b.name),
-  );
-
-/** The servers the bot is in, for the server picker. */
-export async function listServers(api: DiscordApi): Promise<ParamOption[]> {
-  return (await serversOf(api)).map((guild) => ({
-    value: guild.id,
-    label: guild.name.slice(0, MAX_LABEL),
-  }));
-}
+/** Servers Discord lists per page. */
+const PAGE_SIZE = 200;
 
 /**
- * The text channels of every server the bot is in (#281), as `#channel (server)`. The service
- * has no per-user account (`auth: none`), so every user sees the same list: the bot is only
- * invited to the team's server (see the README).
+ * Every server the bot is in, by name: the servers of all AREA users together. Never show it to a
+ * user, `DiscordAccess.servers` keeps the ones they manage.
  */
-export async function listChannels(api: DiscordApi): Promise<ParamOption[]> {
+export async function botServers(api: DiscordApi): Promise<Server[]> {
+  const servers: Server[] = [];
+  for (let after = '0'; ; after = servers.at(-1)!.id) {
+    const page = await api.request<Server[]>('GET', '/users/@me/guilds', {
+      query: { limit: PAGE_SIZE, after },
+    });
+    servers.push(...page);
+    if (page.length < PAGE_SIZE) break;
+  }
+  return servers.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Servers as the choices of the server picker. */
+export const serverOptions = (servers: readonly Server[]): ParamOption[] =>
+  servers
+    .slice(0, MAX_PARAM_OPTIONS)
+    .map((server) => ({ value: server.id, label: server.name.slice(0, MAX_LABEL) }));
+
+/** The text channels of `servers` (#281), as `#channel (server)`. */
+export async function listChannels(
+  api: DiscordApi,
+  servers: readonly Server[],
+): Promise<ParamOption[]> {
   const options: ParamOption[] = [];
-  for (const guild of await serversOf(api)) {
+  for (const server of servers) {
     if (options.length >= MAX_PARAM_OPTIONS) break;
-    const channels = await api.request<Channel[]>('GET', `/guilds/${guild.id}/channels`);
+    const channels = await api.request<Channel[]>('GET', `/guilds/${server.id}/channels`);
     for (const channel of channels
       .filter((c) => TEXT_CHANNEL_TYPES.has(c.type))
       .sort((a, b) => a.position - b.position)) {
       options.push({
         value: channel.id,
-        label: `#${channel.name} (${guild.name})`.slice(0, MAX_LABEL),
+        label: `#${channel.name} (${server.name})`.slice(0, MAX_LABEL),
       });
     }
   }

@@ -1,6 +1,6 @@
 import { Controller, Logger, Module } from '@nestjs/common';
 import { Payload } from '@nestjs/microservices';
-import type { ConnectorManifest, Message } from '@area/contracts';
+import type { Message } from '@area/contracts';
 import {
   connectorQueue,
   handlePollTick,
@@ -15,7 +15,9 @@ import { BotMentioned } from './actions/bot-mentioned.ts';
 import { EmojiAdded } from './actions/emoji-added.ts';
 import { MemberJoined } from './actions/member-joined.ts';
 import { MessagePosted } from './actions/message-posted.ts';
+import { discordPoll } from './actions/messages.ts';
 import { db } from './db/db.ts';
+import { DiscordAccess } from './discord/access.ts';
 import { discordApiProvider, DiscordService } from './discord/discord.service.ts';
 import { gifSearchProvider } from './gifs/klipy.provider.ts';
 import { manifest } from './manifest.ts';
@@ -24,8 +26,6 @@ import { DiscordReactions } from './reactions/reactions.ts';
 
 /** This connector's work queue, provisioned by its broker-bootstrap service. */
 const QUEUE = connectorQueue(manifest.name);
-/** Only a service users connect has tokens to ask for. */
-const needsToken = (manifest.auth as ConnectorManifest['auth']).type === 'oauth2';
 
 /**
  * Work core sends to this connector (ADR-0008). A handler that returns acks
@@ -40,17 +40,20 @@ export class JobsConsumer {
   constructor(
     @InjectDb(db.name) private readonly database: Db,
     private readonly tokens: TokenClient,
+    private readonly access: DiscordAccess,
     private readonly reactions: DiscordReactions,
     messagePosted: MessagePosted,
     botMentioned: BotMentioned,
     emojiAdded: EmojiAdded,
     memberJoined: MemberJoined,
   ) {
+    // Every poll goes through the access check first, whatever the Action.
+    const guarded = (poll: PollFunction) => discordPoll(this.access.guard(poll));
     this.triggers = {
-      'discord.message_posted': messagePosted.poll,
-      'discord.bot_mentioned': botMentioned.poll,
-      'discord.emoji_added': emojiAdded.poll,
-      'discord.member_joined': memberJoined.poll,
+      'discord.message_posted': guarded(messagePosted.poll),
+      'discord.bot_mentioned': guarded(botMentioned.poll),
+      'discord.emoji_added': guarded(emojiAdded.poll),
+      'discord.member_joined': guarded(memberJoined.poll),
     };
   }
 
@@ -64,7 +67,7 @@ export class JobsConsumer {
       poll: Object.hasOwn(this.triggers, message.payload.action)
         ? this.triggers[message.payload.action]
         : undefined,
-      tokens: needsToken ? this.tokens : undefined,
+      tokens: this.tokens,
     });
     this.logger.debug(`${message.payload.action}: ${outcome.status}`);
   }
@@ -82,6 +85,7 @@ export class JobsConsumer {
       if (!run) {
         throw new ReactionError('unknown_reaction', `${job.reaction} is not offered here`);
       }
+      await this.access.checkJob(job.userId, job.params);
       return await run(job);
     });
   }
@@ -93,6 +97,7 @@ export class JobsConsumer {
     discordApiProvider,
     gifSearchProvider,
     DiscordService,
+    DiscordAccess,
     MessagePosted,
     BotMentioned,
     EmojiAdded,

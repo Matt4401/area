@@ -16,6 +16,8 @@ export class DiscordError extends ReactionError {
 export interface RequestOptions {
   readonly query?: Readonly<Record<string, string | number>>;
   readonly body?: unknown;
+  /** Asks as the user who connected Discord, with their access token, instead of as the bot. */
+  readonly userToken?: string;
 }
 
 /** Discord's JSON error codes we tell apart (https://discord.com/developers/docs/topics/opcodes-and-status-codes). */
@@ -45,7 +47,7 @@ function retryAfterMs(body: ErrorBody, headers: Headers): number | undefined {
 }
 
 /** What a failed answer means for the engine: retry later, or fail at once (#280). */
-async function failure(response: Response): Promise<DiscordError> {
+async function failure(response: Response, asUser: boolean): Promise<DiscordError> {
   const { status } = response;
   const body = await errorBody(response);
   if (status === 429) {
@@ -55,6 +57,9 @@ async function failure(response: Response): Promise<DiscordError> {
   }
   if (status >= 500) {
     return new DiscordError('discord_unavailable', `Discord answered ${status}`, true);
+  }
+  if (status === 401 && asUser) {
+    return new DiscordError('token_revoked', 'Discord refused the access token', false);
   }
   if (status === 401) {
     return new DiscordError('bot_token_invalid', 'Discord refused the bot token', false);
@@ -83,7 +88,8 @@ async function failure(response: Response): Promise<DiscordError> {
 const SAFE_PATH = /^(?:\/[A-Za-z0-9@_-]+)+$/;
 
 /**
- * A thin client over the Discord REST API, authenticated as the AREA bot (#280). Errors carry a
+ * A thin client over the Discord REST API, authenticated as the AREA bot (#280), or as a user to
+ * read which servers they manage. Errors carry a
  * short code and a fixed message: no token, no response body, no address leaves this class.
  */
 export class DiscordApi {
@@ -124,7 +130,10 @@ export class DiscordApi {
       response = await this.#fetcher(url, {
         method,
         headers: {
-          authorization: `Bot ${this.#botToken}`,
+          authorization:
+            options.userToken === undefined
+              ? `Bot ${this.#botToken}`
+              : `Bearer ${options.userToken}`,
           // Discord asks bots for this exact shape.
           'user-agent': 'DiscordBot (area-connector-discord, 0.1.0)',
           ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
@@ -138,7 +147,7 @@ export class DiscordApi {
       throw new DiscordError('discord_unavailable', 'Discord could not be reached', true);
     }
 
-    if (!response.ok) throw await failure(response);
+    if (!response.ok) throw await failure(response, options.userToken !== undefined);
     if (response.status === 204) return null as T;
     try {
       return (await response.json()) as T;
