@@ -37,7 +37,10 @@ export default withMermaid(
         { text: 'Accessibility report', link: '/accessibility' },
         {
           text: 'Connectors',
-          items: [{ text: 'Discord', link: '/connectors/discord' }],
+          items: [
+            { text: 'Discord', link: '/connectors/discord' },
+            { text: 'Gmail', link: '/connectors/gmail' },
+          ],
         },
         {
           text: 'Reference',
