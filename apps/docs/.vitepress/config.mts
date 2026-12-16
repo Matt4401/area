@@ -34,6 +34,7 @@ export default withMermaid(
         { text: 'Android Google sign-in', link: '/mobile-google-signin' },
         { text: 'API errors', link: '/api-errors' },
         { text: 'Workflow Builder', link: '/builder' },
+        { text: 'Run history and re-run', link: '/run-history' },
         { text: 'Accessibility report', link: '/accessibility' },
         {
           text: 'Connectors',
