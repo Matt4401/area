@@ -111,6 +111,12 @@ jobs:
       - uses: $/.github/actions/setup
       # .env.example alone must be enough to start the stack: no repository secret.
       - run: cp .env.example .env
+      # Some hosted runners already hold port 443: publish HTTPS on another port. HTTP stays
+      # on 80 because PUBLIC_URL (the auth origin) must match it.
+      - name: Use a free HTTPS host port
+        run: |
+          sed -i 's/^HTTPS_PORT=.*/HTTPS_PORT=8443/' .env
+          grep '^HTTPS_PORT=' .env
       # --keep: the script tears the stack down on failure, which would empty the logs below.
       - run: pnpm compose:smoke --keep
       - name: Show the stack state
@@ -118,6 +124,7 @@ jobs:
         run: |
           docker compose ps -a
           docker compose logs --no-color
+          ss -ltnp || true
 
   android:
     name: android

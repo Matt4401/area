@@ -11,10 +11,13 @@ FROM eclipse-temurin:${JDK_VERSION}-jdk AS build
 ARG CMDLINE_TOOLS=11076708
 ARG ANDROID_PLATFORM=android-37.0
 ENV ANDROID_HOME=/opt/android-sdk \
-    GRADLE_USER_HOME=/gradle
-RUN apt-get update && apt-get install -y --no-install-recommends unzip \
+    GRADLE_USER_HOME=/gradle \
+    GRADLE_OPTS="-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=1000"
+# Mirrors can be out of sync for a few minutes ("File has unexpected size"): retry the fetches.
+RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries \
+    && apt-get update && apt-get install -y --no-install-recommends unzip \
     && rm -rf /var/lib/apt/lists/*
-RUN curl -fsSL -o /tmp/tools.zip \
+RUN curl -fsSL --retry 5 --retry-all-errors -o /tmp/tools.zip \
       "https://dl.google.com/android/repository/commandlinetools-linux-${CMDLINE_TOOLS}_latest.zip" \
     && mkdir -p "$ANDROID_HOME/cmdline-tools" \
     && unzip -q /tmp/tools.zip -d "$ANDROID_HOME/cmdline-tools" \
@@ -41,7 +44,11 @@ RUN --mount=type=cache,id=gradle-home,target=/gradle \
     if [ -s /run/secrets/area_keystore ]; then \
       export AREA_KEYSTORE=/run/secrets/area_keystore AREA_KEYSTORE_PASSWORD="$(cat /run/secrets/area_keystore_password)"; \
     fi \
-    && ./gradlew --no-daemon :app:assembleDebug \
+    && for attempt in 1 2 3; do \
+         ./gradlew --no-daemon :app:assembleDebug --stacktrace && break; \
+         [ "$attempt" = 3 ] && exit 1; \
+         echo "Gradle failed (attempt $attempt), retrying in 15s"; sleep 15; \
+       done \
     && cp app/build/outputs/apk/debug/app-debug.apk /area.apk
 
 FROM busybox:${BUSYBOX_VERSION} AS runtime
