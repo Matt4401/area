@@ -1,5 +1,6 @@
 // Tables of the engine module go here; no other module imports this file (ADR-0006).
 import {
+  attemptModes,
   type Decision,
   type NodeStatus,
   type Payload,
@@ -90,6 +91,15 @@ export const runAttempts = pgTable(
       .notNull()
       .references(() => runs.id, { onDelete: 'cascade' }),
     attempt: integer().notNull(),
+    /** How the attempt started: the trigger event, or a re-run of every node or the failed part. */
+    mode: text({ enum: attemptModes }).notNull().default('initial'),
+    /**
+     * The workflow version the attempt runs: the run's own, or the current one for a re-run with
+     * `useCurrentVersion`. Its graph is in `workflow_versions`.
+     */
+    version: integer().notNull(),
+    /** The attempt records verbose, token-free logs (#230). */
+    debug: boolean().notNull().default(false),
     status: text({ enum: runStatuses }).notNull().default('running'),
     startedAt: at('started_at').notNull().defaultNow(),
     finishedAt: at('finished_at'),
@@ -97,6 +107,7 @@ export const runAttempts = pgTable(
   (t) => [
     primaryKey({ columns: [t.runId, t.attempt] }),
     check('run_attempts_status_known', sql`${t.status} IN (${inList(runStatuses)})`),
+    check('run_attempts_mode_known', sql`${t.mode} IN (${inList(attemptModes)})`),
   ],
 );
 

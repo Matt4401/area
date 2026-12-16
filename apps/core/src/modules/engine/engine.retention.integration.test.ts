@@ -42,7 +42,7 @@ const seed = async (version: number, ageDays: number | null, workflowId = crypto
       finishedAt,
     })
     .returning({ id: runs.id });
-  await db.insert(runAttempts).values({ runId: run!.id, attempt: 1 });
+  await db.insert(runAttempts).values({ runId: run!.id, attempt: 1, version });
   await db.insert(nodeResults).values({
     runId: run!.id,
     attempt: 1,
