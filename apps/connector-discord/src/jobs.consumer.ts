@@ -11,6 +11,7 @@ import {
 } from '@area/connector-kit';
 import { type Db, InjectDb } from '@area/db';
 import { OnMessage } from '@area/messaging';
+import { MessagePosted } from './actions/message-posted.ts';
 import { db } from './db/db.ts';
 import { discordApiProvider, DiscordService } from './discord/discord.service.ts';
 import { manifest } from './manifest.ts';
@@ -23,26 +24,23 @@ const QUEUE = connectorQueue(manifest.name);
 const needsToken = (manifest.auth as ConnectorManifest['auth']).type === 'oauth2';
 
 /**
- * The Actions this connector polls, by `service.action` name: return the new events, oldest
- * first and at most `maxEvents`, each with a key that identifies it for good, and the cursor
- * to start from next time (ADR-0025). Throw a `PollError` (or an HTTP error with `status`) on
- * failure: the cursor stays put.
- */
-const triggers: Record<string, PollFunction> = {};
-
-/**
  * Work core sends to this connector (ADR-0008). A handler that returns acks
  * the message; the kit reports a failed REAction to the engine, which decides on retries.
  */
 @Controller()
 export class JobsConsumer {
   private readonly logger = new Logger('Jobs');
+  /** The Actions this connector polls, by `service.action` name (ADR-0025). */
+  private readonly triggers: Readonly<Record<string, PollFunction>>;
 
   constructor(
     @InjectDb(db.name) private readonly database: Db,
     private readonly tokens: TokenClient,
     private readonly reactions: DiscordReactions,
-  ) {}
+    messagePosted: MessagePosted,
+  ) {
+    this.triggers = { 'discord.message_posted': messagePosted.poll };
+  }
 
   /**
    * Polls one trigger; each new occurrence goes to the engine once, as `event.detected`.
@@ -51,7 +49,9 @@ export class JobsConsumer {
   @OnMessage(QUEUE, 'poll.tick.v1')
   async onPollTick(@Payload() message: Message<'poll.tick.v1'>): Promise<void> {
     const outcome = await handlePollTick(this.database, message.payload, {
-      poll: triggers[message.payload.action],
+      poll: Object.hasOwn(this.triggers, message.payload.action)
+        ? this.triggers[message.payload.action]
+        : undefined,
       tokens: needsToken ? this.tokens : undefined,
     });
     this.logger.debug(`${message.payload.action}: ${outcome.status}`);
@@ -77,6 +77,6 @@ export class JobsConsumer {
 
 @Module({
   controllers: [JobsConsumer],
-  providers: [discordApiProvider, DiscordService, DiscordReactions, ChannelOptions],
+  providers: [discordApiProvider, DiscordService, MessagePosted, DiscordReactions, ChannelOptions],
 })
 export class JobsModule {}
