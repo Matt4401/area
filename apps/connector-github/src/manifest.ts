@@ -4,13 +4,21 @@ import type { ConnectorManifest } from '@area/contracts';
  * What this connector offers, published to core at every startup and served
  * to the clients in about.json. Validated at boot: an invalid manifest stops
  * the startup. Fields and parameter types:
- * apps/docs/src/reference/about-json.md. Actions and REActions are added
- * here (epic #36).
+ * apps/docs/src/reference/about-json.md.
  *
  * GitHub is a GitHub App (ADR-0023): its permissions are set on the app's
  * registration, so `scopes` stays empty. GitHub has no RFC 7009 revocation
  * endpoint, so there is no `revocationUrl`.
  */
+
+/** The repository picker: its options are read from the user's account (issue #170, #266). */
+const repository = {
+  key: 'repository',
+  type: 'select',
+  source: 'dynamic',
+  label: { en: 'Repository', fr: 'Dépôt' },
+} as const;
+
 export const manifest = {
   schemaVersion: 1,
   name: 'github',
@@ -27,6 +35,30 @@ export const manifest = {
     authorizationUrl: 'https://github.com/login/oauth/authorize',
     tokenUrl: 'https://github.com/login/oauth/access_token',
   },
-  actions: [],
+  actions: [
+    {
+      id: 'github.issue_opened',
+      pollIntervalSeconds: 60,
+      label: { en: 'Issue opened', fr: 'Issue ouverte' },
+      description: {
+        en: 'A new issue is opened on a repository.',
+        fr: 'Une nouvelle issue est ouverte sur un dépôt.',
+      },
+      params: [repository],
+      outputs: [
+        { key: 'title', type: 'string', label: { en: 'Title', fr: 'Titre' } },
+        { key: 'body', type: 'string', label: { en: 'Description', fr: 'Description' } },
+        { key: 'url', type: 'string', label: { en: 'Link', fr: 'Lien' } },
+        { key: 'number', type: 'number', label: { en: 'Number', fr: 'Numéro' } },
+        { key: 'author', type: 'string', label: { en: 'Author', fr: 'Auteur' } },
+        {
+          key: 'labels',
+          type: 'string',
+          label: { en: 'Labels (comma separated)', fr: 'Labels (séparés par des virgules)' },
+        },
+        { key: 'createdAt', type: 'datetime', label: { en: 'Opened at', fr: 'Ouverte le' } },
+      ],
+    },
+  ],
   reactions: [],
 } satisfies ConnectorManifest;

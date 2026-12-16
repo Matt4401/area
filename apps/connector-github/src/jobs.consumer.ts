@@ -1,6 +1,6 @@
-import { Controller, Logger, Module } from '@nestjs/common';
+import { Controller, Module } from '@nestjs/common';
 import { Payload } from '@nestjs/microservices';
-import type { ConnectorManifest, KeyValues, Message } from '@area/contracts';
+import type { KeyValues, Message } from '@area/contracts';
 import {
   connectorQueue,
   handlePollTick,
@@ -11,45 +11,30 @@ import {
 } from '@area/connector-kit';
 import { type Db, InjectDb } from '@area/db';
 import { OnMessage } from '@area/messaging';
+import { IssueOpened } from './actions/issue-opened.ts';
 import { db } from './db/db.ts';
+import { githubApiProvider, GitHubService } from './github/github.service.ts';
 import { manifest } from './manifest.ts';
+import { RepositoryOptions } from './options.ts';
 
 /** This connector's work queue, provisioned by its broker-bootstrap service. */
 const QUEUE = connectorQueue(manifest.name);
-/** Only a service users connect has tokens to ask for. */
-const needsToken = (manifest.auth as ConnectorManifest['auth']).type === 'oauth2';
-
-/**
- * The Actions this connector polls, by `service.action` name: return the new events, oldest
- * first and at most `maxEvents`, each with a key that identifies it for good, and the cursor
- * to start from next time (ADR-0025). Throw a `PollError` (or an HTTP error with `status`) on
- * failure: the cursor stays put.
- */
-const triggers: Record<string, PollFunction> = {};
-
-/**
- * The REActions this connector runs, by `service.action` name: return the node's
- * data, or throw (a `ReactionError`, or an HTTP/network error `classifyError` reads).
- */
-const reactions: Record<
-  string,
-  (job: Message<'reaction.job.v1'>['payload']) => Promise<KeyValues>
-> = {};
 
 /**
  * Work core sends to this connector (ADR-0008). A handler that returns acks
- * the message; one that throws a `MessageFailure` gets it retried or
- * dead-lettered. Replace the bodies once the manifest declares Actions and
- * REActions (epics #36, #37).
+ * the message; the kit reports a failed REAction to the engine, which decides on retries.
  */
 @Controller()
 export class JobsConsumer {
-  private readonly logger = new Logger('Jobs');
+  private readonly triggers: Readonly<Record<string, PollFunction>>;
 
   constructor(
     @InjectDb(db.name) private readonly database: Db,
     private readonly tokens: TokenClient,
-  ) {}
+    issueOpened: IssueOpened,
+  ) {
+    this.triggers = { 'github.issue_opened': issueOpened.poll };
+  }
 
   /**
    * Polls one trigger; each new occurrence goes to the engine once, as `event.detected`.
@@ -57,28 +42,36 @@ export class JobsConsumer {
    */
   @OnMessage(QUEUE, 'poll.tick.v1')
   async onPollTick(@Payload() message: Message<'poll.tick.v1'>): Promise<void> {
-    const outcome = await handlePollTick(this.database, message.payload, {
-      poll: triggers[message.payload.action],
-      tokens: needsToken ? this.tokens : undefined,
+    const { action } = message.payload;
+    await handlePollTick(this.database, message.payload, {
+      poll: Object.hasOwn(this.triggers, action) ? this.triggers[action] : undefined,
+      tokens: this.tokens,
     });
-    this.logger.debug(`${message.payload.action}: ${outcome.status}`);
   }
 
   /**
    * Runs one REAction once per `runId + attempt + nodeId + try` and reports
-   * its outcome (ADR-0024). Register each REAction in `reactions`.
+   * its outcome (ADR-0024).
    */
   @OnMessage(QUEUE, 'reaction.job.v1')
   onReactionJob(@Payload() message: Message<'reaction.job.v1'>): Promise<void> {
-    return handleReactionJob(this.database, message.payload, (job) => {
-      const run = reactions[job.reaction];
+    const handlers: Record<
+      string,
+      (job: Message<'reaction.job.v1'>['payload']) => Promise<KeyValues>
+    > = {};
+    // `async`: a throw here must reach `handleReactionJob` as a rejection, or the job stays claimed.
+    return handleReactionJob(this.database, message.payload, async (job) => {
+      const run = Object.hasOwn(handlers, job.reaction) ? handlers[job.reaction] : undefined;
       if (!run) {
         throw new ReactionError('unknown_reaction', `${job.reaction} is not offered here`);
       }
-      return run(job);
+      return await run(job);
     });
   }
 }
 
-@Module({ controllers: [JobsConsumer] })
+@Module({
+  controllers: [JobsConsumer],
+  providers: [githubApiProvider, GitHubService, IssueOpened, RepositoryOptions],
+})
 export class JobsModule {}

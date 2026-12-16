@@ -1,5 +1,6 @@
 import { connectorBaseEnv } from '@area/connector-kit';
 import { dbEnv } from '@area/db';
+import { z } from 'zod';
 import { db } from './db/db.ts';
 
 /**
@@ -8,4 +9,8 @@ import { db } from './db/db.ts';
  * then its own. Add keys with zod, e.g. `API_TOKEN: z.string().min(1)`, and
  * list them in this connector's README.
  */
-export const env = connectorBaseEnv.extend({ ...dbEnv(db.envPrefix) });
+export const env = connectorBaseEnv.extend({
+  ...dbEnv(db.envPrefix),
+  /** Where the GitHub REST API lives; only tests and local fakes change it. */
+  GITHUB_API_URL: z.url().optional(),
+});
