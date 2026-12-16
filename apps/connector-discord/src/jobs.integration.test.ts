@@ -181,8 +181,6 @@ describe('the whole connector', () => {
   });
 
   test("neither a job nor a poll reaches a server the user doesn't manage", async () => {
-    // What the other tests left would keep the relay, and so the shutdown, waiting for a broker.
-    await db.delete(outbox);
     const calls: { method: string; path: string }[] = [];
     vi.stubGlobal('fetch', async (input: URL, init?: RequestInit) => {
       const { pathname } = new URL(input);
@@ -229,6 +227,7 @@ describe('the whole connector', () => {
     // Only the questions of the check were asked: no message read, none sent.
     expect(calls.filter((c) => c.method !== 'GET' || c.path.endsWith('/messages'))).toEqual([]);
     expect(calls.some((c) => c.path.endsWith(`/guilds/${id(2)}`))).toBe(false);
+    // Can take 5 s: the relay may be waiting for the broker that is not there.
     await app.close();
-  });
+  }, 30_000);
 });

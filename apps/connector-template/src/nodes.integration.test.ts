@@ -80,7 +80,8 @@ afterAll(async () => {
   await app?.close();
   await pg?.stop();
   vi.unstubAllEnvs();
-});
+  // Closing can take 5 s: the relay may be waiting for the broker that is not there.
+}, 30_000);
 
 const sent = async () =>
   (await app.get<Db>(getDbToken(connector.db.name), { strict: false }).select().from(outbox)).map(
