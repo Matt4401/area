@@ -78,5 +78,10 @@ export const nodeResult = z.strictObject({
   logs: z.array(z.string()).nullable(),
   startedAt: z.iso.datetime().nullable(),
   finishedAt: z.iso.datetime().nullable(),
+  /**
+   * When retention nulled `input`, `output` and `logs` (ADR-0024). Null while they are kept, so a
+   * null payload with a null `purgedAt` was never stored, and one with a date was purged.
+   */
+  purgedAt: z.iso.datetime().nullable(),
 });
 export type NodeResult = z.infer<typeof nodeResult>;

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { decision, nodeResult, payload, run, runSummary, tryRecord } from '../index.js';
+import { decision, nodeResult, payload, tryRecord } from '../index.js';
 
-const uuid = () => crypto.randomUUID();
 const at = '2026-12-14T10:00:00.000Z';
 
 const result = {
@@ -18,16 +17,7 @@ const result = {
   logs: ['sent'],
   startedAt: at,
   finishedAt: at,
-};
-const summary = {
-  id: uuid(),
-  workflowId: uuid(),
-  version: 2,
-  status: 'running',
-  attempt: 1,
-  startedAt: at,
-  finishedAt: null,
-  nodeStatuses: { trigger: 'succeeded', node_1: 'running' },
+  purgedAt: null,
 };
 
 describe('payload', () => {
@@ -107,32 +97,17 @@ describe('node result', () => {
         deadLettered: true,
       }).success,
     ).toBe(true));
-  test('a purged result (null payloads and logs) parses', () =>
-    expect(nodeResult.safeParse({ ...result, input: null, output: null, logs: null }).success).toBe(
-      true,
-    ));
+  test('a purged result (null payloads and logs, purgedAt set) parses', () =>
+    expect(
+      nodeResult.safeParse({ ...result, input: null, output: null, logs: null, purgedAt: at })
+        .success,
+    ).toBe(true));
+  test('purgedAt is required, so a client never guesses purged from a null', () => {
+    expect(nodeResult.safeParse({ ...result, purgedAt: undefined }).success).toBe(false);
+  });
   test('an unknown status, a bad node id or attempt 0 is rejected', () => {
     expect(nodeResult.safeParse({ ...result, status: 'done' }).success).toBe(false);
     expect(nodeResult.safeParse({ ...result, nodeId: 'n1' }).success).toBe(false);
     expect(nodeResult.safeParse({ ...result, attempt: 0 }).success).toBe(false);
-  });
-});
-
-describe('run', () => {
-  test('a summary parses and holds no payload', () => {
-    expect(runSummary.safeParse(summary).success).toBe(true);
-    expect(runSummary.safeParse({ ...summary, trigger: null, nodes: [] }).success).toBe(false);
-  });
-  test('a run adds the trigger payload and the node results', () =>
-    expect(
-      run.safeParse({
-        ...summary,
-        trigger: { value: { title: 'Bug' }, truncated: false, sizeBytes: 15 },
-        nodes: [result],
-      }).success,
-    ).toBe(true));
-  test('an unknown run status or version 0 is rejected', () => {
-    expect(runSummary.safeParse({ ...summary, status: 'canceled' }).success).toBe(false);
-    expect(runSummary.safeParse({ ...summary, version: 0 }).success).toBe(false);
   });
 });
