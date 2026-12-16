@@ -364,5 +364,133 @@
     "title": "Page introuvable",
     "message": "La page que vous cherchez n'existe pas.",
     "backHome": "Retour à l'accueil"
+  },
+  "runs": {
+    "title": "Exécutions",
+    "status": {
+      "succeeded": "Réussi",
+      "failed": "Échoué",
+      "running": "En cours",
+      "pending": "En attente",
+      "skipped": "Ignoré",
+      "canceled": "Annulé"
+    },
+    "mode": {
+      "label": "Vue du workflow",
+      "edit": "Modifier",
+      "runs": "Exécutions",
+      "attempt": {
+        "initial": "première exécution",
+        "all": "tout relancer",
+        "failed": "relance des échecs"
+      }
+    },
+    "list": {
+      "title": "Exécutions",
+      "filter": "Filtrer par statut",
+      "all": "Toutes",
+      "error": "Impossible de charger les exécutions.",
+      "none": "Aucune exécution pour l’instant. Elles apparaissent ici dès que le déclencheur se produit.",
+      "noneWithStatus": "Aucune exécution avec ce statut.",
+      "attempt": "tentative {n}",
+      "older": "Charger les exécutions plus anciennes"
+    },
+    "step": {
+      "failedTries": "{n} essais · {code}",
+      "canceled": "Non exécutée : une étape précédente a échoué",
+      "skipped": "Non exécutée : autre branche",
+      "branch": "Branche {branch} prise",
+      "retrying": "Nouvel essai, essai {n}",
+      "reused": "Reprise de la tentative précédente"
+    },
+    "canvas": {
+      "node": "{name}, {status}",
+      "notTaken": "{branch}, non prise",
+      "attempt": "Tentative",
+      "attemptOption": "{n} sur {of} · {mode}",
+      "debug": "débogage",
+      "version": "Version {n}",
+      "live": "En cours : mise à jour toutes les 2 secondes",
+      "purged": "Les données ont été purgées le {date} : entrées, sorties et journaux sont conservés 14 jours. Cette exécution ne peut plus être relancée.",
+      "error": "Impossible de charger cette exécution.",
+      "pick": "Choisissez une exécution dans la liste."
+    },
+    "inspector": {
+      "title": "Détails de {name}",
+      "close": "Fermer les détails",
+      "error": "Impossible de charger les détails de cette étape.",
+      "tabs": {
+        "input": "Entrée",
+        "output": "Sortie",
+        "decision": "Décision",
+        "error": "Erreur et essais",
+        "logs": "Journaux"
+      },
+      "purged": "Purgé le {date} : entrées et sorties sont conservées 14 jours.",
+      "truncated": "Trop volumineux pour être conservé ({size} Ko) : seule sa taille est gardée.",
+      "noInput": "Aucune entrée n’a été conservée pour cette étape.",
+      "noOutput": "Aucune sortie : cette étape n’a pas réussi.",
+      "emptyOutput": "Cette étape n’a publié aucune sortie.",
+      "noDecision": "Cette condition n’a pas encore été évaluée.",
+      "rules": "Règles de la condition",
+      "rule": "Règle",
+      "expected": "Attendu",
+      "actual": "Obtenu",
+      "result": "Résultat",
+      "missing": "absent",
+      "ruleError": {
+        "missing_key": "Valeur absente",
+        "type_mismatch": "Types incompatibles"
+      },
+      "matched": "Vérifiée",
+      "notMatched": "Non vérifiée",
+      "branch": {
+        "AND": "Toutes les règles (ET) : branche {branch} prise.",
+        "OR": "Au moins une règle (OU) : branche {branch} prise."
+      },
+      "noBranch": "Une règle n’a pas pu être évaluée : aucune branche n’a été prise.",
+      "notRun": {
+        "canceled": "Non exécutée car une étape précédente a échoué.",
+        "skipped": "Non exécutée car la condition a pris l’autre branche."
+      },
+      "noError": "Aucune erreur.",
+      "retryable": "Erreur temporaire : l’étape a été réessayée.",
+      "permanent": "Erreur définitive : l’étape n’a pas été réessayée.",
+      "deadLettered": "Abandon après {n} essais.",
+      "tries": "Essais",
+      "try": "Essai",
+      "started": "Début",
+      "took": "Durée",
+      "errorCode": "Erreur",
+      "nextTry": "Essai suivant",
+      "after": "après {delay}",
+      "logsPurged": "Les journaux ont été purgés avec les données.",
+      "noLogs": "Aucun journal : cette tentative n’a pas enregistré de journaux de débogage. Relancez avec « Enregistrer les journaux de débogage » pour les obtenir."
+    },
+    "rerun": {
+      "open": "Relancer…",
+      "title": "Relancer cette exécution",
+      "cancel": "Annuler",
+      "what": "Ce qu’il faut relancer",
+      "failed": "Relancer les échecs",
+      "failedHint": "Reprend à « {name} ». Les étapes réussies sont réutilisées, pas renvoyées.",
+      "failedHintGeneric": "Reprend à l’étape en échec. Les étapes réussies sont réutilisées, pas renvoyées.",
+      "failedUnavailable": "Seulement pour une exécution qui a échoué.",
+      "all": "Tout relancer",
+      "allHint": "Rejoue le déclencheur dans toutes les étapes.",
+      "allWarning": "Tout relancer répète chaque effet : messages, commentaires et étiquettes sont envoyés à nouveau.",
+      "currentVersion": "Utiliser la version actuelle ({current}) au lieu de la version {run}",
+      "debug": "Enregistrer les journaux de débogage",
+      "debugHint": "Chaque étape note comment ses valeurs ont été résolues et les appels qu’elle a faits, sans aucun jeton.",
+      "startAll": "Tout relancer",
+      "startFailed": "Relancer les échecs",
+      "refused": {
+        "run_running": "Cette exécution est encore en cours : attendez qu’elle se termine.",
+        "run_nothing_failed": "Rien n’a échoué dans cette exécution : utilisez « Tout relancer ».",
+        "run_payload_unavailable": "Cette exécution ne peut pas être rejouée : les données nécessaires ont été purgées ou étaient trop volumineuses.",
+        "workflow_not_runnable": "La version actuelle ne peut pas s’exécuter : c’est un brouillon, ou le workflow a été supprimé.",
+        "generic": "La relance n’a pas pu démarrer. Réessayez."
+      }
+    }
   }
 }

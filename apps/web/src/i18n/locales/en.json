@@ -364,5 +364,133 @@
     "title": "Page not found",
     "message": "The page you are looking for does not exist.",
     "backHome": "Back to home"
+  },
+  "runs": {
+    "title": "Runs",
+    "status": {
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "running": "Running",
+      "pending": "Pending",
+      "skipped": "Skipped",
+      "canceled": "Canceled"
+    },
+    "mode": {
+      "label": "Workflow view",
+      "edit": "Edit",
+      "runs": "Runs",
+      "attempt": {
+        "initial": "first run",
+        "all": "re-run all",
+        "failed": "re-run failed"
+      }
+    },
+    "list": {
+      "title": "Runs",
+      "filter": "Filter by status",
+      "all": "All",
+      "error": "The runs could not be loaded.",
+      "none": "No run yet. Runs appear here once the trigger fires.",
+      "noneWithStatus": "No run with this status.",
+      "attempt": "attempt {n}",
+      "older": "Load older runs"
+    },
+    "step": {
+      "failedTries": "Tried {n} times · {code}",
+      "canceled": "Not run: an earlier step failed",
+      "skipped": "Not run: other branch",
+      "branch": "Branch {branch} taken",
+      "retrying": "Retrying, try {n}",
+      "reused": "Reused from the previous attempt"
+    },
+    "canvas": {
+      "node": "{name}, {status}",
+      "notTaken": "{branch}, not taken",
+      "attempt": "Attempt",
+      "attemptOption": "{n} of {of} · {mode}",
+      "debug": "debug",
+      "version": "Version {n}",
+      "live": "Running: updates every 2 seconds",
+      "purged": "Payloads were purged on {date}: inputs, outputs and logs are kept 14 days. This run can no longer be re-run.",
+      "error": "This run could not be loaded.",
+      "pick": "Pick a run in the list."
+    },
+    "inspector": {
+      "title": "Details of {name}",
+      "close": "Close details",
+      "error": "The details of this step could not be loaded.",
+      "tabs": {
+        "input": "Input",
+        "output": "Output",
+        "decision": "Decision",
+        "error": "Error & tries",
+        "logs": "Logs"
+      },
+      "purged": "Purged on {date}: inputs and outputs are kept 14 days.",
+      "truncated": "Too large to store ({size} KB): only its size is kept.",
+      "noInput": "No input was stored for this step.",
+      "noOutput": "No output: this step did not succeed.",
+      "emptyOutput": "This step published no output.",
+      "noDecision": "This condition has not been evaluated yet.",
+      "rules": "Rules of the condition",
+      "rule": "Rule",
+      "expected": "Expected",
+      "actual": "Actual",
+      "result": "Result",
+      "missing": "missing",
+      "ruleError": {
+        "missing_key": "Missing value",
+        "type_mismatch": "Incompatible types"
+      },
+      "matched": "Matched",
+      "notMatched": "Not matched",
+      "branch": {
+        "AND": "All rules (AND): branch {branch} taken.",
+        "OR": "Any rule (OR): branch {branch} taken."
+      },
+      "noBranch": "A rule could not be evaluated: no branch was taken.",
+      "notRun": {
+        "canceled": "Not run because an earlier step failed.",
+        "skipped": "Not run because the condition took the other branch."
+      },
+      "noError": "No error.",
+      "retryable": "Temporary error: it was retried.",
+      "permanent": "Permanent error: it was not retried.",
+      "deadLettered": "Gave up after {n} tries.",
+      "tries": "Tries",
+      "try": "Try",
+      "started": "Started",
+      "took": "Took",
+      "errorCode": "Error",
+      "nextTry": "Next try",
+      "after": "after {delay}",
+      "logsPurged": "The logs were purged with the payloads.",
+      "noLogs": "No logs: this attempt did not record debug logs. Re-run with “Record debug logs” to get them."
+    },
+    "rerun": {
+      "open": "Re-run…",
+      "title": "Re-run this run",
+      "cancel": "Cancel",
+      "what": "What to run again",
+      "failed": "Re-run failed",
+      "failedHint": "Resumes at “{name}”. Steps that succeeded are reused, not sent again.",
+      "failedHintGeneric": "Resumes at the failed step. Steps that succeeded are reused, not sent again.",
+      "failedUnavailable": "Only for a run that failed.",
+      "all": "Re-run all",
+      "allHint": "Replays the trigger through every step.",
+      "allWarning": "Re-run all repeats every side effect: messages, comments and labels are sent again.",
+      "currentVersion": "Use the current version ({current}) instead of version {run}",
+      "debug": "Record debug logs",
+      "debugHint": "Each step logs how its values resolved and the calls it made, without any token.",
+      "startAll": "Re-run all",
+      "startFailed": "Re-run failed",
+      "refused": {
+        "run_running": "This run is still running: wait until it ends.",
+        "run_nothing_failed": "Nothing failed in this run: use re-run all.",
+        "run_payload_unavailable": "This run cannot be replayed: the data it needs was purged or was too large to store.",
+        "workflow_not_runnable": "The current version cannot run: it is a draft, or the workflow was deleted.",
+        "generic": "The re-run could not start. Try again."
+      }
+    }
   }
 }
