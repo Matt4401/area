@@ -255,13 +255,15 @@ export const manifestAuth = z.discriminatedUnion('type', [
     revocationUrl: httpsUrl.optional(),
     /**
      * Extra parameters of the authorization URL, from a closed list: Google only returns a
-     * refresh token with `access_type=offline` (and again on reconnect with `prompt=consent`).
+     * refresh token with `access_type=offline` (and again on reconnect with `prompt=consent`);
+     * Discord reads the bot's `permissions` (a bit field) when the scopes include `bot`.
      * Never `state`, `redirect_uri`, `client_id` nor PKCE: core sets those.
      */
     authorizationParams: z
       .strictObject({
         access_type: z.string().min(1).optional(),
         prompt: z.string().min(1).optional(),
+        permissions: z.string().regex(/^\d+$/).optional(),
       })
       .optional(),
   }),

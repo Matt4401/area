@@ -1,6 +1,6 @@
 import { MAX_PARAM_OPTIONS } from '@area/contracts';
 import { expect, test } from 'vitest';
-import { listChannels, listServers } from './channels.ts';
+import { botServers, listChannels, serverOptions } from './channels.ts';
 import { answer, fakeDiscord, id } from '../test-support.ts';
 
 const channel = (n: number, name: string, type: number, position = n) => ({
@@ -30,7 +30,7 @@ test('lists the text and announcement channels of every server, as #channel (ser
     }
     return answer(200, [channel(10, 'lobby', 0)]);
   });
-  expect(await listChannels(api)).toEqual([
+  expect(await listChannels(api, await botServers(api))).toEqual([
     { value: id(10), label: '#lobby (Alpha)' },
     { value: id(6), label: '#general (Team)' },
     { value: id(3), label: '#bugs (Team)' },
@@ -53,7 +53,7 @@ test('stops at MAX_PARAM_OPTIONS', async () => {
       Array.from({ length: 600 }, (_, i) => channel(i, `c${i}`, 0)),
     );
   });
-  expect(await listChannels(api)).toHaveLength(MAX_PARAM_OPTIONS);
+  expect(await listChannels(api, await botServers(api))).toHaveLength(MAX_PARAM_OPTIONS);
   expect(guilds).toBe(2);
   expect(calls).toHaveLength(3);
 });
@@ -65,8 +65,18 @@ test('lists the servers by name', async () => {
       { id: id(901), name: 'Alpha' },
     ]),
   );
-  expect(await listServers(api)).toEqual([
+  expect(serverOptions(await botServers(api))).toEqual([
     { value: id(901), label: 'Alpha' },
     { value: id(900), label: 'Team' },
   ]);
+});
+
+test('reads every page of the servers the bot is in', async () => {
+  const all = Array.from({ length: 250 }, (_, n) => ({ id: id(n), name: `g${n}` }));
+  const { api, calls } = fakeDiscord(({ url }) => {
+    const after = BigInt(url.searchParams.get('after')!);
+    return answer(200, all.filter((g) => BigInt(g.id) > after).slice(0, 200));
+  });
+  expect(await botServers(api)).toHaveLength(250);
+  expect(calls).toHaveLength(2);
 });

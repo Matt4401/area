@@ -7,12 +7,12 @@ import { MAX_CARD_TEXT, MAX_CARD_TITLE, MAX_CONTENT } from './discord/params.ts'
  * the startup. Fields and parameter types:
  * apps/docs/src/reference/about-json.md.
  *
- * One AREA bot acts for every user (ADR-0006, ADR-0023): nobody connects a
- * Discord account, so `auth` is `none` and the bot token is the connector's own
- * configuration (`DISCORD_BOT_TOKEN`).
+ * One AREA bot acts for every user (ADR-0006), with the connector's own token
+ * (`DISCORD_BOT_TOKEN`). Users connect their Discord account so the connector
+ * knows which servers they manage: a node reaches no other (`DiscordAccess`).
  */
 
-/** The channel picker: the text channels of the servers the bot is in (#281). */
+/** The channel picker: the text channels of the servers the user manages and the bot is in (#281). */
 const channel = {
   key: 'channel',
   type: 'select',
@@ -84,7 +84,18 @@ export const manifest = {
     fr: 'Réagissez aux messages, mentions, emojis et nouveaux membres, et publiez messages, cartes et GIF avec le bot AREA.',
   },
   color: '#5865f2',
-  auth: { type: 'none' },
+  // The user's Discord account, through core's OAuth2 flow (ADR-0023); core needs
+  // OAUTH_DISCORD_CLIENT_ID and _SECRET. `guilds` reads their servers and permissions. `bot`
+  // makes the consent page add the AREA bot to the server they pick, with `permissions`:
+  // View Channels, Send Messages, Read Message History, Embed Links, Pin Messages.
+  auth: {
+    type: 'oauth2',
+    scopes: ['identify', 'guilds', 'bot'],
+    authorizationUrl: 'https://discord.com/oauth2/authorize',
+    tokenUrl: 'https://discord.com/api/oauth2/token',
+    revocationUrl: 'https://discord.com/api/oauth2/token/revoke',
+    authorizationParams: { permissions: '2251799813770240' },
+  },
   actions: [
     {
       id: 'discord.message_posted',

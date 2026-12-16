@@ -53,7 +53,14 @@ Extraction steps: move the module into a new app, replace in-process calls with 
 The MVP ships two connectors, one per side of our SME target ([ADR-0009](0009-target-customer.md)):
 
 - **GitHub** (dev side, OAuth 2.0): we come from an IT school and target SMEs; a company with a dev team will need GitHub sooner or later.
-- **Discord** (communication): an SME needs a communication tool to receive what its workflows produce. Discord is the first choice because Microsoft Teams is too heavy for a simple MVP (Microsoft 365 tenant, app registration, admin consent). Teams or Slack can follow as a new connector without changing `core`.
+- **Discord** (communication, one AREA bot, OAuth 2.0 to know who manages which server): an SME needs a communication tool to receive what its workflows produce. Discord is the first choice because Microsoft Teams is too heavy for a simple MVP (Microsoft 365 tenant, app registration, admin consent). Teams or Slack can follow as a new connector without changing `core`.
+
+**Amended 2026-12-16: users connect their Discord account.** The first version had `auth: none`: every AREA user could read and post in every server the bot was in. That held for one company on one server, not for a public deployment.
+
+- **Chosen**: one AREA bot, plus OAuth 2.0 (`identify`, `guilds`, `bot`). The connector checks, before each poll and each REAction, that the workflow's owner manages the target server.
+- **Rejected, one bot per user**: Discord itself would isolate users, but each would have to create a bot on the Developer Portal, and AREA would store bot tokens that never expire.
+- **Rejected, acting as the user**: Discord gives apps no way to post or read messages as a user, and forbids automating a user account.
+- **Cost**: isolation rests on our own check, so it sits in one place and refuses by default.
 
 Actions are detected by polling (no webhooks at the MVP, see [MVP scope](../mvp.md)).
 

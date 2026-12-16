@@ -1,14 +1,20 @@
 // handleReactionJob against a real PostgreSQL migrated with this connector's own migrations.
 import { fileURLToPath } from 'node:url';
-import { handleReactionJob, ReactionError } from '@area/connector-kit';
+import { handleReactionJob, ReactionError, type TokenClient } from '@area/connector-kit';
 import type { Message } from '@area/contracts';
 import type { Db } from '@area/db';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { BotMentioned } from './actions/bot-mentioned.ts';
+import { EmojiAdded } from './actions/emoji-added.ts';
+import { MemberJoined } from './actions/member-joined.ts';
+import { MessagePosted } from './actions/message-posted.ts';
 import { outbox } from './db/schema.ts';
+import { DiscordAccess } from './discord/access.ts';
 import { GifSearch } from './gifs/klipy.ts';
+import { JobsConsumer } from './jobs.consumer.ts';
 import { DiscordReactions } from './reactions/reactions.ts';
 import { answer, fakeDiscord, id } from './test-support.ts';
 
@@ -142,5 +148,60 @@ describe('discord.send_message through handleReactionJob', () => {
       status: 'failed',
       error: { code: 'discord_unavailable', retryable: true },
     });
+  });
+});
+
+describe('JobsConsumer', () => {
+  test("neither a job nor a poll reaches a server the user doesn't manage", async () => {
+    const { discord, calls } = fakeDiscord(({ url }) =>
+      url.pathname.endsWith('/users/@me/guilds')
+        ? answer(200, [{ id: id(9), owner: true }])
+        : answer(200, { id: id(1), guild_id: id(2) }),
+    );
+    const tokens = {
+      forUser: () => Promise.resolve('user-token'),
+      reportRejected: () => Promise.resolve(),
+    } as unknown as TokenClient;
+    const consumer = new JobsConsumer(
+      db,
+      tokens,
+      new DiscordAccess(discord, tokens),
+      new DiscordReactions(discord, new GifSearch(undefined)),
+      new MessagePosted(discord),
+      new BotMentioned(discord),
+      new EmojiAdded(discord),
+      new MemberJoined(discord),
+    );
+    const message = <T>(payload: T) => ({ payload }) as never;
+
+    const j = job({ reaction: 'discord.send_message', params: { channel: id(1), content: 'x' } });
+    await consumer.onReactionJob(message(j));
+    expect((await results(j.runId))[0]!.payload).toMatchObject({
+      status: 'failed',
+      error: { code: 'server_not_allowed', retryable: false },
+    });
+
+    for (const [action, params] of [
+      ['discord.message_posted', { channel: id(1) }],
+      ['discord.bot_mentioned', { channel: id(1) }],
+      ['discord.emoji_added', { channel: id(1), emoji: '✅' }],
+      ['discord.member_joined', { server: id(2) }],
+    ] as const) {
+      await consumer.onPollTick(
+        message({
+          triggerId: crypto.randomUUID(),
+          userId: 'user_1',
+          action,
+          params,
+          enabledAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        }),
+      );
+    }
+    // Only the questions of the check were asked: no message read, none sent.
+    expect(
+      calls.filter((c) => c.method !== 'GET' || c.url.pathname.endsWith('/messages')),
+    ).toHaveLength(0);
+    expect(calls.some((c) => c.url.pathname.endsWith(`/guilds/${id(2)}`))).toBe(false);
   });
 });

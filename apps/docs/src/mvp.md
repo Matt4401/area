@@ -7,7 +7,7 @@ What the AREA MVP (week 4) delivers, how it is built, and how each claim can be 
 | Area            | MVP                                                                                     |
 | --------------- | --------------------------------------------------------------------------------------- |
 | Services        | `core` + one microservice per connector ([ADR-0006](adr/0006-mvp-service-split.md))    |
-| Connectors      | **GitHub** (OAuth2) and **Discord**, for an SME target ([ADR-0009](adr/0009-target-customer.md), [why these two](adr/0006-mvp-service-split.md#mvp-connectors)) |
+| Connectors      | **GitHub** (OAuth2) and **Discord** (OAuth2 and one bot), for an SME target ([ADR-0009](adr/0009-target-customer.md), [why these two](adr/0006-mvp-service-split.md#mvp-connectors)) |
 | Messaging       | **RabbitMQ** between `core` and connectors                                              |
 | Data            | **PostgreSQL**, one database and role per module and per connector, one instance ([ADR-0004](adr/0004-persistence.md)) |
 | ORM             | **Drizzle** (v1 RC, pinned) on `node-postgres`, via a shared `DbModule` ([ADR-0005](adr/0005-orm.md)) |
@@ -79,6 +79,7 @@ Messages that follow a database change (event detected, job result, reaction job
 | Log in (local)             | ✅  | ✅     |                                                                  |
 | Log in with Google (OIDC)  | ✅  | ✅     | Mobile uses Credential Manager; `core` verifies the ID token     |
 | Connect GitHub (OAuth2)    | ✅  | —      | Tokens stored encrypted by `credentials`, refreshed when needed |
+| Connect Discord (OAuth2)   | ✅  | —      | Proves which servers the user manages; the AREA bot acts there  |
 
 OIDC answers *who the user is*. OAuth2 answers *what AREA may do on GitHub for them*. They are stored separately (`identity` vs `credentials`). Accounts, sessions and Google login use Better Auth ([ADR-0021](adr/0021-authentication-with-better-auth.md)).
 

@@ -115,8 +115,8 @@ export async function readNewMessages(
 
 /**
  * Reports a Discord failure as the kit's poll error: its code, and on a 429 how long the kit
- * skips the ticks of this trigger (ADR-0025). Never a `status`: the bot token is not a user's
- * token, so a 401 must not report anyone's connection as rejected.
+ * skips the ticks of this trigger (ADR-0025). Only a refused user token gets a `status` of 401,
+ * which reports the connection as rejected: a refused bot token says nothing about the user.
  */
 export const discordPoll =
   (poll: PollFunction): PollFunction =>
@@ -125,7 +125,10 @@ export const discordPoll =
       return await poll(context);
     } catch (err) {
       if (err instanceof DiscordError) {
-        throw new PollError(err.code, err.message, { retryAfterMs: err.retryAfterMs });
+        throw new PollError(err.code, err.message, {
+          retryAfterMs: err.retryAfterMs,
+          ...(err.code === 'token_revoked' ? { status: 401 } : {}),
+        });
       }
       if (err instanceof ReactionError) throw new PollError(err.code, err.message);
       throw err;
