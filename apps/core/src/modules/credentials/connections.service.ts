@@ -45,10 +45,12 @@ export class Connections {
     for (const { manifest } of await this.catalog.services()) {
       const auth = manifest.auth as ManifestAuth;
       if (auth.type !== 'oauth2') continue;
+      const installUrl = this.providers.installUrl(manifest.name);
       connections.push({
         service: manifest.name,
         status: statuses.get(manifest.name) ?? 'not_connected',
         connectable: this.providers.resolve(manifest.name, auth) instanceof OAuthProvider,
+        ...(installUrl ? { installUrl } : {}),
       });
     }
     return { connections };
@@ -68,10 +70,21 @@ export class Connections {
   }
 
   /**
-   * Finishes an authorization from the provider's redirect to `callback`. Never throws for a bad
-   * callback: the result goes back to the web page.
+   * Finishes an authorization from the provider's redirect to `callback`, and answers the page to
+   * send the user to. Never throws for a bad callback: the result goes back to the web page.
+   *
+   * On a first connection, a service with an install URL goes there instead: connecting the
+   * account alone would show the user an empty list. A reconnection keeps what was chosen.
    */
-  async callback(userId: string, service: string, callback: URL): Promise<ConnectionResult> {
+  async callback(userId: string, service: string, callback: URL): Promise<string> {
+    const known = (await this.connections.statuses(userId)).has(service);
+    const result = await this.finish(userId, service, callback);
+    const installUrl =
+      result === 'connected' && !known ? this.providers.installUrl(service) : undefined;
+    return installUrl ?? this.webResult(service, result);
+  }
+
+  private async finish(userId: string, service: string, callback: URL): Promise<ConnectionResult> {
     const state = callback.searchParams.get('state');
     const verifier = state ? await this.pending.consume(state, userId, service) : undefined;
     // Missing, expired, reused, foreign or forged: nothing is exchanged or stored.
@@ -136,7 +149,7 @@ export class Connections {
   }
 
   /** The web page the callback sends the user back to. */
-  webResult(service: string, result: ConnectionResult): string {
+  private webResult(service: string, result: ConnectionResult): string {
     const url = new URL('/connections', this.publicUrl);
     url.searchParams.set('service', service);
     url.searchParams.set('result', result);

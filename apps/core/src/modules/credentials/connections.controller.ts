@@ -44,10 +44,14 @@ export class ConnectionsController {
     await reply.redirect((await this.connections.authorize(userId, service)).toString(), 302);
   }
 
-  /** The provider's redirect; sends the user to `/connections?service=…&result=…`. */
+  /**
+   * The provider's redirect; sends the user to `/connections?service=…&result=…`, or on a first
+   * connection to the page where they choose what AREA can reach, when the service has one.
+   */
   @Get(':service/callback')
   @ApiFoundResponse({
-    description: 'To the web page `/connections?service=<service>&result=<connectionResult>`',
+    description:
+      "To the web page `/connections?service=<service>&result=<connectionResult>`, or to the service's `installUrl` on a first connection",
   })
   @ApiProblems({ 401: NO_SESSION })
   async callback(
@@ -58,8 +62,7 @@ export class ConnectionsController {
   ): Promise<void> {
     // Only the query matters: the path is checked by routing, the origin by the provider.
     const callback = new URL(request.url, 'http://callback.invalid');
-    const result = await this.connections.callback(userId, service, callback);
-    await reply.redirect(this.connections.webResult(service, result), 302);
+    await reply.redirect(await this.connections.callback(userId, service, callback), 302);
   }
 
   /** Revokes the grant when the provider supports it, then deletes the tokens. Idempotent. */

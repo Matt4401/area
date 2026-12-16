@@ -9,6 +9,7 @@ import { CredentialsConsumer } from './credentials.consumer.ts';
 import { KeyRotation } from './key-rotation.ts';
 import {
   clientFromEnv,
+  installUrlFromEnv,
   OAUTH_SETTINGS,
   OAuthProviders,
   type OAuthSettings,
@@ -33,6 +34,7 @@ import { TokenIssuer } from './token-issuer.ts';
       useFactory: (config: ConfigService): OAuthSettings => ({
         allowedHosts: config.getOrThrow<string[]>('OAUTH_ALLOWED_HOSTS'),
         clientFor: (service) => clientFromEnv(service),
+        installUrlFor: (service) => installUrlFromEnv(service),
       }),
     },
     ConnectionsRepository,

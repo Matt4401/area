@@ -208,6 +208,7 @@
       "connection_revoked": "{name} needs reconnecting to show the list. Until then, type the value.",
       "choicesFailed": "The choices could not be loaded. You can type the value.",
       "retryChoices": "Load the choices again",
+      "chooseAccess": "Not in the list? Choose what AREA can access on {name} (new tab)",
       "connect": "Connect {name}",
       "reconnect": "Reconnect {name}",
       "notInList": "{value} (no longer in your account)"
@@ -338,6 +339,8 @@
     "connectNamed": "Connect {name}",
     "reconnectNamed": "Reconnect {name}",
     "disconnectNamed": "Disconnect {name}",
+    "chooseAccess": "Choose access",
+    "chooseAccessNamed": "Choose what AREA can access on {name}",
     "status": {
       "connected": "Connected",
       "not_connected": "Not connected",

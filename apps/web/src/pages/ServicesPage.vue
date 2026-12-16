@@ -244,6 +244,7 @@ function toggle(name: string) {
               :service="service.name"
               :label="text(service.displayName).text"
               :status="connectionOf(service.name)!.status"
+              :install-url="connectionOf(service.name)!.installUrl"
               @disconnect="confirming = service.name"
             />
           </div>

@@ -3,6 +3,7 @@ import type { ParamDescriptor } from '@area/contracts';
 import { AreaButton, AreaCheckbox, AreaSelect, AreaSwitch, AreaTextField } from '@area/ui';
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useConnections } from '../api/connections';
 import { useLocale } from '../i18n';
 import { localize } from '../i18n/translated';
 import type { Params } from './graph';
@@ -60,6 +61,14 @@ const { state: list, retry } = useParamOptions(
   () => node.ref,
   () => param,
   () => node.params,
+);
+const connections = useConnections();
+/** Where the user lets AREA reach more of their account, when what they want is not in the list. */
+const installUrl = computed(() =>
+  list.value.status === 'ready'
+    ? connections.data.value?.connections.find((c) => c.service === node.ref.split('.')[0])
+        ?.installUrl
+    : undefined,
 );
 /** A dynamic list that cannot be shown yet: the select stays, disabled, until it can. */
 const listPending = computed(() => ['waiting', 'loading'].includes(list.value.status));
@@ -283,6 +292,18 @@ const units = computed(() =>
         })
       }}
     </RouterLink>
+  </div>
+  <div v-else-if="installUrl && !disabled" class="-mt-2 flex flex-wrap items-center gap-x-2">
+    <!-- A new tab: the workflow being edited stays open. -->
+    <a
+      :href="installUrl"
+      target="_blank"
+      rel="noopener"
+      class="text-label-large text-primary underline"
+    >
+      {{ t('builder.panel.chooseAccess', { name: node.service }) }}
+    </a>
+    <AreaButton variant="text" @click="retry">{{ t('builder.panel.retryChoices') }}</AreaButton>
   </div>
   <div v-else-if="list.status === 'failed'" class="-mt-2">
     <AreaButton variant="text" @click="retry">{{ t('builder.panel.retryChoices') }}</AreaButton>

@@ -93,6 +93,8 @@ Score notes:
 
 > **Amended (2026-12-15, #341):** GitHub now adds an `iss` parameter to its authorization response (RFC 9207) and names itself `https://github.com/login/oauth`, the folder of its authorize URL. `core` takes the origin as the issuer of a provider without metadata, so it refused every GitHub callback. `withKnownIssuer` maps those two names onto the configured issuer before the response is validated; any other `iss` is still refused, which keeps the mix-up defence the parameter exists for. The GitHub App's registration and permissions are described in [GitHub connector](../connectors/github.md).
 
+> **Amended (2026-12-16): install page.** A GitHub App's user token only reaches repositories the app is installed on, so connecting an account alone gives an empty list. `core` reads an optional `OAUTH_<SERVICE>_INSTALL_URL`, `https` and on a host of `OAUTH_ALLOWED_HOSTS`: the callback sends the user there after a first connection, and `GET /api/connections` returns it as `installUrl` so the clients can link to it. It is in the environment, not in the manifest, because it names the deployment's own app. Rejected: GitHub's "request user authorization during installation", one step instead of two, but its install link carries no PKCE challenge, and a user whose app is already installed is not sent back.
+
 ### Authorization
 
 - `GET /api/connections/{service}/authorize` creates a **pending authorization** row in `credentials`: a random `state`, the PKCE verifier (`S256`), the user id, 10 minutes of validity. It redirects to the provider.
