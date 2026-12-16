@@ -19,6 +19,14 @@ const repository = {
   label: { en: 'Repository', fr: 'Dépôt' },
 } as const;
 
+const issueNumber = {
+  key: 'issueNumber',
+  type: 'number',
+  integer: true,
+  min: 1,
+  label: { en: 'Issue or pull request number', fr: "Numéro de l'issue ou de la pull request" },
+} as const;
+
 export const manifest = {
   schemaVersion: 1,
   name: 'github',
@@ -60,5 +68,85 @@ export const manifest = {
       ],
     },
   ],
-  reactions: [],
+  reactions: [
+    {
+      id: 'github.add_label',
+      label: { en: 'Add a label', fr: 'Ajouter un label' },
+      description: {
+        en: 'Adds a label to an issue or a pull request.',
+        fr: 'Ajoute un label à une issue ou à une pull request.',
+      },
+      params: [
+        repository,
+        issueNumber,
+        {
+          key: 'label',
+          type: 'string',
+          maxLength: 50,
+          label: { en: 'Label', fr: 'Label' },
+        },
+      ],
+      outputs: [
+        {
+          key: 'labels',
+          type: 'string',
+          label: {
+            en: 'All labels (comma separated)',
+            fr: 'Tous les labels (séparés par des virgules)',
+          },
+        },
+      ],
+    },
+    {
+      id: 'github.assign',
+      label: { en: 'Assign someone', fr: 'Assigner quelqu’un' },
+      description: {
+        en: 'Assigns an issue or a pull request to a member.',
+        fr: 'Assigne une issue ou une pull request à un membre.',
+      },
+      params: [
+        repository,
+        issueNumber,
+        {
+          key: 'assignee',
+          type: 'string',
+          maxLength: 39,
+          label: { en: 'GitHub username', fr: "Nom d'utilisateur GitHub" },
+        },
+      ],
+      outputs: [
+        {
+          key: 'assignees',
+          type: 'string',
+          label: { en: 'Assignees (comma separated)', fr: 'Assignés (séparés par des virgules)' },
+        },
+      ],
+    },
+    {
+      id: 'github.comment',
+      label: { en: 'Comment', fr: 'Commenter' },
+      description: {
+        en: 'Posts a comment on an issue or a pull request.',
+        fr: 'Publie un commentaire sur une issue ou une pull request.',
+      },
+      params: [
+        repository,
+        issueNumber,
+        {
+          key: 'body',
+          type: 'text',
+          maxLength: 65_536,
+          label: { en: 'Comment', fr: 'Commentaire' },
+        },
+      ],
+      outputs: [
+        { key: 'commentId', type: 'number', label: { en: 'Comment id', fr: 'Id du commentaire' } },
+        {
+          key: 'commentUrl',
+          type: 'string',
+          label: { en: 'Comment link', fr: 'Lien du commentaire' },
+        },
+      ],
+    },
+  ],
 } satisfies ConnectorManifest;

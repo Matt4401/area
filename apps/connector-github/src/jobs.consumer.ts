@@ -1,6 +1,6 @@
 import { Controller, Module } from '@nestjs/common';
 import { Payload } from '@nestjs/microservices';
-import type { KeyValues, Message } from '@area/contracts';
+import type { Message } from '@area/contracts';
 import {
   connectorQueue,
   handlePollTick,
@@ -16,6 +16,7 @@ import { db } from './db/db.ts';
 import { githubApiProvider, GitHubService } from './github/github.service.ts';
 import { manifest } from './manifest.ts';
 import { RepositoryOptions } from './options.ts';
+import { GitHubReactions } from './reactions/reactions.ts';
 
 /** This connector's work queue, provisioned by its broker-bootstrap service. */
 const QUEUE = connectorQueue(manifest.name);
@@ -32,6 +33,7 @@ export class JobsConsumer {
     @InjectDb(db.name) private readonly database: Db,
     private readonly tokens: TokenClient,
     issueOpened: IssueOpened,
+    private readonly reactions: GitHubReactions,
   ) {
     this.triggers = { 'github.issue_opened': issueOpened.poll };
   }
@@ -55,10 +57,7 @@ export class JobsConsumer {
    */
   @OnMessage(QUEUE, 'reaction.job.v1')
   onReactionJob(@Payload() message: Message<'reaction.job.v1'>): Promise<void> {
-    const handlers: Record<
-      string,
-      (job: Message<'reaction.job.v1'>['payload']) => Promise<KeyValues>
-    > = {};
+    const handlers = this.reactions.handlers;
     // `async`: a throw here must reach `handleReactionJob` as a rejection, or the job stays claimed.
     return handleReactionJob(this.database, message.payload, async (job) => {
       const run = Object.hasOwn(handlers, job.reaction) ? handlers[job.reaction] : undefined;
@@ -72,6 +71,6 @@ export class JobsConsumer {
 
 @Module({
   controllers: [JobsConsumer],
-  providers: [githubApiProvider, GitHubService, IssueOpened, RepositoryOptions],
+  providers: [githubApiProvider, GitHubService, IssueOpened, GitHubReactions, RepositoryOptions],
 })
 export class JobsModule {}
