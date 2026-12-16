@@ -98,6 +98,24 @@ describe('run retention', () => {
     expect((await runOf(recent.runId))!.trigger).not.toBeNull();
   });
 
+  test('never marks a node that held no payload as purged (#300)', async () => {
+    const { runId } = await seed(1, 15);
+    await db.insert(nodeResults).values({
+      runId,
+      attempt: 1,
+      nodeId: 'node_1',
+      status: 'skipped',
+      skippedBy: 'trigger',
+    });
+
+    await retention.purge();
+
+    const rows = await db.select().from(nodeResults).where(eq(nodeResults.runId, runId));
+    const byId = Object.fromEntries(rows.map((row) => [row.nodeId, row.purgedAt]));
+    expect(byId.trigger).toBeInstanceOf(Date);
+    expect(byId.node_1).toBeNull();
+  });
+
   test('never touches a run that has not ended', async () => {
     const running = await seed(1, null);
     await retention.purge(new Date(Date.now() + 365 * DAY));
