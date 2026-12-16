@@ -64,11 +64,13 @@ On the [Developer Portal](https://discord.com/developers/applications), **New Ap
 | **Bot** | Message Content Intent | On. Without it, the bot reads empty messages |
 | **OAuth2** | Redirects | `<PUBLIC_URL>/api/connections/discord/callback`, e.g. `http://localhost/api/connections/discord/callback` |
 
+The redirect must match exactly: same scheme, same port, no `/` at the end. Click **Save Changes**, or Discord does not keep it.
+
 ### 2. Get the credentials
 
 On the **Bot** page, **Reset Token**, then copy it at once: Discord shows it only once. It gives full control of the bot. If it leaks, reset it.
 
-On the **OAuth2** page, copy the **Client ID**, then **Reset Secret** and copy the **Client Secret**.
+On the **OAuth2** page, copy the **Client ID**, then **Reset Secret** and copy the **Client Secret**. It is not the bot token: resetting one leaves the other unchanged.
 
 ### 3. Configure AREA
 
@@ -105,7 +107,7 @@ The bot gets the five permissions the nodes need:
 To add the bot to another server you manage, open this link with your Client ID:
 
 ```text
-https://discord.com/oauth2/authorize?client_id=<application id>&scope=bot&permissions=2251799813770240
+https://discord.com/oauth2/authorize?client_id=<client id>&scope=bot&permissions=2251799813770240
 ```
 
 The bot shows as offline in the member list. That is normal: it calls Discord's REST API and holds no permanent connection.
@@ -125,7 +127,7 @@ A bot keeps the permissions it was invited with. When a new node needs another o
 | Symptom | Cause | Fix |
 | :-- | :-- | :-- |
 | "Not available on this server yet" in **Services** | `core` has no Discord client ID or secret, or `discord.com` is not in `OAUTH_ALLOWED_HOSTS` | Set them, restart `core` |
-| Discord says the `redirect_uri` is invalid | The redirect does not match `PUBLIC_URL` | Add `<PUBLIC_URL>/api/connections/discord/callback` on the **OAuth2** page |
+| Discord shows "Invalid OAuth2 redirect_uri" | The redirect is missing, was not saved, or does not match `PUBLIC_URL` | On the **OAuth2** page of the app whose Client ID is in `.env`, add `<PUBLIC_URL>/api/connections/discord/callback` and **Save Changes**, then click **Connect** again. Nothing to restart |
 | Users cannot add the bot to their server | Public Bot is off | Turn it on, on the **Bot** page |
 | Discord is missing from the Builder | The connector is not running | Check `docker compose logs connector-discord` |
 | The channel list is empty | The bot is on no server you manage, or sees none of its channels | Add it to one (step 4), or give it access to the channel |
