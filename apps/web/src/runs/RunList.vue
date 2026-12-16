@@ -23,9 +23,15 @@ const runs = useRuns(
   () => filter.value,
 );
 const items = computed(() => runs.data.value?.pages.flatMap((page) => page.items) ?? []);
-// Opens the newest run when none is chosen yet.
+/**
+ * Opens the newest run when none is chosen yet, and follows a new run as it starts while the
+ * newest one is shown. A run picked further down the list stays shown.
+ */
+let newest: string | undefined;
 watch(items, (list) => {
-  if (!selected && list[0]) emit('select', list[0].id);
+  const first = list[0]?.id;
+  if (first && first !== selected && (!selected || selected === newest)) emit('select', first);
+  newest = first;
 });
 const filters: (RunStatus | undefined)[] = [undefined, 'failed', 'running', 'succeeded'];
 const actionLabel = (ref: string) => nodes.value.get(ref)?.label ?? ref;

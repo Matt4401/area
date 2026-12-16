@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { NodeStatus } from '@area/contracts';
 import { AreaIcon } from '@area/ui';
 import { Handle, Position } from '@xyflow/vue';
 import { computed, inject } from 'vue';
@@ -8,9 +9,10 @@ import { useCatalogue } from './catalogue';
 import { isUnary } from './condition';
 import { useDataKeys } from './data';
 import { BUILDER } from './context';
+import RunStatusChip from '../runs/RunStatusChip.vue';
 
 /** A node of the workflow on the canvas: kind, service, label, error count. */
-const { data } = defineProps<{ data: { nodeId: string } }>();
+const { data } = defineProps<{ data: { nodeId: string; run?: NodeStatus } }>();
 
 const { t } = useI18n();
 const store = useBuilderStore();
@@ -54,6 +56,8 @@ const title = computed(() => {
     :class="[
       problems ? 'border-error' : 'border-outline-variant',
       { 'outline-3 outline-offset-2 outline-primary': store.chosen.includes(data.nodeId) },
+      { 'run-live': data.run === 'running', 'run-done': data.run === 'succeeded' },
+      { 'opacity-60': data.run === 'skipped' || data.run === 'canceled' },
       node.kind === 'trigger'
         ? 'border-t-primary'
         : node.kind === 'condition'
@@ -72,6 +76,8 @@ const title = computed(() => {
       {{ kindLabel }}
     </span>
     <span class="text-title-small">{{ title }}</span>
+    <!-- The live run's status of this step, as on the runs view (#232). -->
+    <RunStatusChip v-if="data.run" :status="data.run" />
     <span v-if="summary" class="line-clamp-3 text-body-small text-on-surface-variant">
       {{ summary }}
     </span>

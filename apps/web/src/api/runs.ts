@@ -18,6 +18,10 @@ const as = <T>(call: Promise<unknown>): Promise<T> => call as Promise<T>;
 
 /** How often a running run is read again (#232): the API has no live updates yet (ADR-0024). */
 export const POLL_MS = 2_000;
+/** How often an open runs view or Builder looks for a new run while none is running. */
+export const WATCH_MS = 5_000;
+
+const pollWhile = (running: boolean) => (running ? POLL_MS : WATCH_MS);
 
 export const runsKey = (workflowId: string) => ['runs', workflowId] as const;
 export const runKey = (runId: string) => ['run', runId] as const;
@@ -40,9 +44,25 @@ export const useRuns = (
         }),
       ),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
-    // Keeps the list fresh while a run of it is running.
+    // A run that starts while the page is open shows up on its own, then is followed closely.
     refetchInterval: (query) =>
-      query.state.data?.pages[0]?.items.some((run) => run.status === 'running') ? POLL_MS : false,
+      pollWhile(!!query.state.data?.pages[0]?.items.some((run) => run.status === 'running')),
+  });
+
+/** The newest run of a workflow, watched so the Builder sees a run start and progress. */
+export const useLatestRun = (workflowId: MaybeRefOrGetter<string | undefined>) =>
+  useQuery({
+    queryKey: computed(() => [...runsKey(toValue(workflowId) ?? ''), 'latest']),
+    enabled: computed(() => !!toValue(workflowId)),
+    queryFn: async () => {
+      const page = await unwrap(
+        api.GET('/api/workflows/{id}/runs', {
+          params: { path: { id: toValue(workflowId)! }, query: { limit: 1 } },
+        }),
+      );
+      return page.items[0] ?? null;
+    },
+    refetchInterval: (query) => pollWhile(query.state.data?.status === 'running'),
   });
 
 /** A run and the nodes of one attempt; read again every 2 s while it runs. */

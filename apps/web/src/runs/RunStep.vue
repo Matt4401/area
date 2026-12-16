@@ -47,9 +47,11 @@ const dimmed = computed(() => ['pending', 'skipped', 'canceled'].includes(data.r
     :class="[
       data.result.status === 'failed'
         ? 'border-error border-t-error'
-        : data.result.status === 'succeeded'
-          ? 'border-outline-variant border-t-primary'
-          : 'border-outline-variant',
+        : data.result.status === 'running'
+          ? 'run-live border-primary border-t-primary'
+          : data.result.status === 'succeeded'
+            ? 'border-outline-variant border-t-primary'
+            : 'border-outline-variant',
       { 'border-dashed opacity-70': dimmed },
       { 'outline-3 outline-offset-2 outline-primary': data.selected },
     ]"

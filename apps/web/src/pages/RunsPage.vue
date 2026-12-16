@@ -15,13 +15,14 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { api, unwrap } from '../api/client';
 import { useRun } from '../api/runs';
-import { useCatalogue } from '../builder/catalogue';
 import { toFlow } from '../builder/flow';
 import { between, formatDateTime, formatDuration } from '../runs/format';
+import { useNodeName } from '../runs/live';
 import ModeSwitch from '../runs/ModeSwitch.vue';
 import NodeInspector from '../runs/NodeInspector.vue';
 import RerunDialog from '../runs/RerunDialog.vue';
 import RunList from '../runs/RunList.vue';
+import RunProgress from '../runs/RunProgress.vue';
 import RunStatusChip from '../runs/RunStatusChip.vue';
 import RunStep from '../runs/RunStep.vue';
 
@@ -32,7 +33,6 @@ import RunStep from '../runs/RunStep.vue';
 const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const { nodes: catalogue } = useCatalogue();
 
 const workflowId = computed(() => String(route.params.id));
 /** The run and attempt live in the URL, so a link or Back opens the same view. */
@@ -62,13 +62,8 @@ function openAttempt(value: string) {
   void router.replace({ query: { run: runId.value, attempt: value } });
 }
 
-function nameOf(nodeId: string): string {
-  const node = detail.value?.graph.nodes[nodeId];
-  if (!node) return nodeId;
-  if (node.kind === 'condition') return t('builder.conditionTitle');
-  const entry = catalogue.value.get(node.ref);
-  return entry ? `${entry.label} (${entry.service.label})` : node.ref;
-}
+const nodeName = useNodeName();
+const nameOf = (nodeId: string) => nodeName(detail.value?.graph, nodeId);
 
 /** The graph as it ran, placed like the Builder places it; no add buttons, nothing to edit. */
 const flow = computed(() => {
@@ -121,6 +116,7 @@ const flow = computed(() => {
           sourceHandle: edge.sourceHandle,
           label: untaken ? t('runs.canvas.notTaken', { branch }) : branch,
           style: untaken ? { strokeDasharray: '6 6', opacity: 0.6 } : undefined,
+          animated: from?.status === 'succeeded' && results.get(edge.target)?.status === 'running',
         };
       }),
   };
@@ -198,11 +194,9 @@ function onRerun() {
           <span class="text-body-small text-on-surface-variant">
             {{ t('runs.canvas.version', { n: shown?.version ?? detail.version }) }} ·
             {{ formatDateTime(detail.startedAt, locale) }}
-            <template v-if="duration"> · {{ duration }}</template>
+            <template v-if="duration && !running"> · {{ duration }}</template>
           </span>
-          <span role="status" class="text-body-small text-primary">
-            {{ running ? t('runs.canvas.live') : '' }}
-          </span>
+          <RunProgress v-if="running && detail.shownAttempt === detail.attempt" :run="detail" />
           <span class="flex-1" />
           <AreaButton :disabled="running" @click="rerunOpen = true">
             {{ t('runs.rerun.open') }}
