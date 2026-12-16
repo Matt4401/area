@@ -91,4 +91,5 @@ services:
       LOG_LEVEL: ${CONNECTOR_GITHUB_LOG_LEVEL:-log}
       CONNECTOR_GITHUB_DATABASE_URL: postgres://connector_github_runtime:${CONNECTOR_GITHUB_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/connector_github
       CONNECTOR_GITHUB_BROKER_URL: amqp://connector-github:${CONNECTOR_GITHUB_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
-    networks: [data]
+    # `data` has no way out: the app calls the GitHub API, so it also joins the default network.
+    networks: [default, data]

@@ -91,4 +91,5 @@ services:
       LOG_LEVEL: ${CONNECTOR_GMAIL_LOG_LEVEL:-log}
       CONNECTOR_GMAIL_DATABASE_URL: postgres://connector_gmail_runtime:${CONNECTOR_GMAIL_DB_RUNTIME_PASSWORD:?see .env.example}@postgres:5432/connector_gmail
       CONNECTOR_GMAIL_BROKER_URL: amqp://connector-gmail:${CONNECTOR_GMAIL_BROKER_PASSWORD:?see .env.example}@rabbitmq:5672/area
-    networks: [data]
+    # `data` has no way out: the app calls its service's API, so it also joins the default network.
+    networks: [default, data]
