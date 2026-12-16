@@ -59,6 +59,14 @@ export class WorkflowReader {
     );
   }
 
+  /**
+   * Whether `workflowId` is a live workflow of `userId`. The run history API checks it before
+   * listing runs, so another user's workflow and a deleted one look the same: not found.
+   */
+  async owns(userId: string, workflowId: string): Promise<boolean> {
+    return (await this.repository.byId(userId, workflowId)) !== undefined;
+  }
+
   /** Every trigger of a live enabled workflow, for the scheduler's sweep (ADR-0025). */
   async enabledTriggers(): Promise<EnabledTrigger[]> {
     return (await this.repository.enabled()).flatMap((row) => {

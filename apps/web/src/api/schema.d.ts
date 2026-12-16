@@ -305,6 +305,22 @@ export interface paths {
         patch: operations["WorkflowController_setEnabled"];
         trace?: never;
     };
+    "/api/workflows/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["RunsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -928,6 +944,28 @@ export interface components {
         ResendConfirmationDto: {
             /** Format: email */
             email: string;
+        };
+        RunPageDto: {
+            items: {
+                attempt: number;
+                errorCode: string | null;
+                /** Format: date-time */
+                finishedAt: string | null;
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                startedAt: string;
+                /** @enum {string} */
+                status: "running" | "succeeded" | "failed";
+                trigger: {
+                    action: string;
+                    eventKey: string;
+                };
+                version: number;
+                /** Format: uuid */
+                workflowId: string;
+            }[];
+            nextCursor: string | null;
         };
         SessionTokenDto: {
             /** @description Session token, sent as `Authorization: Bearer <token>` */
@@ -2066,6 +2104,60 @@ export interface operations {
             };
             /** @description `workflow_invalid`: the workflow does not validate; `workflowErrors` says why */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+        };
+    };
+    RunsController_list: {
+        parameters: {
+            query?: {
+                /** @description `nextCursor` of the previous page; absent for the first page */
+                cursor?: string;
+                limit?: number;
+                /** @description Only runs with this status */
+                status?: "running" | "succeeded" | "failed";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunPageDto"];
+                };
+            };
+            /** @description `invalid_cursor`: the cursor was not returned by this API */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description `unauthorized`: no valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetailsDto"];
+                };
+            };
+            /** @description `not_found`: no such workflow, or it belongs to someone else */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
