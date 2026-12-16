@@ -14,8 +14,7 @@ const icon =
  * What this connector offers, published to core at every startup and served
  * to the clients in about.json. Validated at boot: an invalid manifest stops
  * the startup. Fields and parameter types:
- * apps/docs/src/reference/about-json.md. The Action and REActions come with
- * epic #271.
+ * apps/docs/src/reference/about-json.md.
  */
 export const manifest = {
   schemaVersion: 1,
@@ -44,6 +43,50 @@ export const manifest = {
     // consent unless asked again: without both, the connection dies after an hour.
     authorizationParams: { access_type: 'offline', prompt: 'consent' },
   },
-  actions: [],
+  actions: [
+    {
+      id: 'gmail.email_received',
+      pollIntervalSeconds: 60,
+      label: { en: 'Email received', fr: 'E-mail reçu' },
+      description: {
+        en: 'A new email arrives in your mailbox, optionally in one label.',
+        fr: 'Un nouvel e-mail arrive dans votre boîte, éventuellement sous un libellé.',
+      },
+      params: [
+        {
+          key: 'label',
+          type: 'string',
+          required: false,
+          default: 'INBOX',
+          pattern: '^[A-Za-z0-9_-]{1,200}$',
+          label: { en: 'Label', fr: 'Libellé' },
+          description: {
+            en: 'Only emails with this label start the workflow. Inbox when left empty.',
+            fr: 'Seuls les e-mails portant ce libellé lancent le workflow. Boîte de réception si vide.',
+          },
+        },
+      ],
+      outputs: [
+        { key: 'subject', type: 'string', label: { en: 'Subject', fr: 'Objet' } },
+        { key: 'from', type: 'string', label: { en: 'From', fr: 'De' } },
+        { key: 'to', type: 'string', label: { en: 'To', fr: 'À' } },
+        { key: 'snippet', type: 'string', label: { en: 'Preview', fr: 'Aperçu' } },
+        {
+          key: 'bodyText',
+          type: 'string',
+          label: { en: 'Body (plain text, first 8 KB)', fr: 'Corps (texte brut, 8 Ko max)' },
+        },
+        { key: 'messageId', type: 'string', label: { en: 'Message id', fr: 'Id du message' } },
+        { key: 'threadId', type: 'string', label: { en: 'Thread id', fr: 'Id du fil' } },
+        { key: 'url', type: 'string', label: { en: 'Link', fr: 'Lien' } },
+        { key: 'receivedAt', type: 'datetime', label: { en: 'Received at', fr: 'Reçu le' } },
+        {
+          key: 'hasAttachments',
+          type: 'boolean',
+          label: { en: 'Has attachments', fr: 'Contient des pièces jointes' },
+        },
+      ],
+    },
+  ],
   reactions: [],
 } satisfies ConnectorManifest;
