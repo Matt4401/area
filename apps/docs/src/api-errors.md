@@ -38,7 +38,7 @@ The schema lives in [`@area/contracts`](https://github.com/Matt4401/area/blob/ma
 | `invalid_credentials`   |  401   | Login: wrong identifier or password, whichever it was                    |
 | `email_not_confirmed`   |  403   | Login: the account exists but its email is not confirmed yet             |
 | `foreign_origin`        |  403   | An unsafe request (`POST`, `PUT`, `PATCH`, `DELETE`) from another site   |
-| `not_found`             |  404   | Unknown route or resource                                                |
+| `not_found`             |  404   | Unknown route or resource, including another user's workflow or run      |
 | `unknown_service` | 404 | Connections: no OAuth2 service by that name in the catalogue |
 | `not_connected` | 409 | Parameter options: the user has not connected the service. Offer Connect |
 | `connection_revoked` | 409 | Parameter options: the service refused access. Offer Reconnect |
@@ -46,7 +46,12 @@ The schema lives in [`@area/contracts`](https://github.com/Matt4401/area/blob/ma
 | `not_connectable` | 409 | Connections: the server has no OAuth2 client for this service. Hide Connect (`connectable: false`) |
 | `workflow_stale` | 409 | Save: the `version` sent is behind the stored one; reload the workflow |
 | `workflow_limit` | 409 | Create: the user already has the most live workflows allowed (100) |
+| `run_running` | 409 | Re-run: the run's current attempt is still running; wait until it ends |
+| `run_nothing_failed` | 409 | Re-run failed: the run succeeded, so no node failed. Offer re-run all |
+| `run_payload_unavailable` | 409 | Re-run: the trigger payload or an output it needs was purged or truncated; `detail` names it. The run cannot be replayed |
 | `workflow_invalid` | 422 | Save or enable: the workflow does not validate; `workflowErrors` lists why |
+| `rerun_option_not_allowed` | 422 | Re-run: `useCurrentVersion` was sent with `mode: failed`, which resumes the original version |
+| `workflow_not_runnable` | 422 | Re-run with `useCurrentVersion`: the workflow was deleted or its current version is a draft |
 | `too_many_requests`     |  429   | Rate limit reached: wait and retry                                       |
 | `internal_server_error` |  500   | A bug on our side. The body says nothing more; the server logs the error |
 | `service_unavailable`   |  503   | A feature that needs configuration the server lacks (e.g. Google sign-in) |
