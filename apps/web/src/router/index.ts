@@ -56,6 +56,12 @@ export function setupRouter(
         meta: { titleKey: 'workflows.new', requiresAuth: true },
       },
       {
+        path: '/workflows/:id/runs',
+        name: 'workflow-runs',
+        component: () => import('../pages/RunsPage.vue'),
+        meta: { titleKey: 'runs.title', requiresAuth: true },
+      },
+      {
         path: '/workflows/:id',
         name: 'workflow',
         component: () => import('../pages/BuilderPage.vue'),

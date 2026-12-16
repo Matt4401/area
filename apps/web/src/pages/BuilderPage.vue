@@ -12,6 +12,7 @@ import BuilderStep from '../builder/BuilderStep.vue';
 import ConditionPanel from '../builder/ConditionPanel.vue';
 import LinkDialog from '../builder/LinkDialog.vue';
 import ShortcutsDialog from '../builder/ShortcutsDialog.vue';
+import ModeSwitch from '../runs/ModeSwitch.vue';
 import { useCatalogue, type CatalogueNode } from '../builder/catalogue';
 import { copy, paste } from '../builder/clipboard';
 import { BUILDER } from '../builder/context';
@@ -389,6 +390,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
         class="min-w-0 rounded-small border border-transparent bg-transparent px-2 py-1 text-title-large hover:border-outline-variant focus:border-primary focus:outline-none"
         @change="store.rename(($event.target as HTMLInputElement).value)"
       />
+      <ModeSwitch v-if="store.id" :workflow-id="store.id" current="edit" />
       <span role="status" class="shrink-0 text-body-small text-on-surface-variant">
         {{ stateText }}
       </span>
