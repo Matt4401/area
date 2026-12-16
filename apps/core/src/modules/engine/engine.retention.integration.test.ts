@@ -116,6 +116,20 @@ describe('run retention', () => {
     expect(byId.node_1).toBeNull();
   });
 
+  test('keeps a version that only a re-run attempt references (#229)', async () => {
+    const { runId, workflowId } = await seed(1, 1);
+    await db.insert(workflowVersions).values({ workflowId, version: 2, graph });
+    await db.insert(runAttempts).values({ runId, attempt: 2, version: 2, mode: 'all' });
+
+    await retention.purge();
+
+    const versions = await db
+      .select({ version: workflowVersions.version })
+      .from(workflowVersions)
+      .where(eq(workflowVersions.workflowId, workflowId));
+    expect(versions.map((v) => v.version).sort()).toEqual([1, 2]);
+  });
+
   test('never touches a run that has not ended', async () => {
     const running = await seed(1, null);
     await retention.purge(new Date(Date.now() + 365 * DAY));

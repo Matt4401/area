@@ -1,5 +1,5 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { ApiAcceptedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, type Principal } from '@area/auth-kit';
 import {
   attemptQuery,
@@ -8,6 +8,9 @@ import {
   nodeId,
   nodeInspection,
   type RunDetail,
+  type RerunResponse,
+  rerunRequest,
+  rerunResponse,
   type RunPage,
   runDetail,
   runPage,
@@ -15,6 +18,7 @@ import {
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { ApiProblems } from '#modules/gateway/http/api-problems.decorator.ts';
+import { EngineService } from './engine.service.ts';
 import { RunHistoryService } from './run-history.service.ts';
 
 class RunPageDto extends createZodDto(runPage) {}
@@ -24,6 +28,8 @@ class RunDetailDto extends createZodDto(runDetail) {}
 class NodeInspectionDto extends createZodDto(nodeInspection) {}
 class AttemptQueryDto extends createZodDto(attemptQuery) {}
 class RunIdParams extends createZodDto(z.object({ id: z.uuid() })) {}
+class RerunDto extends createZodDto(rerunRequest) {}
+class RerunResponseDto extends createZodDto(rerunResponse) {}
 class RunNodeParams extends createZodDto(z.object({ id: z.uuid(), nodeId })) {}
 
 const UNAUTHORIZED = '`unauthorized`: no valid session';
@@ -37,7 +43,10 @@ const RUN_NOT_FOUND =
 @ApiTags('Runs')
 @Controller()
 export class RunsController {
-  constructor(private readonly runs: RunHistoryService) {}
+  constructor(
+    private readonly runs: RunHistoryService,
+    private readonly engine: EngineService,
+  ) {}
 
   /** A workflow's runs, newest first, one page at a time. Summaries only: no payload. */
   @Get('workflows/:id/runs')
@@ -84,5 +93,27 @@ export class RunsController {
     @Query() { attempt }: AttemptQueryDto,
   ): Promise<NodeInspection> {
     return this.runs.inspect(user.userId, params.id, params.nodeId, attempt);
+  }
+
+  /**
+   * Starts a new attempt of a run that ended; earlier attempts stay readable. `all` replays the
+   * trigger payload through every node and repeats their side effects; `failed` resumes at the
+   * failed node and reuses what succeeded. Poll `GET /api/runs/{id}` until the attempt ends.
+   */
+  @Post('runs/:id/rerun')
+  @HttpCode(202)
+  @ApiAcceptedResponse({ type: RerunResponseDto })
+  @ApiProblems({
+    401: UNAUTHORIZED,
+    404: '`not_found`: no such run, or it belongs to someone else',
+    409: '`run_running`: the current attempt has not ended; `run_nothing_failed`: mode `failed` on a run that succeeded; `run_payload_unavailable`: the trigger payload or an output it needs was purged or truncated',
+    422: '`rerun_option_not_allowed`: `useCurrentVersion` with mode `failed`; `workflow_not_runnable`: `useCurrentVersion` on a deleted workflow or a draft',
+  })
+  rerun(
+    @CurrentUser() user: Principal,
+    @Param() { id }: RunIdParams,
+    @Body() body: RerunDto,
+  ): Promise<RerunResponse> {
+    return this.engine.rerun(user.userId, id, body);
   }
 }

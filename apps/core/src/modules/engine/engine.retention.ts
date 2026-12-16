@@ -60,6 +60,9 @@ export class EngineRetention {
       where (v.workflow_id, v.version) in (
         select w.workflow_id, w.version from workflow_versions w
         where not exists (select 1 from runs r where r.workflow_id = w.workflow_id and r.version = w.version)
+          -- A re-run with useCurrentVersion runs another version than its run's (#229).
+          and not exists (select 1 from run_attempts a join runs r on r.id = a.run_id
+            where r.workflow_id = w.workflow_id and a.version = w.version)
         for update skip locked limit ${BATCH}) returning 1`);
 
     return { payloads, runs: deleted, versions };
