@@ -20,7 +20,8 @@ not an OAuth App: its permissions are set on the app, so the manifest declares n
 | Repository permissions          | Metadata: read. Issues: read and write (issues, labels, assignees, comments). Pull requests: read and write (new pull requests, review requests). Actions: read (failed runs). Contents: read (releases). |
 | Installation                    | Install the app on the repositories workflows will use: a user token only sees what the app is installed on. After adding a permission, accept it on each installation (GitHub asks). |
 
-Put the client id and secret in `OAUTH_GITHUB_CLIENT_ID` and `OAUTH_GITHUB_CLIENT_SECRET`
+Put the install page in `OAUTH_GITHUB_INSTALL_URL` (`https://github.com/apps/<app slug>/installations/new`),
+and the client id and secret in `OAUTH_GITHUB_CLIENT_ID` and `OAUTH_GITHUB_CLIENT_SECRET`
 of the root `.env` (read by `core`, not by this connector). Never commit them.
 
 ## What it offers
