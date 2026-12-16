@@ -21,6 +21,47 @@ not an OAuth App: its permissions are set on the app, so the manifest declares n
 Put the client id and secret in `OAUTH_GITHUB_CLIENT_ID` and `OAUTH_GITHUB_CLIENT_SECRET`
 of the root `.env` (read by `core`, not by this connector). Never commit them.
 
+## What it offers
+
+| Node                  | Kind     | Parameters                                    | Publishes                                                               |
+| --------------------- | -------- | --------------------------------------------- | ----------------------------------------------------------------------- |
+| `github.issue_opened` | Action   | `repository`                                  | `title`, `body`, `url`, `number`, `author`, `labels`, `createdAt`       |
+| `github.add_label`    | REAction | `repository`, `issueNumber`, `label`          | `labels`                                                                |
+| `github.assign`       | REAction | `repository`, `issueNumber`, `assignee`       | `assignees`                                                             |
+| `github.comment`      | REAction | `repository`, `issueNumber`, `body`           | `commentId`, `commentUrl`                                               |
+
+`repository` is `owner/name`, picked from the repositories the GitHub App is installed on.
+
+- **Polling.** The kit sends a tick every 60 s (`pollIntervalSeconds`) and runs the Action's poll function (ADR-0025): it locks the trigger, drops the keys it already sent (`issue:<id>`, the issue's immutable id) and sends each new event to the engine once. **Only issues created since the workflow was enabled fire**, so enabling it on a repository with 200 issues starts no run. The cursor is the highest issue or pull request number seen, kept with its repository; the newest page is read with the stored ETag (a `304` costs no rate limit). Pull requests are skipped. At most 50 events leave per poll, the rest on the next polls, and at most 300 issues are read per poll.
+- **Errors.** A `429`, a `403` with an exhausted rate limit, a `5xx`, a timeout and a network error are retryable (`rate_limited`, `github_unavailable`); a rate limit also pauses the ticks for as long as GitHub asks. A `401` is `token_revoked`: the poll reports the token as rejected and the user reconnects. The other `4xx` (`github_rejected`) will not change, so they fail at once. Messages are fixed text: no token, address or response body.
+- **Redelivery.** A job runs once per `runId + attempt + nodeId + try` (`handleReactionJob`); a redelivery republishes its stored result.
+
+## Known limits
+
+- **A crash during a job leaves its effect unknown.** The kit runs a job at most once: one found still running after a restart is reported `interrupted` and not run again, because GitHub does not deduplicate comments and a second run could post a second one. The comment may or may not exist; the node fails and the user decides. `add_label` and `assign` are idempotent on GitHub's side but follow the same rule.
+- **`labels` is a comma separated text.** The manifest has no array type (ADR-0020), so a condition `labels contains bug` also matches `debug`.
+- **Issues are found by polling**, so one is seen within one polling interval, not at once. An issue deleted before the next tick is never seen.
+- **A body or a comment is cut or refused, never changed silently:** an issue body is cut at 10 000 characters in the event; a comment over 65 536 characters fails with `content_too_long`.
+
+## Try it without core
+
+The scheduler and the engine are not needed: the scripts publish the message `core` would send, then print what the connector put in its outbox for the engine.
+
+```sh
+# Stack with the host ports open (loopback only), see the root README.
+docker compose -f compose.yaml -f compose.dev.yaml up -d postgres rabbitmq core connector-github
+
+# The user id is the AREA user who connected GitHub on the web client.
+pnpm --filter @area/connector-github dev:tick -- --user <user id> --param repository=owner/name
+pnpm --filter @area/connector-github dev:job -- --user <user id> --reaction github.add_label \
+  --param repository=owner/name --param issueNumber=1 --param label=bug
+```
+
+- `dev:tick` fires the issues created in the last 24 hours (`--since <time>` changes that). It prints the trigger id and `enabledAt`: pass both again (`--trigger <id> --since <time>`) to poll from the cursor; a later `--since` starts the cursor over.
+- `dev:job` prints the `job.result` (or fails after 15 s if the connector is not answering).
+- They read `RABBITMQ_ADMIN_PASSWORD`, `POSTGRES_PASSWORD`, `RABBITMQ_PORT` and `POSTGRES_PORT` from the root `.env`. `DEV_BROKER_URL` and `DEV_DATABASE_URL` override the URLs.
+- Without `core` running, a job fails with `token_unavailable` (retryable): the connector asked `credentials` for a token and nobody answered. That is the expected result and proves the path.
+
 ## Layout
 
 | Path                      | What goes there                                                     |
@@ -31,10 +72,14 @@ of the root `.env` (read by `core`, not by this connector). Never commit them.
 | `src/db/schema.ts`        | Its Drizzle tables, private to it (ADR-0004).                       |
 | `src/db/migrations/`      | Generated by `pnpm db:generate`, committed as written.              |
 | `src/connector.ts`        | What is handed to `connector-kit`; add Nest modules to `imports`.   |
-| `src/jobs.consumer.ts`    | Handlers of its queue. Add Actions to `triggers`: `handlePollTick` polls each trigger from its cursor and emits each event once (ADR-0025). Add REActions to `reactions`: `handleReactionJob` runs each job once and classifies errors (ADR-0024). |
+| `src/jobs.consumer.ts`    | Handlers of its queue: `handlePollTick` (ADR-0025) and `handleReactionJob` (ADR-0024) call the poll function and the REActions below. |
+| `src/actions/`            | `github.issue_opened`: its poll function.                           |
+| `src/reactions/`          | `github.add_label`, `github.assign`, `github.comment`.              |
+| `src/github/`             | GitHub REST client, error mapping, parameter checks, token access.  |
+| `src/options.ts`          | The repository picker (`@OptionsFor`).                              |
+| `scripts/`                | `dev:tick` and `dev:job`: play `core`'s part on the broker.         |
 | `src/main.ts`             | App entrypoint (`node dist/main.js`).                               |
 | `src/migrate.ts`          | Migrate entrypoint (`node dist/migrate.js`), owner role.            |
-| `examples/`               | Commented sketches of an Action (a poll function) and a REAction.   |
 | `Dockerfile`              | One image for the app and its migrate job.                          |
 | `compose.yaml`            | Its db-bootstrap, broker-bootstrap, migrate and app services.       |
 
