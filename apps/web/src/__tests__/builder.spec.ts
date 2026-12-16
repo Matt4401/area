@@ -362,6 +362,40 @@ describe('builder page', () => {
     );
   });
 
+  it('offers to widen what AREA can access, then reloads the choices', async () => {
+    const user = userEvent.setup();
+    const installUrl = 'https://provider.example/apps/area/installations/new';
+    const sendMessage = { kind: 'reaction', ref: 'discord.send_message', params: {}, next: null };
+    let options: { value: string; label: string }[] = [];
+    await openBuilder({
+      [`GET /api/workflows/${ID}`]: () =>
+        json(
+          200,
+          workflow({ graph: { ...graph, nodes: { ...graph.nodes, node_1: sendMessage } } }),
+        ),
+      'GET /api/connections': () =>
+        json(200, {
+          connections: [{ service: 'discord', status: 'connected', connectable: true, installUrl }],
+        }),
+      'POST /api/catalog/nodes/discord.send_message/params/server/options': () =>
+        json(200, { options }),
+    });
+    await screen.findByText('Send a message');
+    document.querySelector<HTMLElement>('[data-id="node_1"]')!.focus();
+    await user.keyboard('{Enter}');
+    const panel = await screen.findByRole('complementary', { name: 'Send a message' });
+    await within(panel).findByText(/Nothing to choose from in your Discord account/);
+    const link = await within(panel).findByRole('link', {
+      name: 'Not in the list? Choose what AREA can access on Discord (new tab)',
+    });
+    expect(link).toHaveAttribute('href', installUrl);
+    expect(link).toHaveAttribute('target', '_blank');
+
+    options = [{ value: 'g1', label: 'AREA HQ' }];
+    await user.click(within(panel).getByRole('button', { name: 'Load the choices again' }));
+    await waitFor(() => expect(within(panel).queryByText(/Nothing to choose from/)).toBeNull());
+  });
+
   async function openLabel(label: string) {
     const user = userEvent.setup();
     const withLabel: WorkflowGraph = {

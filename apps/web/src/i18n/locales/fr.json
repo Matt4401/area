@@ -208,6 +208,7 @@
       "connection_revoked": "{name} doit être reconnecté pour afficher la liste. En attendant, saisissez la valeur.",
       "choicesFailed": "Les choix n'ont pas pu être chargés. Vous pouvez saisir la valeur.",
       "retryChoices": "Recharger les choix",
+      "chooseAccess": "Pas dans la liste ? Choisir ce à quoi AREA accède sur {name} (nouvel onglet)",
       "connect": "Connecter {name}",
       "reconnect": "Reconnecter {name}",
       "notInList": "{value} (n'est plus dans votre compte)"
@@ -338,6 +339,8 @@
     "connectNamed": "Connecter {name}",
     "reconnectNamed": "Reconnecter {name}",
     "disconnectNamed": "Déconnecter {name}",
+    "chooseAccess": "Choisir les accès",
+    "chooseAccessNamed": "Choisir ce à quoi AREA accède sur {name}",
     "status": {
       "connected": "Connecté",
       "not_connected": "Non connecté",

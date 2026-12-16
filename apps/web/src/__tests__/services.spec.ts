@@ -187,6 +187,27 @@ describe('connections on the services page', () => {
     expect(await audit()).toHaveNoViolations();
   });
 
+  it('links to the page that chooses what AREA can access, once connected', async () => {
+    const installUrl = 'https://github.com/apps/area/installations/new';
+    await renderApp({
+      path: '/services',
+      backend: withAbout(
+        [oauth('github', 'GitHub'), oauth('gmail', 'Gmail'), oauth('other', 'Other')],
+        [
+          { service: 'github', status: 'connected', connectable: true, installUrl },
+          { service: 'gmail', status: 'connected', connectable: true },
+          { service: 'other', status: 'not_connected', connectable: true, installUrl },
+        ],
+      ),
+    });
+    const link = await screen.findByRole('link', {
+      name: 'Choose what AREA can access on GitHub',
+    });
+    expect(link).toHaveAttribute('href', installUrl);
+    expect(screen.getAllByRole('link', { name: /Choose what AREA/ })).toHaveLength(1);
+    expect(await audit()).toHaveNoViolations();
+  });
+
   it('disconnects after confirmation, with the keyboard', async () => {
     const user = userEvent.setup();
     let connected = true;
