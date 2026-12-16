@@ -18,12 +18,7 @@ const { title } = defineProps<{ title: string }>();
       <div
         class="flex w-full max-w-100 flex-col gap-4 min-[840px]:rounded-extra-large min-[840px]:bg-surface-container-low min-[840px]:p-8"
       >
-        <span
-          aria-hidden="true"
-          class="grid size-12 place-items-center rounded-large bg-primary-container text-title-large text-on-primary-container"
-        >
-          A
-        </span>
+        <img src="/favicon.svg" alt="" class="size-12" />
         <h1 class="text-headline-small">{{ title }}</h1>
         <slot />
       </div>

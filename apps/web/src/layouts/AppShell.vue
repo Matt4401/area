@@ -36,12 +36,7 @@ async function signOut() {
       :aria-label="t('nav.label')"
       class="sticky top-0 flex h-dvh w-24 shrink-0 flex-col items-center gap-4 bg-surface-container py-4"
     >
-      <span
-        aria-hidden="true"
-        class="grid size-10 place-items-center rounded-medium bg-primary-container text-title-medium text-on-primary-container"
-      >
-        A
-      </span>
+      <img src="/favicon.svg" alt="" class="size-10" />
       <RouterLink
         :to="{ name: 'workflow-new' }"
         :aria-label="t('workflows.new')"
