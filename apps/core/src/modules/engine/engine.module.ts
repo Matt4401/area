@@ -6,6 +6,9 @@ import { EngineConsumer } from './engine.consumer.ts';
 import { EngineService } from './engine.service.ts';
 import { EngineRepository } from './engine.repository.ts';
 import { EngineRetention } from './engine.retention.ts';
+import { RunHistoryRepository } from './run-history.repository.ts';
+import { RunHistoryService } from './run-history.service.ts';
+import { RunsController } from './runs.controller.ts';
 
 @Module({
   imports: [
@@ -14,8 +17,14 @@ import { EngineRetention } from './engine.retention.ts';
     OutboxModule.forRoot({ db: 'engine' }),
     WorkflowModule,
   ],
-  controllers: [EngineConsumer],
-  providers: [EngineRepository, EngineRetention, EngineService],
+  controllers: [EngineConsumer, RunsController],
+  providers: [
+    EngineRepository,
+    EngineRetention,
+    EngineService,
+    RunHistoryRepository,
+    RunHistoryService,
+  ],
   exports: [EngineRetention],
 })
 export class EngineModule {}

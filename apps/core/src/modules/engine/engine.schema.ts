@@ -77,6 +77,8 @@ export const runs = pgTable(
     unique('runs_event_key_unique').on(t.workflowId, t.eventKey),
     check('runs_status_known', sql`${t.status} IN (${inList(runStatuses)})`),
     index('runs_user_started_idx').on(t.userId, t.startedAt.desc()),
+    // The run list of a workflow pages newest first on (started_at, id) (#227).
+    index('runs_workflow_started_idx').on(t.workflowId, t.startedAt.desc(), t.id.desc()),
   ],
 );
 

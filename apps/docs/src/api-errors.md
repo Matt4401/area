@@ -31,6 +31,7 @@ The schema lives in [`@area/contracts`](https://github.com/Matt4401/area/blob/ma
 | :---------------------- | :----: | :----------------------------------------------------------------------- |
 | `validation_failed`     |  400   | Body, query or params do not match the endpoint's schema                 |
 | `bad_request`           |  400   | The body is not valid JSON                                               |
+| `invalid_cursor` | 400 | Run list: the `cursor` was not returned by this API. Start again from the first page |
 | `dependency_missing` | 400 | Parameter options: a parameter it `dependsOn` has no value yet |
 | `confirmation_expired` | 400 | Confirm: the link is older than 24 h. Offer a resend |
 | `confirmation_invalid` | 400 | Confirm: the token is malformed, tampered with or for an account that no longer exists |

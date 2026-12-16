@@ -1,0 +1,1 @@
+CREATE INDEX "runs_workflow_started_idx" ON "runs" ("workflow_id","started_at" DESC NULLS LAST,"id" DESC NULLS LAST);
