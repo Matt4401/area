@@ -41,6 +41,10 @@ The manifest asks for `access_type=offline` and `prompt=consent`, so Google retu
 | `Dockerfile`              | One image for the app and its migrate job.                          |
 | `compose.yaml`            | Its db-bootstrap, broker-bootstrap, migrate and app services.       |
 
+## Known limits
+
+- **An email can be sent twice.** `handleReactionJob` claims a job before running it, so a redelivered job never calls Gmail again. But `users.messages.send` takes no idempotency key: if the connector crashes after Gmail accepted the email and before the job's result is committed, the job is reported `interrupted` (not retryable), and a retry the user starts sends the email a second time. The window is the length of one database commit.
+
 ## Environment
 
 | Key                                            | Required | Default      | Read by  |

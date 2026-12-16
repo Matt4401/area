@@ -1,6 +1,6 @@
 import { Controller, Module } from '@nestjs/common';
 import { Payload } from '@nestjs/microservices';
-import type { KeyValues, Message } from '@area/contracts';
+import type { Message } from '@area/contracts';
 import {
   connectorQueue,
   handlePollTick,
@@ -16,18 +16,10 @@ import { db } from './db/db.ts';
 import { gmailApiProvider, GmailService } from './gmail/gmail.service.ts';
 import { manifest } from './manifest.ts';
 import { LabelOptions } from './options.ts';
+import { GmailReactions } from './reactions/reactions.ts';
 
 /** This connector's work queue, provisioned by its broker-bootstrap service. */
 const QUEUE = connectorQueue(manifest.name);
-
-/**
- * The REActions this connector runs, by `service.action` name: return the node's
- * data, or throw (a `ReactionError`, or an HTTP/network error `classifyError` reads).
- */
-const reactions: Record<
-  string,
-  (job: Message<'reaction.job.v1'>['payload']) => Promise<KeyValues>
-> = {};
 
 /**
  * Work core sends to this connector (ADR-0008). A handler that returns acks
@@ -41,6 +33,7 @@ export class JobsConsumer {
     @InjectDb(db.name) private readonly database: Db,
     private readonly tokens: TokenClient,
     emailReceived: EmailReceived,
+    private readonly reactions: GmailReactions,
   ) {
     this.triggers = { 'gmail.email_received': emailReceived.poll };
   }
@@ -60,22 +53,24 @@ export class JobsConsumer {
 
   /**
    * Runs one REAction once per `runId + attempt + nodeId + try` and reports
-   * its outcome (ADR-0024). Register each REAction in `reactions`.
+   * its outcome (ADR-0024).
    */
   @OnMessage(QUEUE, 'reaction.job.v1')
   onReactionJob(@Payload() message: Message<'reaction.job.v1'>): Promise<void> {
-    return handleReactionJob(this.database, message.payload, (job) => {
-      const run = reactions[job.reaction];
+    const handlers = this.reactions.handlers;
+    // `async`: a throw here must reach `handleReactionJob` as a rejection, or the job stays claimed.
+    return handleReactionJob(this.database, message.payload, async (job) => {
+      const run = Object.hasOwn(handlers, job.reaction) ? handlers[job.reaction] : undefined;
       if (!run) {
         throw new ReactionError('unknown_reaction', `${job.reaction} is not offered here`);
       }
-      return run(job);
+      return await run(job);
     });
   }
 }
 
 @Module({
   controllers: [JobsConsumer],
-  providers: [gmailApiProvider, GmailService, EmailReceived, LabelOptions],
+  providers: [gmailApiProvider, GmailService, EmailReceived, LabelOptions, GmailReactions],
 })
 export class JobsModule {}
