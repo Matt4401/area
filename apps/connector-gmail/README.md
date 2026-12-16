@@ -116,7 +116,7 @@ pnpm --filter @area/connector-gmail migrate   # needs CONNECTOR_GMAIL_MIGRATION_
 | `src/actions/`                               | `gmail.email_received`: the poll function `handlePollTick` calls.     |
 | `src/reactions/`                             | `gmail.send_email` and `gmail.reply_to_email`.                        |
 | `src/options.ts`                             | The label picker (`@OptionsFor`).                                     |
-| `src/jobs.consumer.ts`                       | Routes poll ticks and reaction jobs to them (ADR-0024, ADR-0025).     |
+| `src/nodes.module.ts` | Providers of its nodes. The kit consumes the queue and calls the `@ActionHandler` and `@ReactionHandler` functions. |
 | `src/env.ts`                                 | This connector's variables, on top of the base and database ones.     |
 | `src/db/`                                    | Its database: outbox, job results, trigger cursors (ADR-0004).        |
 | `src/test-support.ts`, `src/fake-mailbox.ts` | A fake Gmail API for the tests.                                       |

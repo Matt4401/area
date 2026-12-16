@@ -4,25 +4,30 @@ import 'reflect-metadata';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
-import { Controller, type DynamicModule, type INestApplication, Module } from '@nestjs/common';
+import {
+  Controller,
+  type DynamicModule,
+  type INestApplication,
+  Injectable,
+  Module,
+} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Payload } from '@nestjs/microservices';
 import { FastifyAdapter } from '@nestjs/platform-fastify';
 import { createConfigModule } from '@area/config';
 import {
+  ActionHandler,
   type ConnectorOptions,
   connectorBaseEnv,
   connectorQueue,
   createConnectorApp,
-  handlePollTick,
-  handleReactionJob,
   PollError,
   type PollFunction,
-  ReactionError,
-  TokenClient,
+  type ReactionFunction,
+  ReactionHandler,
 } from '@area/connector-kit';
 import type { KeyValues, Message, WorkflowGraph } from '@area/contracts';
-import { DbModule, dbEnv, type Db, getDbToken, InjectDb, runMigrations } from '@area/db';
+import { DbModule, dbEnv, type Db, getDbToken, runMigrations } from '@area/db';
 import {
   brokerEnv,
   CORE_QUEUES,
@@ -182,50 +187,51 @@ const issueOpened =
     };
   };
 
+/** A node of a manifest, reduced to what the kit checks. */
+const node = (id: string) => ({
+  id,
+  label: { en: id },
+  description: { en: id },
+  params: [],
+  outputs: [],
+});
+
+/** The nodes the scenarios use, as the connectors' manifests declare them. */
+const NODES = {
+  github: {
+    actions: ['github.issue_opened'],
+    reactions: ['github.add_label', 'github.assign', 'github.comment'],
+  },
+  discord: { actions: [], reactions: ['discord.send_message', 'discord.send_dm'] },
+} as const;
+
 /**
- * The Actions and REActions of a connector: one POST to the stub per job, HTTP errors
- * classified; GitHub's poll ticks run `github.issue_opened` through connector-kit.
+ * The handlers of a connector, run by connector-kit: one POST to the stub per REAction, and
+ * `github.issue_opened` polled from it.
  */
-function jobsModule(name: string, stub: Stub, hooks: ConnectorHooks, dbName: string) {
-  const triggers: Record<string, PollFunction> =
-    name === 'github' ? { 'github.issue_opened': issueOpened(stub) } : {};
+function nodesModule(name: keyof typeof NODES, stub: Stub, hooks: ConnectorHooks) {
+  @Injectable()
+  class Nodes {
+    readonly issueOpened: PollFunction = issueOpened(stub);
 
-  @Controller()
-  class Jobs {
-    constructor(
-      @InjectDb(dbName) private readonly database: Db,
-      private readonly tokens: TokenClient,
-    ) {}
-
-    @OnMessage(connectorQueue(name), 'poll.tick.v1')
-    async onPollTick(@Payload() message: Message<'poll.tick.v1'>): Promise<void> {
-      await handlePollTick(this.database, message.payload, {
-        poll: triggers[message.payload.action],
-        tokens: this.tokens,
+    readonly react: ReactionFunction = async (job) => {
+      const res = await fetch(`${stub.url}/${job.reaction}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(job.params),
       });
-    }
-
-    @OnMessage(connectorQueue(name), 'reaction.job.v1')
-    onReactionJob(@Payload() message: Message<'reaction.job.v1'>): Promise<void> {
-      return handleReactionJob(this.database, message.payload, async (job) => {
-        if (!job.reaction.startsWith(`${name}.`)) {
-          throw new ReactionError('unknown_reaction', `${job.reaction} is not offered here`);
-        }
-        const res = await fetch(`${stub.url}/${job.reaction}`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(job.params),
-        });
-        if (!res.ok)
-          throw Object.assign(new Error(`stub answered ${res.status}`), { status: res.status });
-        await hooks.afterEffect?.(job);
-        return (await res.json()) as KeyValues;
-      });
-    }
+      if (!res.ok)
+        throw Object.assign(new Error(`stub answered ${res.status}`), { status: res.status });
+      await hooks.afterEffect?.(job);
+      return (await res.json()) as KeyValues;
+    };
   }
-  @Module({ controllers: [Jobs] })
-  class JobsModule {}
-  return JobsModule;
+  for (const id of NODES[name].actions) ActionHandler(id)(Nodes.prototype, 'issueOpened');
+  for (const id of NODES[name].reactions) ReactionHandler(id)(Nodes.prototype, 'react');
+
+  @Module({ providers: [Nodes] })
+  class NodesModule {}
+  return NodesModule;
 }
 
 @Module({})
@@ -443,18 +449,28 @@ export async function startStack(): Promise<Stack> {
         displayName: { en: name },
         description: { en: `${name}, as the e2e scenarios see it` },
         color: '#6750a4',
-        auth: { type: 'none' },
-        actions: [],
-        reactions: [],
+        // GitHub's polls run with the user's token, as in production.
+        auth:
+          name === 'github'
+            ? {
+                type: 'oauth2',
+                scopes: [],
+                authorizationUrl: 'https://github.example/authorize',
+                tokenUrl: 'https://github.example/token',
+              }
+            : { type: 'none' },
+        actions: NODES[name].actions.map(node),
+        reactions: NODES[name].reactions.map(node),
       },
       env: connectorEnv(db.envPrefix),
       db,
-      imports: [jobsModule(name, stub, hooks, db.name)],
+      imports: [nodesModule(name, stub, hooks)],
       config: { ignoreEnvFile: true },
     };
     const app = await createConnectorApp(options);
-    await app.startAllMicroservices();
+    // Handlers first, as `bootstrapConnector` does: the queue may already hold work.
     await app.init();
+    await app.startAllMicroservices();
     running.push(app);
     return {
       app,

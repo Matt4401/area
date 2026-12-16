@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { ReactionError } from '@area/connector-kit';
-import type { KeyValues, Message } from '@area/contracts';
+import { ReactionError, type ReactionFunction, ReactionHandler } from '@area/connector-kit';
+import type { Message } from '@area/contracts';
 import { DiscordService } from '../discord/discord.service.ts';
 import {
   contentOf,
@@ -15,7 +15,6 @@ import {
 import { GifSearch } from '../gifs/klipy.ts';
 
 type Job = Message<'reaction.job.v1'>['payload'];
-export type Reaction = (job: Job) => Promise<KeyValues>;
 
 interface SentMessage {
   id: string;
@@ -81,13 +80,15 @@ export class DiscordReactions {
   }
 
   /** `discord.send_message`: the bot posts in a channel. */
-  readonly sendMessage: Reaction = async (job) => {
+  @ReactionHandler('discord.send_message')
+  readonly sendMessage: ReactionFunction = async (job) => {
     const channelId = snowflakeOf(job.params, 'channel');
     return this.post(channelId, messageBody(job, { content: contentOf(job.params) }));
   };
 
   /** `discord.reply_to_message`: answers a message of the channel, without notifying its author. */
-  readonly replyToMessage: Reaction = async (job) => {
+  @ReactionHandler('discord.reply_to_message')
+  readonly replyToMessage: ReactionFunction = async (job) => {
     const channelId = snowflakeOf(job.params, 'channel');
     const body = messageBody(job, {
       content: contentOf(job.params),
@@ -100,7 +101,8 @@ export class DiscordReactions {
    * `discord.send_gif`: a GIF found by keyword, or the one behind a link. A link is posted as
    * text, and Discord shows its preview: it may be a page (KLIPY, Tenor) as well as a file.
    */
-  readonly sendGif: Reaction = async (job) => {
+  @ReactionHandler('discord.send_gif')
+  readonly sendGif: ReactionFunction = async (job) => {
     const channelId = snowflakeOf(job.params, 'channel');
     const text = limitedTextOf(job.params, 'content', MAX_CONTENT);
     const gif = limitedTextOf(job.params, 'gif', MAX_CONTENT);
@@ -121,7 +123,8 @@ export class DiscordReactions {
   };
 
   /** `discord.send_rich_message`: a card with a title, a text, a color, a link and an image. */
-  readonly sendRichMessage: Reaction = async (job) => {
+  @ReactionHandler('discord.send_rich_message')
+  readonly sendRichMessage: ReactionFunction = async (job) => {
     const { params } = job;
     const channelId = snowflakeOf(params, 'channel');
     const title = limitedTextOf(params, 'title', MAX_CARD_TITLE);
@@ -145,7 +148,8 @@ export class DiscordReactions {
   };
 
   /** `discord.pin_message`: pins a message of the channel. Pinning it twice changes nothing. */
-  readonly pinMessage: Reaction = async (job) => {
+  @ReactionHandler('discord.pin_message')
+  readonly pinMessage: ReactionFunction = async (job) => {
     const channelId = snowflakeOf(job.params, 'channel');
     const messageId = snowflakeOf(job.params, 'messageId');
     await this.discord.api.request('PUT', `/channels/${channelId}/messages/pins/${messageId}`);
@@ -153,7 +157,8 @@ export class DiscordReactions {
   };
 
   /** `discord.send_dm`: the bot sends a direct message to a member. */
-  readonly sendDm: Reaction = async (job) => {
+  @ReactionHandler('discord.send_dm')
+  readonly sendDm: ReactionFunction = async (job) => {
     const userId = snowflakeOf(job.params, 'user');
     const body = messageBody(job, { content: contentOf(job.params) });
     const { api } = this.discord;
@@ -164,16 +169,4 @@ export class DiscordReactions {
     const sent = await api.request<SentMessage>('POST', `/channels/${dm.id}/messages`, { body });
     return { messageId: sent.id, channelId: sent.channel_id };
   };
-
-  /** By REAction id, as the engine names them in `reaction.job`. */
-  get handlers(): Readonly<Record<string, Reaction>> {
-    return {
-      'discord.send_message': this.sendMessage,
-      'discord.send_dm': this.sendDm,
-      'discord.reply_to_message': this.replyToMessage,
-      'discord.send_gif': this.sendGif,
-      'discord.send_rich_message': this.sendRichMessage,
-      'discord.pin_message': this.pinMessage,
-    };
-  }
 }

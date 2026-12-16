@@ -20,13 +20,6 @@ const rejection = async (promise: Promise<unknown>) =>
   );
 
 describe('GitHubReactions', () => {
-  test('every REAction of the manifest has a handler, and nothing else does', () => {
-    const { github } = fakeGitHub(() => answer(200));
-    expect(Object.keys(new GitHubReactions(github).handlers).sort()).toEqual(
-      manifest.reactions.map((r) => r.id).sort(),
-    );
-  });
-
   test('add_label posts the label and publishes every label of the issue', async () => {
     const { github, calls } = fakeGitHub(() => answer(200, [{ name: 'ui' }, { name: 'bug' }]));
     const out = await new GitHubReactions(github).addLabel(

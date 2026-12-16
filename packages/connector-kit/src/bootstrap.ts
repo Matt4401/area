@@ -5,7 +5,7 @@ import { TerminusModule } from '@nestjs/terminus';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ConfigService, createConfigModule, type ServiceConfigOptions } from '@area/config';
 import { type ConnectorManifest, connectorManifest } from '@area/contracts';
-import { DbModule, type DbModuleOptions } from '@area/db';
+import { DbModule, type DbModuleOptions, getDbToken } from '@area/db';
 import { DbHealthIndicator } from '@area/db/health';
 import {
   BrokerHealthIndicator,
@@ -20,7 +20,8 @@ import {
 import type { ConnectorEnvSchema } from './env.ts';
 import { CONNECTOR_DB, HealthController } from './health.controller.ts';
 import { Heartbeat } from './heartbeat.ts';
-import { CONNECTOR_MANIFEST } from './manifest.token.ts';
+import { CONNECTOR_DB_CLIENT, CONNECTOR_MANIFEST } from './manifest.token.ts';
+import { NodeRegistry, NodeRunner, nodesController } from './nodes.ts';
 import { OptionsRegistry, optionsController } from './options.ts';
 import { TokenClient } from './token.client.ts';
 
@@ -39,7 +40,7 @@ export interface ConnectorOptions {
   readonly env: ConnectorEnvSchema;
   /** The connector's database, registered with `DbModule.forRoot`. */
   readonly db: ConnectorDb;
-  /** Connector-specific Nest modules. */
+  /** Connector-specific Nest modules, with the handlers of every Action and REAction. */
   readonly imports?: DynamicModule['imports'];
   /** Passed to the config module (e.g. `ignoreEnvFile` in tests). */
   readonly config?: ServiceConfigOptions;
@@ -68,21 +69,29 @@ export async function createConnectorApp(
       // ADR-0008: talks to core through RabbitMQ only; its outbox is in its own database.
       MessagingModule.forRoot({ envPrefix }),
       OutboxModule.forRoot({ db: options.db.name }),
-      // Finds the @OptionsFor providers of the connector's own modules (#170).
+      // Finds the @ActionHandler, @ReactionHandler, @NodeGuard and @OptionsFor providers of the
+      // connector's own modules (#264, #170).
       DiscoveryModule,
       // SYS-HEALTH: each indicator logs why it is down, so no Terminus logger.
       TerminusModule.forRoot({ logger: false }),
       ...(options.imports ?? []),
     ],
-    controllers: [HealthController, optionsController(connectorQueue(manifest.name))],
+    controllers: [
+      HealthController,
+      nodesController(connectorQueue(manifest.name)),
+      optionsController(connectorQueue(manifest.name)),
+    ],
     providers: [
       { provide: CONNECTOR_MANIFEST, useValue: manifest },
       { provide: CONNECTOR_DB, useValue: options.db.name },
+      { provide: CONNECTOR_DB_CLIENT, useExisting: getDbToken(options.db.name) },
       DbHealthIndicator,
       BrokerHealthIndicator,
       TokenClient,
       Heartbeat,
       OptionsRegistry,
+      NodeRegistry,
+      NodeRunner,
     ],
     exports: [CONNECTOR_MANIFEST, TokenClient],
   };

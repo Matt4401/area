@@ -15,7 +15,7 @@ let pg: TestPostgres;
 
 beforeAll(async () => {
   pg = await startPostgres([db.name]);
-});
+}, 120_000);
 
 afterAll(async () => {
   await pg?.stop();

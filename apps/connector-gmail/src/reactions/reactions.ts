@@ -1,12 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { ReactionError } from '@area/connector-kit';
-import type { KeyValues, Message } from '@area/contracts';
+import { ReactionError, type ReactionFunction, ReactionHandler } from '@area/connector-kit';
+import type { KeyValues } from '@area/contracts';
 import { GmailService } from '../gmail/gmail.service.ts';
 import { type GmailMessage, headerOf } from '../gmail/message.ts';
 import { addressOf, buildRawEmail, messageIdsOf, recipientsOf } from '../gmail/mime.ts';
-
-type Job = Message<'reaction.job.v1'>['payload'];
-export type Reaction = (job: Job) => Promise<KeyValues>;
 
 /** Limits the manifest declares, checked again here: params may come from earlier nodes. */
 export const LIMITS = { to: 2_000, subject: 500, body: 100_000 } as const;
@@ -46,7 +43,8 @@ export class GmailReactions {
   constructor(private readonly gmail: GmailService) {}
 
   /** `gmail.send_email`. Every check runs before the token is asked for. */
-  readonly sendEmail: Reaction = async (job) => {
+  @ReactionHandler('gmail.send_email')
+  readonly sendEmail: ReactionFunction = async (job) => {
     const to = recipientsOf(textOf(job.params, 'to', LIMITS.to));
     const subject = textOf(job.params, 'subject', LIMITS.subject);
     const body = textOf(job.params, 'body', LIMITS.body);
@@ -61,7 +59,8 @@ export class GmailReactions {
    * `gmail.reply_to_email`: answers the sender (its `Reply-To`, else its `From`) in the original
    * thread, with `In-Reply-To` and `References` so every mail client threads it.
    */
-  readonly replyToEmail: Reaction = async (job) => {
+  @ReactionHandler('gmail.reply_to_email')
+  readonly replyToEmail: ReactionFunction = async (job) => {
     const messageId = textOf(job.params, 'messageId', 100);
     if (!GMAIL_ID.test(messageId)) {
       throw new ReactionError('invalid_parameter', 'messageId is not a Gmail message id', false);
@@ -96,9 +95,4 @@ export class GmailReactions {
       return { messageId: sent.id, threadId: sent.threadId };
     });
   };
-
-  /** By REAction id, as the engine names them in `reaction.job`. */
-  get handlers(): Readonly<Record<string, Reaction>> {
-    return { 'gmail.send_email': this.sendEmail, 'gmail.reply_to_email': this.replyToEmail };
-  }
 }

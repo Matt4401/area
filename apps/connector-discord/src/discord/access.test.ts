@@ -1,9 +1,8 @@
 // One bot serves every user, so these tests hold the line between users: Alice manages her server,
 // Bob manages his, the bot is in both.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { PollContext, TokenClient } from '@area/connector-kit';
+import { type GuardedNode, PollError, type TokenClient } from '@area/connector-kit';
 import { MessageFailure } from '@area/messaging';
-import { discordPoll } from '../actions/messages.ts';
 import { manifest } from '../manifest.ts';
 import { ChannelOptions } from '../options.ts';
 import { answer, BOT_TOKEN, fakeDiscord, id } from '../test-support.ts';
@@ -196,29 +195,37 @@ describe('checkJob', () => {
 });
 
 describe('guard', () => {
-  const context = (accessToken: string | undefined, channel: string): PollContext => ({
-    triggerId: 't',
+  const action = (accessToken: string | undefined, channel: string): GuardedNode => ({
+    kind: 'action',
+    node: 'discord.message_posted',
     userId: 'u',
     params: { channel },
-    enabledAt: new Date(),
-    cursor: null,
     accessToken,
-    maxEvents: 50,
   });
 
-  test('polls only what the user may read', async () => {
-    const poll = vi.fn(() => Promise.resolve({ events: [], cursor: null }));
-    const guarded = discordPoll(setup().access.guard(poll));
-    await expect(guarded(context('alice', BOB_CHANNEL))).rejects.toMatchObject({
-      code: 'server_not_allowed',
-    });
-    await expect(guarded(context(undefined, ALICE_CHANNEL))).rejects.toMatchObject({
-      code: 'token_not_connected',
-    });
+  test('a poll is refused with a poll error the kit understands', async () => {
+    const { access } = setup();
+    await expect(access.guard(action('alice', ALICE_CHANNEL))).resolves.toBeUndefined();
+    const refused = (token: string | undefined, channel: string) =>
+      access.guard(action(token, channel)).catch((err: unknown) => err);
+    expect(await refused('alice', BOB_CHANNEL)).toMatchObject({ code: 'server_not_allowed' });
+    expect(await refused('alice', BOB_CHANNEL)).toBeInstanceOf(PollError);
+    expect(await refused(undefined, ALICE_CHANNEL)).toMatchObject({ code: 'token_not_connected' });
     // A 401 on the user's token makes the kit report the connection.
-    await expect(guarded(context('mallory', ALICE_CHANNEL))).rejects.toMatchObject({ status: 401 });
-    expect(poll).not.toHaveBeenCalled();
-    await guarded(context('alice', ALICE_CHANNEL));
-    expect(poll).toHaveBeenCalledOnce();
+    expect(await refused('mallory', ALICE_CHANNEL)).toMatchObject({ status: 401 });
+  });
+
+  test("a REAction is checked with its owner's token", async () => {
+    const { access, tokens } = setup();
+    const reaction = (channel: string): GuardedNode => ({
+      kind: 'reaction',
+      node: 'discord.send_message',
+      userId: 'alice',
+      params: { channel },
+      accessToken: undefined,
+    });
+    await access.guard(reaction(ALICE_CHANNEL));
+    expect(tokens.forUser).toHaveBeenCalledWith('alice');
+    await expect(access.guard(reaction(BOB_CHANNEL))).rejects.toMatchObject(DENIED);
   });
 });

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PollError, type PolledEvent, type PollFunction } from '@area/connector-kit';
+import { ActionHandler, PollError, type PolledEvent, type PollFunction } from '@area/connector-kit';
 import type { KeyValues } from '@area/contracts';
 import { GmailApi, GmailError } from '../gmail/api.ts';
 import { type GmailMessage, receivedEmailData } from '../gmail/message.ts';
@@ -72,6 +72,7 @@ export class EmailReceived {
 
   constructor(private readonly api: GmailApi) {}
 
+  @ActionHandler('gmail.email_received')
   readonly poll: PollFunction = async ({ triggerId, params, accessToken, cursor, maxEvents }) => {
     if (!accessToken) throw new PollError('token_missing', 'no access token for Gmail');
     const label = labelOf(params);

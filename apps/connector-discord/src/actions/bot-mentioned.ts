@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { PollFunction } from '@area/connector-kit';
+import { ActionHandler, type PollFunction } from '@area/connector-kit';
 import { DiscordService } from '../discord/discord.service.ts';
 import { snowflakeOf } from '../discord/params.ts';
 import {
@@ -23,6 +23,7 @@ import {
 export class BotMentioned {
   constructor(private readonly discord: DiscordService) {}
 
+  @ActionHandler('discord.bot_mentioned')
   readonly poll: PollFunction = discordPoll(async ({ params, cursor, enabledAt, maxEvents }) => {
     const channelId = snowflakeOf(params, 'channel');
     const { api } = this.discord;

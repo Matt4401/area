@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { PollFunction } from '@area/connector-kit';
+import { ActionHandler, type PollFunction } from '@area/connector-kit';
 import { GitHubApi } from '../github/api.ts';
 import { cut, pollNumbered, pollTimed, repoPath, target } from './polling.ts';
 
@@ -174,17 +174,25 @@ export const releasePublished =
     });
   };
 
-/** The Actions of this connector, by id, for `handlePollTick`. */
+/** The Actions of this connector, for the kit to poll. */
 @Injectable()
 export class GitHubActions {
-  readonly handlers: Readonly<Record<string, PollFunction>>;
+  @ActionHandler('github.issue_opened')
+  readonly issueOpened: PollFunction;
+
+  @ActionHandler('github.pull_request_opened')
+  readonly pullRequestOpened: PollFunction;
+
+  @ActionHandler('github.workflow_run_failed')
+  readonly workflowRunFailed: PollFunction;
+
+  @ActionHandler('github.release_published')
+  readonly releasePublished: PollFunction;
 
   constructor(api: GitHubApi) {
-    this.handlers = {
-      'github.issue_opened': issueOpened(api),
-      'github.pull_request_opened': pullRequestOpened(api),
-      'github.workflow_run_failed': workflowRunFailed(api),
-      'github.release_published': releasePublished(api),
-    };
+    this.issueOpened = issueOpened(api);
+    this.pullRequestOpened = pullRequestOpened(api);
+    this.workflowRunFailed = workflowRunFailed(api);
+    this.releasePublished = releasePublished(api);
   }
 }
