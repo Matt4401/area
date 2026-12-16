@@ -12,6 +12,8 @@ import BuilderStep from '../builder/BuilderStep.vue';
 import ConditionPanel from '../builder/ConditionPanel.vue';
 import LinkDialog from '../builder/LinkDialog.vue';
 import ShortcutsDialog from '../builder/ShortcutsDialog.vue';
+import { useLiveRun } from '../runs/live';
+import LiveRunBar from '../runs/LiveRunBar.vue';
 import ModeSwitch from '../runs/ModeSwitch.vue';
 import { useCatalogue, type CatalogueNode } from '../builder/catalogue';
 import { copy, paste } from '../builder/clipboard';
@@ -68,6 +70,8 @@ watch(
 
 /** Where steps are while the mouse drags them; saved in the layout when it lets go (#253). */
 const dragged = ref(new Map<string, Position>());
+/** A run of this workflow going on now: its steps light up on the canvas as they run. */
+const live = useLiveRun(() => store.id);
 const flow = computed(() => {
   const { nodes, edges } = toFlow(store.graph, store.layout);
   // The selection lives in the store: the panel and the canvas show the same node.
@@ -79,12 +83,19 @@ const flow = computed(() => {
             ...node,
             position: dragged.value.get(node.id) ?? node.position,
             selected: store.chosen.includes(node.id),
-            ariaLabel: nameOf(node.id),
+            ariaLabel: live.statuses.value.has(node.id)
+              ? t('runs.canvas.node', {
+                  name: nameOf(node.id),
+                  status: t(`runs.status.${live.statuses.value.get(node.id)}`),
+                })
+              : nameOf(node.id),
+            data: { ...node.data, run: live.statuses.value.get(node.id) },
           }
         : node,
     ),
     edges: edges.map((edge) => ({
       ...edge,
+      ...runPath(edge.source, edge.target),
       ariaLabel: edge.target.startsWith('add:')
         ? t('builder.wireEnd', { from: nameOf(edge.source), branch: branchName(edge.sourceHandle) })
         : t('builder.wire', {
@@ -95,6 +106,14 @@ const flow = computed(() => {
     })),
   };
 });
+/** A wire the live run went through, and the one into the step it is on, which moves. */
+function runPath(source: string, target: string) {
+  const from = live.statuses.value.get(source);
+  const to = live.statuses.value.get(target);
+  if (from !== 'succeeded' || !to || to === 'pending' || to === 'skipped' || to === 'canceled')
+    return {};
+  return { class: 'run-path', animated: to === 'running' };
+}
 const branchName = (branch: Branch) =>
   branch === 'next' ? '' : ` (${t(`builder.branch.${branch}`)})`;
 /** The node whose panel is open: its parameters, or a condition's rules. */
@@ -427,6 +446,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
       />
     </header>
 
+    <LiveRunBar
+      v-if="store.id && live.run.value"
+      :workflow-id="store.id"
+      :run="live.run.value"
+      @dismiss="live.dismiss"
+    />
+
     <div class="relative flex min-h-0 flex-1">
       <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -- shortcuts of the focused step, see onCanvasKey -->
       <main
@@ -554,6 +580,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload));
   --xy-controls-button-background-color: var(--md-sys-color-surface-container-high);
   --xy-controls-button-color: var(--md-sys-color-on-surface-variant);
   --xy-attribution-background-color: transparent;
+}
+.builder-canvas .run-path path.vue-flow__edge-path {
+  stroke: var(--md-sys-color-primary-container);
+  stroke-width: 2.5;
 }
 .builder-canvas .vue-flow__node {
   background: transparent;

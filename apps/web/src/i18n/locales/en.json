@@ -413,7 +413,6 @@
       "attemptOption": "{n} of {of} · {mode}",
       "debug": "debug",
       "version": "Version {n}",
-      "live": "Running: updates every 2 seconds",
       "purged": "Payloads were purged on {date}: inputs, outputs and logs are kept 14 days. This run can no longer be re-run.",
       "error": "This run could not be loaded.",
       "pick": "Pick a run in the list."
@@ -494,6 +493,15 @@
         "workflow_not_runnable": "The current version cannot run: it is a draft, or the workflow was deleted.",
         "generic": "The re-run could not start. Try again."
       }
+    },
+    "live": {
+      "title": "Run in progress",
+      "step": "Step {n} of {total}: {name}",
+      "waiting": "Step {n} of {total}: waiting for {name}",
+      "elapsed": "for {time}",
+      "progress": "Steps done",
+      "open": "View run",
+      "dismiss": "Hide this run"
     }
   }
 }

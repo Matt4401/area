@@ -6,7 +6,7 @@ import {
 } from '@area/contracts';
 import { screen, waitFor, within } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
-import { beforeAll, describe, expect, it, type Mock } from 'vitest';
+import { beforeAll, describe, expect, it, type Mock, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { json, problem, renderApp, signedIn } from './render-app';
 
@@ -201,9 +201,10 @@ describe('runs page', () => {
     backend = {},
     locale = 'en' as const,
     run = detail(),
-  }: { backend?: object; locale?: 'en' | 'fr'; run?: RunDetail } = {}) {
+    path = `/workflows/${WF}/runs`,
+  }: { backend?: object; locale?: 'en' | 'fr'; run?: RunDetail; path?: string } = {}) {
     return renderApp({
-      path: `/workflows/${WF}/runs`,
+      path,
       locale,
       width: 1400,
       backend: {
@@ -382,26 +383,96 @@ describe('runs page', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(/cannot be replayed/);
   });
 
-  it('reads a running run again until it ends, and offers no re-run meanwhile', async () => {
-    let reads = 0;
-    const running = detail({
+  const running = () =>
+    detail({
       status: 'running',
       finishedAt: null,
       errorCode: null,
       nodes: detail().nodes.map((n) => (n.nodeId === 'node_3' ? runNode('node_3', 'running') : n)),
     });
+
+  it('says where a running run is, reads it again until it ends, and offers no re-run meanwhile', async () => {
+    let reads = 0;
     const { fetch } = await openRuns({
-      run: running,
+      run: running(),
       backend: {
-        [`GET /api/runs/${RUN}`]: () => (++reads < 2 ? json(200, running) : json(200, detail())),
+        [`GET /api/runs/${RUN}`]: () => (++reads < 2 ? json(200, running()) : json(200, detail())),
       },
     });
-    expect(await screen.findByText('Running: updates every 2 seconds')).toBeVisible();
+    expect(await screen.findByText('Step 4 of 4: Send a message (Discord)')).toBeVisible();
+    expect(screen.getByRole('progressbar', { name: 'Steps done' })).toHaveAttribute(
+      'aria-valuenow',
+      '3',
+    );
+    expect(screen.getByText(/^for \d/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Re-run…' })).toBeDisabled();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Re-run…' })).toBeEnabled(), {
       timeout: 4_000,
     });
+    expect(screen.queryByText(/^Step \d/)).toBeNull();
     expect(calls(fetch as Fetch, 'GET', `/api/runs/${RUN}`).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('shows a run that starts while the newest one is open', { timeout: 15_000 }, async () => {
+    let lists = 0;
+    await openRuns({
+      run: running(),
+      backend: {
+        [`GET /api/workflows/${WF}/runs`]: () =>
+          json(200, {
+            items:
+              ++lists < 2
+                ? [summary(OLD, 'succeeded')]
+                : [summary(RUN, 'running'), summary(OLD, 'succeeded')],
+            nextCursor: null,
+          }),
+        [`GET /api/runs/${OLD}`]: () => json(200, detail({ id: OLD, status: 'succeeded' })),
+      },
+    });
+    const list = await screen.findByRole('region', { name: 'Runs' });
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(1));
+    await waitFor(
+      () =>
+        expect(within(list).getByRole('button', { current: true })).toHaveTextContent('Running'),
+      { timeout: 8_000 },
+    );
+    expect(await screen.findByText('Step 4 of 4: Send a message (Discord)')).toBeVisible();
+  });
+
+  describe('in the Builder', () => {
+    const openBuilder = (latest: () => Response) =>
+      openRuns({
+        path: `/workflows/${WF}`,
+        run: running(),
+        backend: {
+          'GET /api/connections': () => json(200, { connections: [] }),
+          [`GET /api/workflows/${WF}/runs`]: latest,
+        },
+      });
+
+    it('lights up the steps of a run going on, with where it is and a link to it', async () => {
+      await openBuilder(() => json(200, { items: [summary(RUN, 'running')], nextCursor: null }));
+      const bar = await screen.findByRole('region', { name: 'Run in progress' });
+      expect(await within(bar).findByText('Step 4 of 4: Send a message (Discord)')).toBeVisible();
+      expect(within(bar).getByRole('link', { name: 'View run' })).toHaveAttribute(
+        'href',
+        `/workflows/${WF}/runs?run=${RUN}`,
+      );
+      expect(await screen.findAllByLabelText('Send a message (Discord), Running')).not.toHaveLength(
+        0,
+      );
+      expect(screen.getAllByLabelText('Add a label (GitHub), Succeeded')).not.toHaveLength(0);
+    });
+
+    it('says nothing of a run that was over before it opened', async () => {
+      const latest = vi.fn(() =>
+        json(200, { items: [summary(RUN, 'failed', 'discord_unavailable')], nextCursor: null }),
+      );
+      await openBuilder(latest);
+      await waitFor(() => expect(latest).toHaveBeenCalled());
+      expect(await screen.findByRole('textbox', { name: 'Workflow name' })).toBeVisible();
+      expect(screen.queryByRole('region', { name: 'Run in progress' })).toBeNull();
+    });
   });
 
   it('speaks French', async () => {

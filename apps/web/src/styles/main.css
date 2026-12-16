@@ -11,3 +11,48 @@
     @apply outline-2 outline-offset-2 outline-primary;
   }
 }
+
+/*
+ * The step a run is on (Builder and runs view): a solid ring, and a second one leaving it like a
+ * wave, so where the workflow is reads at a glance. Only transform and opacity move, which the
+ * browser animates smoothly. No wave under reduced motion.
+ */
+@layer components {
+  .run-live {
+    outline: 3px solid var(--md-sys-color-primary-container);
+    outline-offset: 3px;
+  }
+  .run-live::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border: 3px solid var(--md-sys-color-primary-container);
+    border-radius: calc(var(--md-sys-shape-corner-large) + 6px);
+    animation: run-wave 1.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    will-change: transform, opacity;
+    pointer-events: none;
+  }
+  /* A step the run went through: a thinner ring in the same colour. */
+  .run-done {
+    outline: 2px solid var(--md-sys-color-primary-container);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes run-wave {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.08, 1.22);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run-live::after {
+    animation: none;
+    display: none;
+  }
+}
