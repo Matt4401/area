@@ -15,6 +15,7 @@ import { EmailReceived } from './actions/email-received.ts';
 import { db } from './db/db.ts';
 import { gmailApiProvider, GmailService } from './gmail/gmail.service.ts';
 import { manifest } from './manifest.ts';
+import { LabelOptions } from './options.ts';
 
 /** This connector's work queue, provisioned by its broker-bootstrap service. */
 const QUEUE = connectorQueue(manifest.name);
@@ -75,6 +76,6 @@ export class JobsConsumer {
 
 @Module({
   controllers: [JobsConsumer],
-  providers: [gmailApiProvider, GmailService, EmailReceived],
+  providers: [gmailApiProvider, GmailService, EmailReceived, LabelOptions],
 })
 export class JobsModule {}

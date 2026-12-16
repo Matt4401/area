@@ -54,11 +54,12 @@ export const manifest = {
       },
       params: [
         {
+          // The user's labels, read from their mailbox (#170, #275). Not set means INBOX: a
+          // dynamic select declares no default, the Action applies it.
           key: 'label',
-          type: 'string',
+          type: 'select',
+          source: 'dynamic',
           required: false,
-          default: 'INBOX',
-          pattern: '^[A-Za-z0-9_-]{1,200}$',
           label: { en: 'Label', fr: 'Libellé' },
           description: {
             en: 'Only emails with this label start the workflow. Inbox when left empty.',
